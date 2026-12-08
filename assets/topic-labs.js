@@ -62,6 +62,18 @@
       '5-4': ['orbit'],
     },
   };
+  // 學生看到實驗時要知道「為什麼在這一節」；有些實驗放在學完核心觀念之後才出現比較不會混亂
+  const WHY = {
+    gsat: { N01: '用一個生活問題，練習「提問 → 設計實驗 → 分析」的科學方法。', N05: '拖動物體、改變拉力，看靜摩擦力怎麼跟著變，什麼時候開始滑動。',
+      N07: '拖曳發射衛星，觀察橢圓軌道上近日點快、遠日點慢（克卜勒第二定律）。', N10: '加熱、冷卻水，看溫度停住的那段時間熱量去了哪裡（潛熱）。', N15: '移動波源，看前後波前變密、變疏，頻率怎麼改變。' },
+    wave: { N12: '做完共鳴管實驗，要用這三個工具估計波長的「最佳值」與「不確定度」。先讀完上面的觀念與例題再用。',
+      N20: '改變狹縫寬度與波長，看中央亮帶寬度怎麼變。', N21: '移動波源，看前後波前變密、變疏，頻率怎麼改變。' },
+    pi: { '1-1': '量同一個東西很多次，看數據怎麼分布，學會寫「最佳值 ± 不確定度」。', '1-2': '把量到的數據畫圖、找關係，建立物理模型。',
+      '3-4': '改變仰角和速率，看拋體會不會掉進垃圾桶。', '4-3': '改變兩邊質量，看系統加速度與繩張力怎麼變（課本實驗 2 的延伸）。',
+      '5-3': '加大發射速率，看拋體怎麼變成繞地球運行的衛星。', '5-4': '拖曳發射，看速率不同時軌道是圓、橢圓還是飛走。' },
+    pv: { '1-2': '延伸：看 PN 接面為什麼只讓電流單向通過。', '3-1': '看 α 粒子靠近原子核時怎麼偏轉，理解拉塞福的原子模型。' },
+  };
+  const AFTER = { wave: { '*': '.worked-example' }, gsat: { '*': '.formulas-grid' }, pi: { '*': '.gp-solver' }, pv: { '*': '.gp-solver' } };   // 波動 N12 放在「跟著做一題」之後；學測放在「用圖看懂它」之後
   const course = /\/gsat\//.test(location.pathname) ? 'gsat' : /\/wave-optics\/wave_optics_review/.test(location.pathname) ? 'wave' : /\/electromag\//.test(location.pathname) ? 'em' : /\/physics-v\//.test(location.pathname) ? 'pv' : /\/physics-i\//.test(location.pathname) ? 'pi' : null;
   if (!course) return;
 
@@ -83,9 +95,11 @@
     if (!keys || !keys.length) { if (old) old.remove(); return; }
     if (old && old.dataset.node === node) return;
     if (old) old.remove();
-    const at = anchorFor(main); if (!at) return;
+    const sel = (AFTER[course] || {})[node] || (AFTER[course] || {})['*']; const later = sel && [...main.querySelectorAll(sel)].pop();
+    const at = later || anchorFor(main); if (!at) return;
+    const why = (WHY[course] || {})[node];
     const sec = document.createElement('section'); sec.className = 'gp-labs'; sec.dataset.node = node;
-    sec.innerHTML = '<div class="gp-labs-head"><h2>🔬 動手做：互動實驗</h2><p>在這裡展開操作，或按 ⛶ 放大到全螢幕上課使用。</p></div><div class="gp-labs-list">' +
+    sec.innerHTML = '<div class="gp-labs-head"><h2>動手做：互動實驗</h2><p>' + esc(why || '在這裡展開操作，或按 ⛶ 放大到全螢幕。') + '</p></div><div class="gp-labs-list">' +
       keys.map(k => { const [u, t, d] = LABS[k]; return '<article class="gp-lab" data-src="' + esc(ROOT + u) + '"><div class="gp-lab-txt"><strong>' + esc(t) + '</strong><span>' + esc(d) + '</span></div>' +
         '<div class="gp-lab-btns"><button type="button" class="gp-lab-open">在這裡開啟</button><a href="' + esc(ROOT + u) + '" target="_blank" rel="noopener">新分頁 ↗</a></div></article>'; }).join('') + '</div>';
     at.insertAdjacentElement('afterend', sec);

@@ -5289,3 +5289,7 @@
 .gp-anim > .ga-fs { position: absolute; top: 10px; right: 10px; }
 .gp-anim.gp-stage { display: flex; flex-direction: column; justify-content: center; padding: 12px 16px; background: #fffdf8; }
 .gp-anim-ctrl button.ga-btn { width: auto; height: 2.2rem; padding: 0 1rem; background: #fff; color: #4a433d; border: 1.5px solid #d9d0c4; font-size: .9rem; font-weight: 700; }
+
+/* 相關單元：螢幕上只顯示按鈕，列印時才顯示純文字標籤（避免同一名稱出現兩次） */
+@media screen { .print-show-inline { display: none !important; } }
+.node-mastery-jump{margin-left:.4em;border:0;background:none;color:var(--accent-blue,#2e74c0);font-weight:700;text-decoration:underline;cursor:pointer;padding:0;font:inherit}

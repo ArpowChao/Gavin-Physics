@@ -20,7 +20,7 @@
   const TITLES = [
     ['.formula-card-title', 'calc'], ['.feature-bridge-title', 'gear'], ['.feature-trap-title', 'warn'],
     ['.q-card-title', 'doc'], ['.self-check-title', 'check'], ['.feature-trigger-title', null],
-    ['.handout-section-title', null], ['.fcheck-q', null], ['.feature-trap-desc', null],
+    ['.handout-section-title', null], ['.fcheck-q', null], ['.feature-trap-desc', null], ['.node-route-action strong', null], ['.gp-labs-head h2', null],
   ];
   const EMOJI = /^[\s←-⇿⌀-⏿☀-➿⬀-⯿️‍\u{1F000}-\u{1FAFF}]+/u;
 

@@ -170,12 +170,12 @@
             if (route.startsWith('bank-')) return `學習首頁　›　題庫　›　<strong>${nodeLabel(route.slice(5))}</strong>`;
             if (route.startsWith('exams-')) return `學習首頁　›　歷屆試題　›　<strong>${nodeLabel(route.slice(6))}</strong>`;
             if (route.startsWith('lab-')) return `學習首頁　›　互動實驗　›　<strong>${nodeLabel(route.slice(4))}</strong>`;
-            if (route.startsWith('topic-')) return `學習首頁　›　節點專題　›　<strong>${route.slice(6)} ${nodeLabel(route.slice(6))}</strong>`;
+            if (route.startsWith('topic-')) return `學習首頁　›　圖解專題　›　<strong>${route.slice(6)} ${nodeLabel(route.slice(6))}</strong>`;
             const labels = {
                 'tool-summary': '物理核心總整理',
                 'tool-contexts': '常考情境專欄',
                 'tool-lab': '互動物理實驗室',
-                'tool-quiz': '知識節點分級題庫',
+                'tool-quiz': '分節題庫',
                 'tool-exams': '歷屆試題練習',
                 'tool-taxonomy': '歷屆題分類校對',
                 'tool-diagnose': '15 分鐘診斷卷',
@@ -292,7 +292,7 @@
                 const count = knowledgeNodes.filter(n => n.module === moduleNum).length;
                 return `
                     <button class="module-route-card" type="button" onclick="navigateTo('module-${moduleNum}')">
-                        <small>模組 ${moduleNum} · ${count} 個節點</small>
+                        <small>模組 ${moduleNum} · ${count} 節</small>
                         <strong>${data.title.replace(/^模組\s*\d+：/, '')}</strong>
                         <span>${data.subtitle}</span>
                     </button>
@@ -309,7 +309,7 @@
                     <div class="home-start">
                         <div class="home-start-card">
                             <strong>建議起點：先找弱點</strong>
-                            <span>不知道從哪讀起？先花 15 分鐘做診斷卷，直接得到「該補哪些節點」的排序清單。</span>
+                            <span>不知道從哪讀起？先花 15 分鐘做診斷卷，直接得到「該補哪幾節」的排序清單。</span>
                             <button class="home-primary-btn" type="button" onclick="navigateTo('tool-diagnose')">做 15 分鐘診斷卷 →</button>
                             <button class="route-link-btn" type="button" style="margin-top:0.5rem;" onclick="navigateTo('tool-stats')">或直接看命題矩陣</button>
                         </div>
@@ -319,7 +319,7 @@
                 <div class="study-lanes" aria-label="三種學習路徑">
                     <section class="study-lane" style="--lane-accent:#5f8a5c;">
                         <h3>01｜複習觀念</h3>
-                        <p>依 7 大模組或 28 個節點閱讀公式、圖解與常見陷阱。</p>
+                        <p>依 7 大模組或 28 節閱讀公式、圖解與常見陷阱。</p>
                         <div class="study-lane-actions">
                             <button class="route-link-btn" type="button" onclick="navigateTo('module-1')">從模組開始</button>
                             <button class="route-link-btn" type="button" onclick="navigateTo('tool-summary')">核心總整理</button>
@@ -348,7 +348,7 @@
                 <div class="handout-section-title">7 大模組</div>
                 <div class="module-route-grid">${moduleCards}</div>
                 <div class="classification-note">
-                    <strong>分類方式：</strong>歷屆題目只標示完成作答需要的相關知識節點，不區分主次。近五年統計只計 111–115 正式學測；111 官方參考卷另列，不混入五年命題數。
+                    <strong>分類方式：</strong>歷屆題目只標示完成作答需要用到的課本小節，不區分主次。近五年統計只計 111–115 正式學測；111 官方參考卷另列，不混入五年命題數。
                 </div>
             `;
         }
@@ -540,7 +540,7 @@
             const config = nodeInteractiveLabs[nodeId];
             if (!config) return '';
             return `
-                <div class="handout-section-title">🔬 節點互動實驗｜${config.title}</div>
+                <div class="handout-section-title">🔬 互動實驗｜${config.title}</div>
                 <div id="node-interactive-lab" data-node="${nodeId}"></div>
             `;
         }
@@ -582,7 +582,7 @@
             Object.keys(modulesData).map(Number).sort((a, b) => a - b).forEach(moduleNum => {
                 html += `<li><a class="nav-module-header" data-route="module-${moduleNum}" onclick="switchMainView(this, 'module-${moduleNum}')">${modulesData[moduleNum].title}</a></li>`;
                 knowledgeNodes.filter(n => n.module === moduleNum).forEach(n => {
-                    // 高頻徽章：28 個節點原本長得一模一樣，看不出哪個該優先讀。
+                    // 高頻徽章：28 節原本長得一模一樣，看不出哪個該優先讀。
                     // 直接把近五年題組數標出來，時間有限時可先攻高頻。
                     const c = nodeExamCounts(n.id).c108;
                     const freq = c >= 4 ? 'hot' : c >= 2 ? 'mid' : '';
@@ -719,7 +719,7 @@
                     <div class="handout-section-title" style="margin-top: 2rem;">💡 這個概念還跟哪些單元有關</div>
                     <div class="edu-card" style="background: linear-gradient(135deg, rgba(11, 146, 152, 0.02) 0%, rgba(255, 255, 255, 0.7) 100%); border-left: 5px solid var(--accent-cyan); margin-bottom: 1.5rem;">
                         <p style="font-size:0.92rem; color:var(--text-main); margin-top:0; line-height:1.6;">
-                            大腦神經科學指出，孤立知識極易遺忘。點擊下方關聯節點，建立跨單元的知識基模（Schema）：
+                            學完這節，可以接著看這些相關的單元（點按鈕前往）：
                         </p>
                         <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1rem;">
                 `;
@@ -749,12 +749,12 @@
             const topicConfig = nodeTopicSections[nodeId];
             const examSummary = cnt.c108 > 0
                 ? `近五年含相關 ${cnt.c108} 組`
-                : '近五年沒有標記到此節點的正式題組';
+                : '近五年學測沒有直接考這一節的題組';
 
             // 掌握度徽章：把「我會了嗎」放在學生眼前，而不是只藏在命題矩陣裡
             const mNode = nodeMasteryMap()[nodeId] || { a: 0, c: 0 };
             const mHint = mNode.a === 0
-                ? '<em>還沒作答過——先做下面的判斷題暖身</em>'
+                ? `<em>還沒作答過——</em><button type="button" class="node-mastery-jump" onclick="var t=document.querySelector('.fcheck-box');if(t){t.scrollIntoView({behavior:'smooth',block:'center'})}">先做本節的判斷題 ↓</button>`
                 : (mNode.c / mNode.a < 0.6 ? '<em>答對率偏低，讀完後回題庫再測一次</em>' : '');
             const masteryBanner = `
                 <div class="node-mastery-banner print-hide">
@@ -764,17 +764,17 @@
             const nodeActionsHtml = `
                 <div class="node-route-actions print-hide">
                     <button class="node-route-action" style="--action-accent:#2368d5;" type="button" onclick="openBankForNode('${nodeId}')">
-                        <strong>✏️ 練習此節點題庫</strong>
-                        <span>${qCount} 題 · 記憶、理解、應用、分析</span>
+                        <strong>✏️ 練習本節題目</strong>
+                        <span>${qCount} 題 · 從觀念到應用</span>
                     </button>
                     <button class="node-route-action" style="--action-accent:#0b9298;" type="button" onclick="showExamsForNode('${nodeId}')">
                         <strong>📚 查看相關歷屆</strong>
                         <span>${examSummary}${cnt.reference108 ? ` · 另有參考卷 ${cnt.reference108} 組` : ''}</span>
                     </button>
-                    <button class="node-route-action" style="--action-accent:#ba7216;" type="button" ${hasLab ? `onclick="openLabForNode('${nodeId}')"` : 'disabled'}>
-                        <strong>🔬 ${hasLab ? '操作節點實驗' : '此節點暫無專屬實驗'}</strong>
-                        <span>${hasLab ? nodeInteractiveLabs[nodeId].title : '可前往完整實驗室查看其他主題'}</span>
-                    </button>
+                    ${hasLab ? `<button class="node-route-action" style="--action-accent:#ba7216;" type="button" onclick="openLabForNode('${nodeId}')">
+                        <strong>🔬 操作本節實驗</strong>
+                        <span>${nodeInteractiveLabs[nodeId].title}</span>
+                    </button>` : ''}
                     ${topicConfig ? `
                         <button class="node-route-action" style="--action-accent:#7c5cad;" type="button" onclick="openTopicForNode('${nodeId}')">
                             <strong>🧩 開啟圖解專題</strong>
@@ -792,12 +792,11 @@
                         <p class="content-subtitle">${node.detail}</p>
                     </div>
                     <button class="print-btn print-hide" onclick="window.print()">
-                        <span>🖨️</span> 列印本節點
+                        <span>🖨️</span> 列印本節
                     </button>
                 </div>
 
                 ${masteryBanner}
-                ${nodeActionsHtml}
                 ${formulasHtml}
                 ${nodeDiagramsHtml(nodeId)}
                 ${nodeId === 'N15' ? dopplerNodeWidgetHtml() : ''}
@@ -815,6 +814,9 @@
                     <button type="button" onclick="selfCheckDone('${nodeId}', true)">✅ 三題都答得出來</button>
                     <button type="button" onclick="selfCheckDone('${nodeId}', false)">🔁 有卡住，標記待複習</button>
                 </div>
+
+                <div class="handout-section-title print-hide">學完了？接著練習</div>
+                ${nodeActionsHtml}
 
                 <div style="margin-top:2rem; padding-top:1rem; border-top:1px dashed var(--border-color);">
                     <a onclick="goToModuleOverview(${node.module})" style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">↩ 查看「${modulesData[node.module].title}」完整觀念地圖與生活延伸 ➔</a>
@@ -836,19 +838,19 @@
             main.innerHTML = `
                 <div class="content-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
                     <div>
-                        <span class="content-badge">${node.id} 節點專題｜${node.code}</span>
+                        <span class="content-badge">${node.id} 圖解專題｜${node.code}</span>
                         <h2 class="content-title">${config.title}</h2>
-                        <p class="content-subtitle">此頁集中放置較長的圖解、實驗方法與裝置模擬；基本公式與常見陷阱留在節點講義，練習題另在題庫。</p>
+                        <p class="content-subtitle">此頁集中放置較長的圖解、實驗方法與裝置模擬；基本公式與常見陷阱留在各節講義，練習題另在題庫。</p>
                     </div>
                     <button class="print-btn print-hide" onclick="window.print()"><span>🖨️</span> 列印專題</button>
                 </div>
                 <div class="node-route-actions print-hide">
                     <button class="node-route-action" style="--action-accent:#0b9298;" type="button" onclick="navigateTo('node-${nodeId}')">
-                        <strong>← 回到節點講義</strong>
+                        <strong>← 回到本節講義</strong>
                         <span>${nodeId} ${node.name}</span>
                     </button>
                     <button class="node-route-action" style="--action-accent:#2368d5;" type="button" onclick="openBankForNode('${nodeId}')">
-                        <strong>✏️ 前往節點題庫</strong>
+                        <strong>✏️ 前往本節題目</strong>
                         <span>讀完專題後立即練習</span>
                     </button>
                     ${nodeInteractiveLabs[nodeId] ? `
@@ -860,7 +862,7 @@
                 </div>
                 ${config.html()}
                 <div style="margin-top:2rem; padding-top:1rem; border-top:1px dashed var(--border-color);">
-                    <button class="route-link-btn print-hide" type="button" onclick="navigateTo('node-${nodeId}')">← 回到 ${nodeId} 節點講義</button>
+                    <button class="route-link-btn print-hide" type="button" onclick="navigateTo('node-${nodeId}')">← 回到 ${nodeId} 講義</button>
                 </div>
             `;
             if (nodeId === 'N06') {

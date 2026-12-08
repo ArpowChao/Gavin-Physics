@@ -295,7 +295,7 @@
                     <section class="taxonomy-editor">
                         <h3>你的分類判定</h3>
                         <div class="classification-note" style="margin-top:0.55rem;">
-                            所有節點都視為<strong>相關考點</strong>，不分主次。只有真正參與公式、判斷或排除選項的概念才勾選，且每題至少保留一個節點。
+                            所有小節都視為<strong>相關考點</strong>，不分主次。只有真正參與公式、判斷或排除選項的概念才勾選，且每題至少保留一個小節。
                         </div>
                         <div class="taxonomy-field">
                             <span class="taxonomy-field-label">相關考點（可複選）</span>
@@ -319,7 +319,7 @@
                 <div class="content-header">
                     <span class="content-badge" style="color:#4e3d70; background:#f2eef8; border-color:#d8cdea;">人工分類校對</span>
                     <h2 class="content-title">歷屆題分類校對器</h2>
-                    <p class="content-subtitle">看原題、勾選所有相關知識節點，再標記正確或需要修正。進度會保存在這台裝置；完成後按「複製給 Codex」，直接把文字貼回對話即可。</p>
+                    <p class="content-subtitle">看原題、勾選所有相關課本小節，再標記正確或需要修正。進度會保存在這台裝置；完成後按「複製給 Codex」，直接把文字貼回對話即可。</p>
                 </div>
 
                 <div class="taxonomy-summary">
@@ -340,7 +340,7 @@
                         <option value="confirmed" ${taxonomyFilter.status === 'confirmed' ? 'selected' : ''}>分類正確</option>
                         <option value="correction" ${taxonomyFilter.status === 'correction' ? 'selected' : ''}>需要修正</option>
                     </select>
-                    <input type="search" value="${taxonomyEscapeHtml(taxonomyFilter.query)}" placeholder="搜尋題號、主題或節點…" aria-label="搜尋分類題目" onchange="taxonomySetFilter('query', this.value)">
+                    <input type="search" value="${taxonomyEscapeHtml(taxonomyFilter.query)}" placeholder="搜尋題號、主題或小節…" aria-label="搜尋分類題目" onchange="taxonomySetFilter('query', this.value)">
                     <button class="taxonomy-action secondary" type="button" onclick="downloadTaxonomyReview()">下載校對檔</button>
                     <button class="taxonomy-action taxonomy-export" type="button" onclick="copyTaxonomyCorrections()">複製給 Codex</button>
                 </div>
@@ -380,7 +380,7 @@
             if (!exam || !knowledgeNodes.some(node => node.id === nodeId)) return;
             const selected = new Set(taxonomyProposal(exam));
             if (selected.has(nodeId) && selected.size === 1) {
-                showTaxonomyToast('每題至少需要保留一個相關節點。');
+                showTaxonomyToast('每題至少需要保留一個相關小節。');
                 return;
             }
             if (selected.has(nodeId)) selected.delete(nodeId);
@@ -427,7 +427,7 @@
             const note = document.getElementById('taxonomy-note')?.value.trim() || '';
             const unchanged = taxonomyNodesEqual(proposed, exam.nodes);
             if (unchanged && !note) {
-                showTaxonomyToast('請先修改相關節點，或寫下錯誤原因。');
+                showTaxonomyToast('請先修改相關小節，或寫下錯誤原因。');
                 return;
             }
             const oldKey = taxonomyExamKey(exam);
@@ -627,7 +627,7 @@
             `;
 
             const emptyMsg = list.length === 0
-                ? `<div class="edu-card" style="text-align:center; color:var(--text-muted);">此條件下沒有可展示的歷屆裁切題目。若已勾選僅 108 課綱，可試著開啟「納入 99 課綱」；或至「知識節點分級題庫」練習觀念題。</div>`
+                ? `<div class="edu-card" style="text-align:center; color:var(--text-muted);">此條件下沒有可展示的歷屆裁切題目。若已勾選僅 108 課綱，可試著開啟「納入 99 課綱」；或至「分節題庫」練習觀念題。</div>`
                 : groupsHtml;
 
             const totalShown = examPractice.filter(e => show99 || examPapers[e.year].cur !== '99').length;
@@ -644,7 +644,7 @@
                 <div class="info-alert">
                     <span class="info-alert-icon">💡</span>
                     <div>
-                        <strong>歸類與使用說明：</strong>每題只列出完成公式、判斷或排除選項所需的相關考點，所有節點一律計入且不區分主次；只在題幹出現名詞而未參與作答者不列入。111 參考卷另列，不混入 111–115 正式學測的五年統計。
+                        <strong>歸類與使用說明：</strong>每題只列出完成公式、判斷或排除選項所需的相關考點，所有小節一律計入且不區分主次；只在題幹出現名詞而未參與作答者不列入。111 參考卷另列，不混入 111–115 正式學測的五年統計。
                     </div>
                 </div>
 

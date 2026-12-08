@@ -105,11 +105,11 @@
             const moduleNodes = knowledgeNodes.filter(n => n.module === moduleNum);
             if (moduleNodes.length > 0) {
                 quizHtml += `
-                    <div class="handout-section-title" style="margin-top: 2rem;">✏️ 知識節點分級題組（記憶 → 理解 → 應用 → 分析）</div>
+                    <div class="handout-section-title" style="margin-top: 2rem;">✏️ 分節題組（記憶 → 理解 → 應用 → 分析）</div>
                     <div class="info-alert" style="background-color: var(--primary-blue-light); border-color: rgba(29, 78, 216, 0.1); color: var(--primary-blue);">
                         <span class="info-alert-icon">💡</span>
                         <div>
-                            <strong>作答提示：</strong>每個知識節點依 Bloom 認知層次設計四題，並標注 108 課綱學習表現（科學認知／探究能力）。多選題應選出<strong>所有</strong>正確選項；簡答題請先手寫作答再對照參考答案。
+                            <strong>作答提示：</strong>每個課本小節依 Bloom 認知層次設計四題，並標注 108 課綱學習表現（科學認知／探究能力）。多選題應選出<strong>所有</strong>正確選項；簡答題請先手寫作答再對照參考答案。
                         </div>
                     </div>
                 `;
@@ -216,10 +216,10 @@
 
                 <div class="info-alert">
                     <span class="info-alert-icon">🧭</span>
-                    <div><strong>這裡是模組總覽。</strong>先從下方選一個節點閱讀講義；題庫、歷屆題與互動實驗不再重複塞在同一張長頁中。</div>
+                    <div><strong>這裡是模組總覽。</strong>先從下方選一個小節閱讀講義；題庫、歷屆題與互動實驗不再重複塞在同一張長頁中。</div>
                 </div>
 
-                <div class="handout-section-title">本模組的 ${moduleNodes.length} 個知識節點</div>
+                <div class="handout-section-title">本模組的 ${moduleNodes.length} 個課本小節</div>
                 <div class="module-node-grid">${nodeCards}</div>
 
                 <div class="handout-section-title">🗺️ 觀念地圖與脈絡</div>
@@ -231,11 +231,11 @@
                 <div class="node-route-actions" style="margin-top:2rem;">
                     <button class="node-route-action" style="--action-accent:#2368d5;" type="button" onclick="navigateTo('tool-quiz')">
                         <strong>練習本模組題庫</strong>
-                        <span>進入題庫後可用模組與節點篩選</span>
+                        <span>進入題庫後可用模組與小節篩選</span>
                     </button>
                     <button class="node-route-action" style="--action-accent:#0b9298;" type="button" onclick="navigateTo('tool-exams')">
                         <strong>查看歷屆試題</strong>
-                        <span>依所有相關知識節點篩選</span>
+                        <span>依所有相關課本小節篩選</span>
                     </button>
                     <button class="node-route-action" style="--action-accent:#ba7216;" type="button" onclick="navigateTo('tool-lab')">
                         <strong>開啟互動實驗室</strong>

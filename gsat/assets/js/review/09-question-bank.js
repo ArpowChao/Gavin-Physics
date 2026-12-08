@@ -233,7 +233,7 @@
 
             const moduleOpts = '<option value="all">全部模組</option>' + Object.keys(modulesData).map(k =>
                 `<option value="${k}" ${bankFilter.module == k ? 'selected' : ''}>${modulesData[k].title}</option>`).join('');
-            const nodeOpts = '<option value="all">全部節點</option>' + nodesInScope.map(n =>
+            const nodeOpts = '<option value="all">全部小節</option>' + nodesInScope.map(n =>
                 `<option value="${n.id}" ${bankFilter.node === n.id ? 'selected' : ''}>${n.code}｜${n.name}</option>`).join('');
             const levelChips = ['all', '記憶', '理解', '應用', '分析'].map(lv =>
                 `<button class="bank-chip-btn ${bankFilter.level === lv ? 'active' : ''}" onclick="setBankFilter('level', '${lv}')">${lv === 'all' ? '全部層次' : lv}</button>`).join('');
@@ -260,9 +260,9 @@
             main.innerHTML = `
                 <div class="content-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                     <div>
-                        <span class="content-badge">知識節點分級題庫</span>
-                        <h2 class="content-title">108 課綱知識節點題庫（記憶／理解／應用／分析）</h2>
-                        <p class="content-subtitle">共 ${questionBank.length} 題，覆蓋 ${knowledgeNodes.length} 個知識節點 × 4 個 Bloom 認知層次；題型含五選一單選、多選與簡答，每題標注課綱學習表現並逐選項解析。</p>
+                        <span class="content-badge">分節題庫</span>
+                        <h2 class="content-title">108 課綱分節題庫（記憶／理解／應用／分析）</h2>
+                        <p class="content-subtitle">共 ${questionBank.length} 題，覆蓋 ${knowledgeNodes.length} 個課本小節 × 4 個 Bloom 認知層次；題型含五選一單選、多選與簡答，每題標注課綱學習表現並逐選項解析。</p>
                     </div>
                     <button class="print-btn print-hide" onclick="window.print()">
                         <span>🖨️</span> 列印題庫
@@ -271,7 +271,7 @@
 
                 <div class="bank-filter-bar">
                     <div class="bank-filter-row">
-                        <span class="bank-filter-label">模組／節點</span>
+                        <span class="bank-filter-label">模組／小節</span>
                         <select class="bank-select" onchange="setBankFilter('module', this.value)">${moduleOpts}</select>
                         <select class="bank-select" onchange="setBankFilter('node', this.value)">${nodeOpts}</select>
                     </div>

@@ -41,10 +41,10 @@
     if (!el || !data) return;
     el.className = "gp-ped-card gp-prelab";
     el.innerHTML =
-      `<span class="gp-ped-kicker">00　生活暖身・先估再學</span>` +
+      `<span class="gp-ped-kicker">00　先猜猜看</span>` +
       `<h3>${esc(data.title)}</h3>` +
       `<p>${esc(data.analogy)}</p>` +
-      `<div class="gp-prelab-q"><strong>🤔 先猜看看（10 秒直覺押注）：</strong>${esc(data.q)}` +
+      `<div class="gp-prelab-q"><strong>先憑直覺選一個：</strong>${esc(data.q)}` +
       `<div class="gp-prelab-opts">${data.opts.map((o, i) => `<button type="button" class="gp-ped-btn" data-i="${i}" aria-pressed="false">${esc(o)}</button>`).join("")}</div>` +
       `<div class="gp-prelab-note" hidden></div></div>`;
     const note = el.querySelector(".gp-prelab-note");
@@ -75,8 +75,8 @@
 
     el.innerHTML =
       `<div class="gp-eq-head">` +
-        `<span class="gp-ped-kicker" style="margin-bottom:0">🔬 方程式解剖卡・讀懂因果而非背代號</span>` +
-        `<button type="button" class="gp-ped-btn gp-eq-mask-btn" aria-pressed="false">🙈 隱藏標註（口述公式練習）</button>` +
+        `<span class="gp-ped-kicker" style="margin-bottom:0">讀懂公式：每個符號代表什麼</span>` +
+        `<button type="button" class="gp-ped-btn gp-eq-mask-btn" aria-pressed="false">遮住說明，自己說說看</button>` +
       `</div>` +
       `<div class="gp-eq-causal"><strong>物理一句話：</strong>${esc(data.causal)}</div>` +
       `<div class="gp-eq-role-legend">${roles.map(r => `<span><i style="background:${ROLE_COLOR[r]}"></i>${ROLE_LABEL[r]}</span>`).join("")}<span>（點選上方文字標註或公式內的符號看詳解）</span></div>` +
@@ -87,7 +87,7 @@
         `<div class="gp-eq-lane gp-eq-lane-bot"></div>` +
       `</div>` +
       `<div class="gp-eq-inspect" aria-live="polite"></div>` +
-      (data.limit ? `<details class="gp-eq-limit"><summary>⚖️ 極端值直覺檢驗：${esc(data.limit[0])}</summary><p style="margin-top:6px">${esc(data.limit[1])}</p></details>` : "");
+      (data.limit ? `<details class="gp-eq-limit"><summary>想想極端情況：${esc(data.limit[0])}</summary><p style="margin-top:6px">${esc(data.limit[1])}</p></details>` : "");
 
     const stage = el.querySelector(".gp-eq-stage");
     const svgEl = el.querySelector(".gp-eq-wires");
@@ -243,7 +243,7 @@
     if (maskBtn) {
       maskBtn.addEventListener("click", () => {
         const hidden = el.classList.toggle("gp-eq-hide-callouts");
-        maskBtn.textContent = hidden ? "👁️ 顯示標註" : "🙈 隱藏標註（口述公式練習）";
+        maskBtn.textContent = hidden ? "顯示說明" : "遮住說明，自己說說看";
         maskBtn.setAttribute("aria-pressed", String(hidden));
       });
     }
@@ -295,10 +295,10 @@
 
       el.innerHTML =
         `<div class="gp-solver-head">` +
-          `<div><span class="gp-ped-kicker">🧠 雙欄出聲思考解題器（綠字依據 × 藍字列式）</span><h3 style="margin:0">跟著專家拆解這題</h3></div>` +
+          `<div><span class="gp-ped-kicker">綠字：為什麼這樣做　藍字：列出的式子</span><h3 style="margin:0">一步一步解這題</h3></div>` +
           `<div class="gp-solver-modes">` +
-            `<button type="button" class="gp-ped-btn${mode === "ido" ? " on" : ""}" data-m="ido">👀 逐步示範 (I do)</button>` +
-            `<button type="button" class="gp-ped-btn${mode === "wedo" ? " on" : ""}" data-m="wedo">🧩 抓思考起手式 (We do)</button>` +
+            `<button type="button" class="gp-ped-btn${mode === "ido" ? " on" : ""}" data-m="ido">看示範</button>` +
+            `<button type="button" class="gp-ped-btn${mode === "wedo" ? " on" : ""}" data-m="wedo">我先想下一步</button>` +
           `</div>` +
         `</div>` +
         `<div class="gp-solver-stem">${esc(data.stem)}</div>` +
@@ -307,10 +307,10 @@
           (!done ? `<button type="button" class="gp-ped-btn on" id="gp-sv-next">展開下一步 (${shown}/${total}) →</button>` : "") +
           (shown < total ? `<button type="button" class="gp-ped-btn" id="gp-sv-all">一次展開全部</button>` : `<button type="button" class="gp-ped-btn" id="gp-sv-reset">從步驟 1 重新演示</button>`) +
         `</div>` : "") +
-        (nextStep ? `<div class="gp-wedoit-box"><strong>🤔 輪到你決定第 ${shown + 1} 步：接下來該根據什麼物理原理列式？</strong>` +
+        (nextStep ? `<div class="gp-wedoit-box"><strong>輪到你：第 ${shown + 1} 步該用哪個物理原理？</strong>` +
           `<div class="gp-wedoit-opts">${wedoOpts.map(o => `<button type="button" class="gp-ped-btn gp-wedoit-opt" data-ok="${o.ok ? 1 : 0}">${esc(o.text)}</button>`).join("")}</div>` +
           `<div class="gp-cue-box" hidden></div></div>` : "") +
-        (done && data.branch ? `<div class="gp-branch-card"><span class="gp-ped-kicker">🔀 臨界條件分岔挑戰（紫字遷移）</span>` +
+        (done && data.branch ? `<div class="gp-branch-card"><span class="gp-ped-kicker">換個條件再挑戰</span>` +
           `<p style="margin:4px 0 8px"><strong>${esc(data.branch.q)}</strong></p>` +
           `<div class="gp-prelab-opts">${data.branch.opts.map((o, i) => `<button type="button" class="gp-ped-btn gp-br-opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>` +
           `<div class="gp-prelab-note" id="gp-br-note" hidden></div></div>` : "");
@@ -358,28 +358,28 @@
     if (!el || !data) return;
     el.className = "gp-ped-card gp-contrast";
     el.innerHTML =
-      `<span class="gp-ped-kicker">⚠️ 易混淆負遷移排雷</span>` +
+      `<span class="gp-ped-kicker">容易搞混的地方</span>` +
       `<div class="gp-contrast-grid">` +
         `<div class="gp-contrast-box"><strong>${esc(data.aTitle)}</strong>${esc(data.aText)}</div>` +
         `<div class="gp-contrast-box"><strong>${esc(data.bTitle)}</strong>${esc(data.bText)}</div>` +
       `</div>` +
-      `<div class="gp-contrast-rule">🔑 一句話分清楚：${esc(data.rule)}</div>`;
+      `<div class="gp-contrast-rule">一句話分清楚：${esc(data.rule)}</div>`;
   }
 
   function mountCollab(el, data) {
     if (!el || !data) return;
     el.className = "gp-ped-card gp-collab";
     el.innerHTML =
-      `<span class="gp-ped-kicker">🗣️ 課堂同儕討論（2–5 分鐘 Think–Pair–Share）</span>` +
+      `<span class="gp-ped-kicker">想一想・和同學討論</span>` +
       `<p><strong>${esc(data.prompt)}</strong></p>` +
-      `<details class="gp-eq-limit"><summary>討論切入提示（老師引導／自習參考）</summary><p style="margin-top:6px">${esc(data.tip)}</p></details>`;
+      `<details class="gp-eq-limit"><summary>想不出來？看提示</summary><p style="margin-top:6px">${esc(data.tip)}</p></details>`;
   }
 
   function mountClosure(el, data) {
     if (!el || !data) return;
     el.className = "gp-ped-card gp-closure";
     el.innerHTML =
-      `<span class="gp-ped-kicker">✍️ 結尾收束（Terminal Closure）</span>` +
+      `<span class="gp-ped-kicker">離開前確認</span>` +
       `<p><strong>${esc(data.prompt)}</strong></p>` +
       `<div class="gp-closure-list">${data.points.map(pt => `<label class="gp-closure-item"><input type="checkbox"><span>${esc(pt)}</span></label>`).join("")}</div>`;
   }
@@ -389,7 +389,7 @@
     let masked = false;
     const sync = () => {
       readoutsEl.classList.toggle("gp-readout-masked", masked);
-      btn.textContent = masked ? "👁️ 顯示讀值核對" : "🙈 隱藏讀值（先估再看）";
+      btn.textContent = masked ? "顯示讀值核對" : "先遮住讀值，自己估";
       btn.setAttribute("aria-pressed", String(masked));
     };
     btn.addEventListener("click", () => { masked = !masked; sync(); });

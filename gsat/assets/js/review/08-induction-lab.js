@@ -1632,8 +1632,8 @@
                 </section>
 
                 <div class="summary-source">
-                    本頁依現有 108 課綱節點重新整理，補充架構參考自
-                    <a href="https://arpowchao.github.io/posts/physics-summary/" target="_blank" rel="noopener">高中物理學測知識總整理</a>（CC BY 4.0）。內容已重新編排並與本站題庫節點對照。
+                    本頁依現有 108 課綱小節重新整理，補充架構參考自
+                    <a href="https://arpowchao.github.io/posts/physics-summary/" target="_blank" rel="noopener">高中物理學測知識總整理</a>（CC BY 4.0）。內容已重新編排並與本站題庫小節對照。
                 </div>
             `;
 
@@ -1849,18 +1849,18 @@
             sorted.forEach((n, idx) => {
                 let link;
                 if (n.total === 0) {
-                    link = `<div class="stats-exam-none">（歷屆此節點多以觀念判斷題出現，另見題庫）</div>`;
+                    link = `<div class="stats-exam-none">（歷屆這一節多以觀念判斷題出現，另見題庫）</div>`;
                 } else if (show99) {
                     const bd = n.c99 > 0 ? `（108課綱 ${n.c108}＋99課綱 ${n.c99}）` : `（${n.c108} 題）`;
-                    link = `<div class="stats-exam-link">📚 查看此節點的歷屆試題 ${bd} →</div>`;
+                    link = `<div class="stats-exam-link">📚 查看這一節的歷屆試題 ${bd} →</div>`;
                 } else if (n.c108 > 0) {
                     const extra = n.c99 > 0 ? `<span style="color:var(--text-muted); font-weight:500;">＋99課綱 ${n.c99}（勾選可見）</span>` : '';
-                    link = `<div class="stats-exam-link">📚 查看此節點的歷屆試題（${n.c108} 題）→ ${extra}</div>`;
+                    link = `<div class="stats-exam-link">📚 查看這一節的歷屆試題（${n.c108} 題）→ ${extra}</div>`;
                 } else {
                     link = `<div class="stats-exam-link">📚 99 課綱歷屆 ${n.c99} 題（點擊後自動納入顯示）→</div>`;
                 }
                 rowsHtml += `
-                    <tr ${n.total > 0 ? `class="stats-row-click" onclick="showExamsForNode('${n.id}')" title="檢視此節點的歷屆試題"` : ''}>
+                    <tr ${n.total > 0 ? `class="stats-row-click" onclick="showExamsForNode('${n.id}')" title="檢視這一節的歷屆試題"` : ''}>
                         <td style="text-align: center; font-weight: 700; color: var(--primary-blue);">${idx + 1}</td>
                         <td class="col-secondary"><span class="code-badge">${n.code}</span></td>
                         <td style="font-weight: 600; color: var(--text-main);">${n.name}</td>
@@ -1877,8 +1877,8 @@
                 <div class="content-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                     <div>
                         <span class="content-badge">數據分析數據庫</span>
-                        <h2 class="content-title">近五年（111-115）學測物理命題矩陣（知識節點層級）</h2>
-                        <p class="content-subtitle">統計 5 年正式試卷中 ${STATS_RECENT_GROUPS} 個物理題組包含的知識節點；所有相關節點一律計入，不區分主次。111 官方參考卷另列，不混入五年數字。</p>
+                        <h2 class="content-title">近五年（111-115）學測物理命題矩陣（課本小節層級）</h2>
+                        <p class="content-subtitle">統計 5 年正式試卷中 ${STATS_RECENT_GROUPS} 個物理題組包含的課本小節；所有相關小節一律計入，不區分主次。111 官方參考卷另列，不混入五年數字。</p>
                     </div>
                     <button class="print-btn print-hide" onclick="window.print()">
                         <span>🖨️</span> 列印數據
@@ -1893,19 +1893,19 @@
                         </label>
                     </div>
                     <div style="font-size: 0.8rem; color: var(--text-muted);">
-                        「近五年含相關」會計入每題所有實際參與公式、判斷或排除選項的知識節點，不區分主次；純名詞或情境背景不計。勾選後，「總歷屆題組」會再納入 99 課綱舊制題。
+                        「近五年含相關」會計入每題所有實際參與公式、判斷或排除選項的課本小節，不區分主次；純名詞或情境背景不計。勾選後，「總歷屆題組」會再納入 99 課綱舊制題。
                     </div>
                 </div>
 
                 <div class="edu-card">
-                    <div class="edu-card-title">📊 知識節點命題頻率排行</div>
+                    <div class="edu-card-title">📊 各小節命題頻率排行</div>
                     <div class="edu-table-container">
                         <table class="edu-table">
                             <thead>
                                 <tr>
                                     <th style="width: 6%; text-align: center;">排名</th>
                                     <th class="col-secondary" style="width: 10%; cursor: pointer;" onclick="toggleStatsSort('code')">課綱代碼 ${getSortArrow('code')}</th>
-                                    <th style="width: 24%; cursor: pointer;" onclick="toggleStatsSort('name')">知識節點 ${getSortArrow('name')}</th>
+                                    <th style="width: 24%; cursor: pointer;" onclick="toggleStatsSort('name')">課本小節 ${getSortArrow('name')}</th>
                                     <th class="col-secondary" style="width: 16%; cursor: pointer;" onclick="toggleStatsSort('module')">所屬模組 ${getSortArrow('module')}</th>
                                     <th style="width: 14%; text-align: center; cursor: pointer;" onclick="toggleStatsSort('exam5y')">近五年含相關 ${getSortArrow('exam5y')}</th>
                                     <th class="col-secondary" style="width: 12%; text-align: center; cursor: pointer;" onclick="toggleStatsSort('total')">總歷屆題組 ${getSortArrow('total')}</th>
@@ -1919,7 +1919,7 @@
                         </table>
                     </div>
                     <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.4;">
-                        💡 <strong>點擊表頭（如：近五年含相關、總歷屆題組、所屬模組等）</strong>即可將矩陣重新排序；<strong>點選任意列</strong>可直接原地展開該節點的所有歷屆試題進行練習。
+                        💡 <strong>點擊表頭（如：近五年含相關、總歷屆題組、所屬模組等）</strong>即可將矩陣重新排序；<strong>點選任意列</strong>可直接原地展開該節的所有歷屆試題進行練習。
                     </div>
                 </div>
             `;

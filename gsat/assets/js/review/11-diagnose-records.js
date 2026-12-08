@@ -37,12 +37,12 @@
                 <div class="content-header">
                     <span class="content-badge">先測，再決定要讀什麼</span>
                     <h2 class="content-title">🎯 15 分鐘診斷卷</h2>
-                    <p class="content-subtitle">依「近五年考幾組」挑出 ${diagnoseSet.length} 題高頻考點，每個節點各一題。做完按下方按鈕，直接告訴你最該補的節點順序——不必先做完整個題庫。</p>
+                    <p class="content-subtitle">依「近五年考幾組」挑出 ${diagnoseSet.length} 題高頻考點，每一節各一題。做完按下方按鈕，直接告訴你最該補的章節順序——不必先做完整個題庫。</p>
                 </div>
 
                 <div class="info-alert">
                     <span class="info-alert-icon">⏱️</span>
-                    <div><strong>怎麼用：</strong>限時 15 分鐘、不會的直接猜（猜錯才問得出弱點）。做完點「看診斷結果」，系統會依「答錯 × 考題頻率」排出補強順序，並附上該節點的連結。作答同時計入掌握度與錯題本。</div>
+                    <div><strong>怎麼用：</strong>限時 15 分鐘、不會的直接猜（猜錯才問得出弱點）。做完點「看診斷結果」，系統會依「答錯 × 考題頻率」排出補強順序，並附上該節的連結。作答同時計入掌握度與錯題本。</div>
                 </div>
 
                 <div class="diag-actions">
@@ -97,7 +97,7 @@
                     <div class="edu-card-title">📊 你的補強順序（依「答錯 × 考題頻率」排序）</div>
                     <div style="font-size:0.9rem; margin-bottom:0.6rem;">已作答 <b>${rows.length}</b> 題，答對 <b>${right.length}</b> 題。</div>
                     <ol class="diag-list">${list}</ol>
-                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.6rem;">點節點名稱直接前往複習；答錯的題目已自動收進錯題本。</div>
+                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.6rem;">點小節名稱直接前往複習；答錯的題目已自動收進錯題本。</div>
                 </div>`;
             box.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -150,7 +150,7 @@
                     </div>
                 </div>
 
-                ${empty ? '<div class="edu-card" style="text-align:center; color:var(--text-muted);">目前沒有錯題 🎉　到「知識節點分級題庫」或「歷屆試題練習」作答後，答錯的題目會自動收進來。</div>' : ''}
+                ${empty ? '<div class="edu-card" style="text-align:center; color:var(--text-muted);">目前沒有錯題 🎉　到「分節題庫」或「歷屆試題練習」作答後，答錯的題目會自動收進來。</div>' : ''}
                 ${bankKeys.length > 0 ? `<div class="edu-card"><div class="edu-card-title">✏️ 題庫錯題（${bankKeys.length} 題）——重新作答，答對即移出</div>${bankHtml}</div>` : ''}
                 ${examKeys.length > 0 ? `<div class="edu-card"><div class="edu-card-title">📚 歷屆試題錯題（${examKeys.length} 題／組）</div>${examHtml}</div>` : ''}
             `;

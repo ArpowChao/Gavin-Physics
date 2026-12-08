@@ -137,12 +137,13 @@ function resonanceCasesHtml(guide) {
     const cases = guide.resonanceCases;
     const group = extension => cases.map((item,index) => ({item,index})).filter(({item}) => item.category.includes('延伸') === extension).map(({item,index}) => resonanceCaseHtml(item,index)).join('');
     return `<section class="resonance-study" aria-labelledby="resonance-study-title">
-        <h3 class="section-title" id="resonance-study-title">用五段影片，看懂振動為何增強</h3>
+        <h3 class="section-title" id="resonance-study-title">用影片看懂：振動為何越來越大</h3>
         <p class="resonance-intro">先預測，再看片；最後展開判讀，說明誰在驅動、誰在振動，以及能量從哪裡來。</p>
         <ol class="resonance-steps">${(guide.resonanceSteps || []).map(step => `<li><b>${lessonTextHtml(step.title)}</b><p>${lessonTextHtml(step.text)}</p></li>`).join('')}</ol>
         <div class="resonance-case-grid">${group(false)}</div>
-        <div class="resonance-extension-heading"><h4>延伸辨析：同步與顫振</h4><p>觀察到整齊擺動或振幅變大，還需要辨認背後的機制。</p></div>
-        <div class="resonance-case-grid">${group(true)}</div>
+        <details class="resonance-extension"><summary>選讀・延伸辨析：同步與顫振（下方第 2、3 題會用到）</summary>
+        <p class="resonance-intro">觀察到整齊擺動或振幅變大，不一定是共振；還需要辨認背後的機制。</p>
+        <div class="resonance-case-grid">${group(true)}</div></details>
         <p class="resonance-intro">若內嵌影片無法播放，可使用各卡片的 YouTube 原始連結。</p>
     </section>`;
 }
@@ -196,7 +197,7 @@ function renderNodeView(code) {
     const activityLabel = code === 'N12' ? '觀察空氣柱的駐波 →' : code === 'N19' ? '操作雙縫並比較模型 →' : '開啟實驗觀察 →';
     const activityButton = activity?.page ? `<a class="lesson-secondary" href="${activity.page}">${activityLabel}</a>` : primaryLab ? routeLink(`lab-${primaryLab}:${activity.mode || 'default'}:${code}`, activityLabel, 'lesson-secondary') : '';
     const observationActions = guide?.resonanceCases?.length
-        ? `<div class="lesson-actions"><button type="button" class="lesson-primary" onclick="openSwingWork()">操作盪鞦韆 ↓</button><button type="button" class="lesson-secondary" onclick="openResonanceStudy()">看五段影片 ↓</button>${activityButton}</div>`
+        ? `<div class="lesson-actions"><button type="button" class="lesson-primary" onclick="openSwingWork()">操作盪鞦韆 ↓</button><button type="button" class="lesson-secondary" onclick="openResonanceStudy()">看影片 ↓</button>${activityButton}</div>`
         : activityButton || ((animByNode[code] || []).length ? '<button class="lesson-secondary" onclick="openLessonMedia()">看動畫觀察 →</button>' : '');
     const sequence = code === 'N21' ? ['N21'] : CORE_NODES;
     const i = sequence.indexOf(code), prev = sequence[i - 1], next = sequence[i + 1];
