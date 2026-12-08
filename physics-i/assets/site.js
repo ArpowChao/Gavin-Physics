@@ -190,16 +190,20 @@
       // 只把第 1 次作答送給後端，確保 Rasch IRT 不受重複嘗試影響
       if (attempts === 1 && window.GPRecord) window.GPRecord("pi", s.id, q.stem, "ABCDE"[picked], "pi " + s.id);
 
-      if (!correct && attempts === 1 && q.cue) {
+      // 每個選項「為什麼對／錯」（data/option-why.js，以選項文字對應）
+      const whyMap = (PI.optionWhy || {})[q.stem] || {};
+      const whyOf = i => (whyMap[q.choices[i]] || "").replace(/^(正確|誘答)：/, "");
+
+      if (!correct && attempts === 1 && (q.cue || whyOf(picked))) {
         feedback.classList.add("gp-cue-only");
         feedback.dataset.result = "retry";
-        feedback.innerHTML = `<div class="gp-cue-box"><strong>💡 先別看答案，給你一個線索：</strong>${html(q.cue)}<div style="margin-top:6px"><button type="button" class="gp-ped-btn gp-reveal-exp" style="padding:4px 10px;font-size:12.5px">直接看完整解析</button></div></div>`;
+        feedback.innerHTML = `<div class="gp-cue-box">${whyOf(picked) ? `<strong>${letters[picked]} 不對：</strong>${html(whyOf(picked))}<br>` : ""}${q.cue ? `<strong>線索：</strong>${html(q.cue)}<br>` : ""}<span class="note">再選一次看看。</span><div style="margin-top:6px"><button type="button" class="gp-ped-btn gp-reveal-exp" style="padding:4px 10px;font-size:12.5px">直接看完整解析</button></div></div>`;
         return;
       }
 
       feedback.classList.remove("gp-cue-only");
       feedback.dataset.result = correct ? "right" : "retry";
-      feedback.innerHTML = `<div class="gp-full-exp"><strong>${correct ? "答對了。" : "答案是 " + letters[q.key] + "，看看為什麼："}</strong> ${html(q.explanation)}</div>`;
+      feedback.innerHTML = `<div class="gp-full-exp"><strong>${correct ? "答對了。" : "答案是 " + letters[q.key] + "，看看為什麼："}</strong> ${!correct && whyOf(picked) ? "你選的 " + letters[picked] + "：" + html(whyOf(picked)) + "<br>" : ""}${html(q.explanation)}</div>`;
       if (correct) {
         solved.add(topicId(s, k) + "-" + j);
         save("concept-solved", [...solved]);

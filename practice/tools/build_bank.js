@@ -12,6 +12,8 @@
 const fs = require('fs');
 const path = require('path');
 const { itemKey } = require('../item-key.js');
+// 選修Ⅰ・Ⅴ 的選項詳解以「題幹 → {選項文字: 說明}」儲存，這裡依實際選項順序轉成 A、B、C…
+const optWhy = (W, stem, choices) => { const m = W[stem]; if (!m) return {}; const o = {}; choices.forEach((c, i) => { if (m[c]) o[String.fromCharCode(65 + i)] = m[c]; }); return o; };
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const REGISTRY = path.join(__dirname, 'id-registry.json');
@@ -158,7 +160,7 @@ function inferEmAb(stem, exp) {
     const paper = 'pv:' + level; pno[paper] = (pno[paper] || 0) + 1;
     ITEMS.push({ id, key, bank: 'pv', scale: 'elec', paper, pno: pno[paper], concept: cIdx[sectionId], node: sectionId, ab: abCode, bloom: level,
       type, gid: null, stem, opts: choices, ans: keys.map(k => L[k]).join(''), table: null, fig: null,
-      sec: '選修Ⅴ ' + sectionId, focus: perf, anchor: false, exp: { text: exp || '', why: {} } });
+      sec: '選修Ⅴ ' + sectionId, focus: perf, anchor: false, exp: { text: exp || '', why: optWhy(require(path.join(ROOT, 'physics-v/data/option-why.js')), stem, choices) } });
     used++;
   };
   Object.keys(PV.conceptPractice).forEach(sid => PV.conceptPractice[sid].forEach(topic => topic.forEach(q => {
@@ -188,7 +190,7 @@ function inferEmAb(stem, exp) {
     const paper = 'pi:' + level; pno[paper] = (pno[paper] || 0) + 1;
     ITEMS.push({ id, key, bank: 'pi', scale: 'elec', paper, pno: pno[paper], concept: cIdx[sectionId], node: sectionId, ab: abCode, bloom: level,
       type, gid: null, stem, opts: choices, ans: keys.map(k => L[k]).join(''), table: null, fig: null,
-      sec: '選修Ⅰ ' + sectionId, focus: perf, anchor: false, exp: { text: exp || '', why: {} } });
+      sec: '選修Ⅰ ' + sectionId, focus: perf, anchor: false, exp: { text: exp || '', why: optWhy(require(path.join(ROOT, 'physics-i/data/option-why.js')), stem, choices) } });
     used++;
   };
   Object.keys(PI.conceptPractice).forEach(sid => PI.conceptPractice[sid].forEach(topic => topic.forEach(q => {
