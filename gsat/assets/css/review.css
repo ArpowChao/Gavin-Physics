@@ -5069,6 +5069,7 @@
             .taxonomy-crops { grid-template-columns: 1fr; max-height: 520px; }
             .taxonomy-actions .taxonomy-action { flex: 1 1 calc(50% - 0.55rem); }
             .taxonomy-action.next { margin-left: 0; }
+        }
         /* Doppler Animation Video Widget & Topic Styles */
         /* Doppler Theater 2-Column Split Layout */
         .doppler-theater-widget {
@@ -5271,3 +5272,19 @@
             .view-toolbar { display: none !important; }
             .doppler-media-frame, .doppler-cues-grid { display: none !important; }
         }
+
+/* ===== 會動的圖解（14-anim-diagrams.js） ===== */
+.gp-anim { margin: .5rem 0 .2rem; }
+.gp-anim canvas { display: block; width: 100%; border-radius: 16px; border: 1px solid #ebe3d7; background: #fffdf8; touch-action: pan-y; }
+.gp-anim-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin-top: .6rem; font-size: .9rem; }
+.gp-anim-ctrl button { width: 2.4rem; height: 2.4rem; border-radius: 999px; border: 0; background: var(--bk, #c0603a); color: #fff; font-size: 1rem; cursor: pointer; }
+.gp-anim-ctrl button.ga-reset { background: #fff; color: #4a433d; border: 1.5px solid #d9d0c4; }
+.gp-anim-ctrl .ga-time { flex: 1 1 160px; accent-color: var(--bk, #c0603a); min-width: 120px; }
+.gp-anim-ctrl .ga-clock { font-variant-numeric: tabular-nums; color: #6f6862; min-width: 5.5em; }
+.gp-anim-ctrl .ga-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border-radius: 999px; border: 1.5px solid var(--c); color: var(--c); font-weight: 700; cursor: pointer; user-select: none; }
+.gp-anim-ctrl .ga-chip input { accent-color: var(--c); }
+.gp-anim-ctrl .ga-range { display: inline-flex; align-items: center; gap: .4rem; color: #4a433d; font-weight: 600; }
+.gp-stage .gp-anim canvas { border-radius: 10px; }
+.gp-anim { position: relative; }
+.gp-anim > .ga-fs { position: absolute; top: 10px; right: 10px; }
+.gp-anim.gp-stage { display: flex; flex-direction: column; justify-content: center; padding: 12px 16px; background: #fffdf8; }

@@ -92,14 +92,9 @@ html.gp-book .anchor-line::after {
   content: '✓'; position: absolute; left: 1rem; top: 2.45rem; color: var(--bk); font-weight: 900;
 }
 
-/* 方格紙圖解 */
+/* 圖解底板：乾淨的米白卡片（方格會和圖裡的框線打架，不用） */
 html.gp-book .bk-fig {
-  background-color: var(--bk-grid) !important;
-  background-image:
-    linear-gradient(rgba(170, 140, 80, .16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(170, 140, 80, .16) 1px, transparent 1px) !important;
-  background-size: 16px 16px !important;
-  border-radius: 14px; box-shadow: 2px 3px 0 rgba(0,0,0,.05);
+  background: #fffdf8 !important; border: 1px solid #ebe3d7; border-radius: 16px; padding: 6px;
 }
 
 /* ---------- 「影響因素」型：放大鏡框 ---------- */

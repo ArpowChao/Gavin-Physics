@@ -1,7 +1,7 @@
 // 高精度 inline SVG 圖解教學（依節點注入）
 // （由 gsat_physics_review.html 拆出；與其他 assets/js/review/*.js 共用全域範圍，載入順序見頁面）
         // ===== 高精度 inline SVG 圖解教學（依節點注入；座標一律以 JS 依物理關係計算）=====
-        const DG = { blue: '#2563eb', rose: '#e11d48', green: '#059669', orange: '#d97706', ink: '#334155', muted: '#64748b', grid: '#cbd5e1' };
+        const DG = { blue: '#2e74c0', rose: '#e0453a', green: '#4f9a2a', orange: '#e0771f', ink: '#2a2623', muted: '#6f6862', grid: '#d9d0c3' };   // 與會動的圖解同一套顏色
         const dgR = v => Math.round(v * 10) / 10;
         function dgArrow(x1, y1, x2, y2, color, w) {
             w = w || 2;
@@ -1118,8 +1118,9 @@
 
         function nodeDiagramsHtml(nodeId) {
             const makers = { N01: diagN01, N02: diagN02, N03: diagN03, N04: diagN04, N05: diagN05, N06: diagN06, N07: diagN07, N08: diagN08, N09: diagN09, N10: diagN10, N11: diagN11, N12: diagN12, N13: diagN13, N14: diagN14, N15: diagN15, N16: diagN16, N17: diagN17, N18: diagN18, N19: diagN19, N20: diagN20, N21: diagN21, N22: diagN22, N23: diagN23, N24: diagN24, N25: diagN25, N26: diagN26, N27: diagN27, N28: diagN28 };
-            if (!makers[nodeId]) return '';
-            return '<div class="handout-section-title">📐 用圖看懂它</div><div class="formulas-grid">' + makers[nodeId]() + '</div>';
+            const anim = typeof GPAnim !== 'undefined' && GPAnim.has(nodeId);   // 有會動的版本就用它取代靜態圖
+            if (!makers[nodeId] && !anim) return '';
+            return '<div class="handout-section-title">📐 用圖看懂它</div><div class="formulas-grid">' + (anim ? GPAnim.html(nodeId) : makers[nodeId]()) + '</div>';
         }
 
         function toggleQCard(card) {
