@@ -168,12 +168,18 @@
       if(!b)return;
       const question=b.closest("[data-question]"), details=question.closest("[data-topic]");
       const k=+details.dataset.topic, j=+question.dataset.question, picked=+b.dataset.choice, q=topicQuestions(s,k)[j], correct=picked===q.key;
+      const attempts=(+question.dataset.attempts||0)+1; question.dataset.attempts=String(attempts);
       question.querySelectorAll("[data-choice]").forEach(el=>el.setAttribute("aria-pressed",String(el===b)));
       const feedback=question.querySelector(".check-feedback");
+      // 每個選項「為什麼對／錯」：第一次選錯只說明這個選項錯在哪，讓學生再選一次；第二次才公布答案
+      const id=((EM.optionWhyIndex||{})[s.id]||[])[k]?.[j], why=id&&EM.optionWhy?EM.optionWhy[id]:null;
+      const whyOf=i=>why&&why[i]?why[i].replace(/^(正確|誘答)：/,""):"";
       feedback.dataset.result=correct?"right":"retry";
-      feedback.innerHTML=`<strong>${correct?"答對了。":"再想一想。答案是 "+letters[q.key]+"。"}</strong> ${q.explanation}`;
-      // 登入 Gavin Physics 練習帳號時，同步記錄到線上練習（IRT 只採第一次作答）
-      if(window.GPRecord)window.GPRecord("em",s.id,q.stem,"ABCDE"[picked],"em "+s.id);
+      if(correct) feedback.innerHTML=`<strong>答對了。</strong> ${q.explanation}`;
+      else if(attempts===1&&whyOf(picked)) feedback.innerHTML=`<strong>${letters[picked]} 不對：</strong>${whyOf(picked)}<br><span class="note">再選一次看看。</span>`;
+      else feedback.innerHTML=`<strong>答案是 ${letters[q.key]}。</strong>${whyOf(picked)?"你選的 "+letters[picked]+"："+whyOf(picked)+"<br>":""}${q.explanation}`;
+      // 登入 Gavin Physics 練習帳號時，同步記錄到線上練習（只送第一次作答）
+      if(attempts===1&&window.GPRecord)window.GPRecord("em",s.id,q.stem,"ABCDE"[picked],"em "+s.id);
       if(correct){
         solved.add(topicId(s,k)+"-"+j);
         save("concept-solved",[...solved]);

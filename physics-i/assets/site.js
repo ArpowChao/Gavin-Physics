@@ -199,7 +199,7 @@
 
       feedback.classList.remove("gp-cue-only");
       feedback.dataset.result = correct ? "right" : "retry";
-      feedback.innerHTML = `<div class="gp-full-exp"><strong>${correct ? "答對了。" : "再想一想。答案是 " + letters[q.key] + "。"}</strong> ${html(q.explanation)}</div>`;
+      feedback.innerHTML = `<div class="gp-full-exp"><strong>${correct ? "答對了。" : "答案是 " + letters[q.key] + "，看看為什麼："}</strong> ${html(q.explanation)}</div>`;
       if (correct) {
         solved.add(topicId(s, k) + "-" + j);
         save("concept-solved", [...solved]);
