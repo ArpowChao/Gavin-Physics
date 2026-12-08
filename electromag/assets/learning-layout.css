@@ -225,3 +225,12 @@ body { display: flex; min-height: 100vh; line-height: 1.6; }
 .lab-shell .readouts-live .live-head { grid-column: 1 / -1; border: 0; background: transparent; padding: 0; font-weight: 700; color: var(--bk, #c0603a); font-variant-numeric: tabular-nums; }
 .lab-textbook { margin: .2rem 0 .9rem; }
 .lab-textbook .formula { margin-top: .3rem; }
+/* 寬螢幕：課本（問題、照著做、對照課本）在左，模擬在右，邊讀邊操作 */
+@media (min-width: 1320px) {
+  .lab-page:has(#lab-plot) { display: grid; grid-template-columns: minmax(280px, .78fr) minmax(0, 1.75fr); column-gap: 1.4rem; align-items: start; }
+  .lab-page:has(#lab-plot) > * { grid-column: 1 / -1; }
+  .lab-page:has(#lab-plot) > .lab-observation, .lab-page:has(#lab-plot) > .lab-notes, .lab-page:has(#lab-plot) > .gp-collab { grid-column: 1; }
+  .lab-page:has(#lab-plot) > .lab-shell { grid-column: 2; grid-row: span 4; }
+  .lab-page:has(#lab-plot) > .lab-observation { grid-row: auto; margin-top: 0; }
+  .lab-page:has(#lab-plot) > .lab-notes { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+}
