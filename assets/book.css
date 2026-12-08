@@ -1,0 +1,153 @@
+/* =====================================================================
+   圖解書風格（book）：白紙頁面、各章顏色、粗黑標題、
+   「重點」清單框、「計算」框、黃色公式框、方格紙圖解、虛線分欄
+   由 assets/book.js 在 <html> 加上 .gp-book 與 data-ch（課本章）
+   ===================================================================== */
+html.gp-book {
+  --bk: #c0603a; --bk-soft: #f7e3d6; --bk-ink: #8a3f20;
+  --bk-paper: #fffdf9; --bk-text: #24201d; --bk-sub: #5c5550;
+  --bk-yellow: #fdf0b6; --bk-yellow-line: #eedc8c;
+  --bk-grid: #fbf1d3; --bk-lime: #8dbb3c; --bk-gray: #9aa0a7;
+}
+html.gp-book[data-ch="1"] { --bk: #7b4fa6; --bk-soft: #f1eaf8; --bk-ink: #55307a; }
+html.gp-book[data-ch="2"] { --bk: #c2337a; --bk-soft: #fbe6f0; --bk-ink: #8c1f57; }
+html.gp-book[data-ch="3"] { --bk: #2e74c0; --bk-soft: #e5f0fb; --bk-ink: #1d528c; }
+html.gp-book[data-ch="4"] { --bk: #16968a; --bk-soft: #e1f4f1; --bk-ink: #0e6a61; }
+html.gp-book[data-ch="5"] { --bk: #e0771f; --bk-soft: #fdeedd; --bk-ink: #a4520c; }
+html.gp-book[data-ch="6"] { --bk: #5f9e2a; --bk-soft: #ebf5df; --bk-ink: #41721a; }
+
+/* 頁面：白紙 */
+html.gp-book .main-content, html.gp-book #main-content {
+  background: var(--bk-paper) !important;
+  color: var(--bk-text);
+}
+html.gp-book body { background: var(--bk-paper) !important; }
+
+/* ---------- 頁首：章色標籤 + 粗黑大標 + 章色粗線 ---------- */
+html.gp-book .content-header { padding-bottom: 1.4rem; margin-bottom: 2rem; }
+html.gp-book .content-header::after {
+  height: 5px; border-radius: 5px;
+  background: linear-gradient(90deg, var(--bk) 0, var(--bk) 55%, transparent 100%) !important;
+}
+html.gp-book .content-badge {
+  background: var(--bk) !important; color: #fff !important; border: 0 !important;
+  border-radius: 999px; padding: .32rem .9rem; font-weight: 800; letter-spacing: .03em;
+  font-family: var(--gp-sans);
+}
+html.gp-book .content-title {
+  font-family: var(--gp-sans) !important; font-weight: 900; letter-spacing: 0 !important;
+  color: #1b1815 !important; font-size: clamp(2rem, 3.4vw, 2.85rem);
+}
+html.gp-book .content-subtitle { color: var(--bk-sub); font-weight: 500; }
+
+/* ---------- 小節標題：章色方塊 + 粗黑字 ---------- */
+html.gp-book .handout-section-title {
+  display: flex; align-items: center; gap: .6rem;
+  font-family: var(--gp-sans) !important; font-weight: 900; font-size: 1.5rem;
+  color: #1b1815; border-bottom: 3px solid var(--bk) !important; padding-bottom: .5rem;
+}
+html.gp-book .handout-section-title::before {
+  content: ''; flex: none; width: .85em; height: .85em; border-radius: 4px; background: var(--bk);
+}
+
+/* ---------- 圖示方框（JS 插入） ---------- */
+html.gp-book .bk-ico {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.75em; height: 1.75em; margin-right: .55em; vertical-align: -.45em;
+  border: 2px solid currentColor; border-radius: 7px; background: #fff; color: var(--bk);
+}
+html.gp-book .bk-ico svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 計算框（觀念卡）：章色圓角框 ---------- */
+html.gp-book .formula-card {
+  background: #fff !important; border: 2px solid var(--bk) !important; border-radius: 22px !important;
+  box-shadow: none !important;
+}
+html.gp-book .formula-card:hover { transform: none !important; box-shadow: 0 6px 18px rgba(0,0,0,.06) !important; }
+html.gp-book .formula-card-title {
+  display: flex; align-items: center; font-family: var(--gp-sans); font-weight: 900; font-size: 1.18rem;
+  color: #1b1815 !important; border: 0 !important; padding-left: 0 !important;
+}
+
+/* 黃色公式框 */
+html.gp-book .formula-display {
+  background: var(--bk-yellow) !important; border: 0 !important; border-radius: 18px !important;
+  box-shadow: inset 0 0 0 1.5px var(--bk-yellow-line); color: #1f1b16; font-weight: 600;
+}
+
+/* 重點框：灰色標籤 + 勾勾 */
+html.gp-book .anchor-line {
+  position: relative; margin: 1rem 0; padding: 2.5rem 1.1rem .85rem 2.4rem !important;
+  background: #fff !important; border: 2px solid #c3c8ce !important; border-radius: 16px !important;
+  color: #1f1b16 !important; font-weight: 700; line-height: 1.7;
+}
+html.gp-book .anchor-line::before {
+  content: '重點'; position: absolute; left: 0; right: 0; top: 0; height: 1.9rem; line-height: 1.9rem;
+  padding-left: 2.4rem; border-radius: 13px 13px 0 0; background: var(--bk-gray); color: #fff;
+  font-weight: 900; letter-spacing: .15em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6l-1 6 3 3H7l3-3z'/%3E%3Cpath d='M12 12v9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-size: 1.1rem; background-position: .85rem center;
+}
+html.gp-book .anchor-line::after {
+  content: '✓'; position: absolute; left: 1rem; top: 2.45rem; color: var(--bk); font-weight: 900;
+}
+
+/* 方格紙圖解 */
+html.gp-book .bk-fig {
+  background-color: var(--bk-grid) !important;
+  background-image:
+    linear-gradient(rgba(170, 140, 80, .16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(170, 140, 80, .16) 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
+  border-radius: 14px; box-shadow: 2px 3px 0 rgba(0,0,0,.05);
+}
+
+/* ---------- 「影響因素」型：放大鏡框 ---------- */
+html.gp-book .feature-guide-box {
+  background: #fff !important; border: 2px solid var(--bk) !important; border-radius: 22px !important;
+  box-shadow: none !important;
+}
+html.gp-book .feature-trigger-tag { background: var(--bk) !important; color: #fff !important; border: 0 !important; border-radius: 999px; font-weight: 800; }
+html.gp-book .feature-trigger-title { color: #1b1815 !important; font-weight: 800; }
+html.gp-book .fcheck-box { background: var(--bk-soft) !important; border: 0 !important; border-radius: 16px !important; }
+html.gp-book .feature-bridge {
+  background: transparent !important; border: 0 !important; border-top: 2px dotted #c9c2b8 !important;
+  border-radius: 0 !important; padding-top: 1rem !important;
+}
+html.gp-book .feature-bridge-title, html.gp-book .feature-trap-title {
+  display: flex; align-items: center; font-weight: 900 !important; color: #1b1815 !important; font-family: var(--gp-sans);
+}
+/* 易錯：黃色警示框 */
+html.gp-book .feature-trap {
+  background: #fffaea !important; border: 2px solid #efc84a !important; border-radius: 18px !important; box-shadow: none !important;
+}
+html.gp-book .feature-trap .bk-ico { color: #3a3330; border-color: transparent; background: transparent; }
+
+/* ---------- 歷屆試題：「方法」框（萊姆綠） ---------- */
+html.gp-book .q-card {
+  background: #fff !important; border: 2px solid var(--bk-lime) !important; border-radius: 22px !important; box-shadow: none !important;
+}
+html.gp-book .q-card:hover { transform: none !important; }
+html.gp-book .q-card-header { background: transparent !important; border-bottom: 2px dotted #cfd8bf !important; }
+html.gp-book .q-card-title { display: flex; align-items: center; font-weight: 900 !important; color: #1b1815 !important; }
+html.gp-book .q-card .bk-ico { color: #5f8f1f; }
+
+/* 離開前自我檢查：「結果」框 */
+html.gp-book .self-check-exit {
+  background: #fbfdf5 !important; border: 2px solid var(--bk-lime) !important; border-radius: 22px !important; box-shadow: none !important;
+}
+html.gp-book .self-check-title { display: flex; align-items: center; font-weight: 900 !important; color: #1b1815 !important; }
+html.gp-book .self-check-exit .bk-ico { color: #5f8f1f; }
+
+html.gp-book .edu-card { background: #fff !important; border: 2px solid #e6e1da !important; border-radius: 20px !important; box-shadow: none !important; }
+html.gp-book .edu-card:hover { transform: none !important; }
+
+/* 互動實驗區塊配合章色 */
+html.gp-book .gp-labs { background: #fff; border: 2px solid var(--bk); border-radius: 22px; box-shadow: none; }
+html.gp-book .gp-labs h3 { font-family: var(--gp-sans); font-weight: 900; }
+
+@media print {
+  html.gp-book .formula-card, html.gp-book .feature-guide-box, html.gp-book .q-card { break-inside: avoid; }
+}
+html.gp-book .print-btn { background: var(--bk) !important; box-shadow: none !important; border-radius: 999px !important; }
+html.gp-book .node-route-action { border-radius: 18px !important; }
