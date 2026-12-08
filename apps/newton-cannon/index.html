@@ -29,9 +29,12 @@
 /* 溫暖主題覆寫（assets/tools/apply_warm.py 產生） */
 html:root{--bg:#f8f1e7;--panel:#fffaf3;--panel-alt:#fbf3e8;--ink:#3b2c24;--muted:#7d6a5c;--line:#e7d6c3;--accent:#c0603a;
 --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-html body{background:#f8f1e7} h1,h2{font-family:"Noto Serif TC",serif}
+html body{background:#f8f1e7} h1,h2{font-family:"Noto Serif TC",serif.badge-tag{white-space:normal!important;max-width:100%}html,body{overflow-x:hidden}}
 </style>
 <script src="../../assets/site.js?v=20261208e" defer></script>
+<style id="gp-phone">/* 手機版不要左右捲動（全站審查修正） */
+@media (max-width: 760px){.chapter-list{flex-wrap:wrap!important}.chapter-pill{white-space:normal!important}.panel{max-width:100%!important;min-width:0!important;box-sizing:border-box}}
+</style>
 </head>
 <body>
   <header class="topbar">

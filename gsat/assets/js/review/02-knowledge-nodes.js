@@ -27,7 +27,7 @@
             { id: "N22", module: 6, code: "Mc", name: "家庭用電與用電安全", exam5y: 2, detail: "並聯電路總電流累加、無熔絲開關過載跳脫、單相三線式 110V/220V" },
             { id: "N23", module: 7, code: "Kd", name: "光電效應與光子模型", exam5y: 3, detail: "$hf = W + E_{k,max}$、底限頻率、光強度只影響光電子數量" },
             { id: "N24", module: 7, code: "Kd", name: "原子模型與能階躍遷", exam5y: 4, detail: "波耳能階、$\\Delta E = hc/\\lambda$ 躍遷配對（115 汞 365 nm）、原子光譜不連續" },
-            { id: "N25", module: 7, code: "Kd", name: "物質波與波粒二象性", exam5y: 3, detail: "$\\lambda = h/p$、電子雙狹縫干涉（112 Q31）、加速電壓與條紋間距" },
+            { id: "N25", module: 7, code: "Kd", name: "物質波與波粒二象性", exam5y: 3, detail: "物質波（質量、速率越小 → 波長越長）、電子雙狹縫干涉（112 Q31）、加速電壓與條紋間距" },
             { id: "N26", module: 7, code: "Kd/Nc", name: "放射性衰變與核反應", exam5y: 2, detail: "α/β/γ 射線性質、半衰期減半律、核反應質量數與原子序守恆" },
             { id: "N27", module: 7, code: "Ke", name: "四大基本交互作用", exam5y: 4, detail: "強力/電磁力/弱力/重力的強度排序與作用範圍（115 Q14 氦核內四力比較）、媒介粒子、β 衰變屬弱力" },
             { id: "N28", module: 7, code: "Kd", name: "普朗克量子論與黑體輻射", exam5y: 2, detail: "黑體輻射光譜、紫外災難、$E_n=nhf$、維恩位移與史蒂芬—波茲曼定律（111 Q7-8）" }

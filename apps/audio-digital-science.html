@@ -333,9 +333,12 @@
     </style>
 <style id="gp-warm">
 /* 溫暖主題覆寫（assets/tools/apply_warm.py 產生） */
-html:root{--primary:#c0603a;--secondary:#5f8a5c;--accent:#d4962e;--bg:#f8f1e7;--card-bg:rgba(255,250,243,.96);--text:#3b2c24;--text-dim:#7d6a5c;--border:#e7d6c3} html body{background:#f8f1e7 !important} h1,h2{font-family:'Noto Serif TC',serif}
+html:root{--primary:#c0603a;--secondary:#5f8a5c;--accent:#d4962e;--bg:#f8f1e7;--card-bg:rgba(255,250,243,.96);--text:#3b2c24;--text-dim:#7d6a5c;--border:#e7d6c3} html body{background:#f8f1e7 !important} h1,h2{font-family:'Noto Serif TC',serif.circuit-diagram *,.theory-diagram *{max-width:100%;box-sizing:border-box}html,body{overflow-x:hidden}}
 </style>
 <script src="../assets/site.js?v=20261208e" defer></script>
+<style id="gp-phone">/* 手機版不要左右捲動（全站審查修正） */
+@media (max-width: 760px){.step-card,.step-card.full-width{grid-template-columns:minmax(0,1fr)!important}.step-card>*{min-width:0!important}.circuit-diagram,.theory-diagram{width:auto!important;max-width:100%!important;overflow-x:auto}.circuit-diagram svg,.theory-diagram svg{max-width:100%;height:auto}}
+</style>
 </head>
 <body>
 

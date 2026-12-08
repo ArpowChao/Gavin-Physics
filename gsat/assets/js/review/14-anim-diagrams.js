@@ -830,7 +830,7 @@ GPAnim.define('N20', (() => {
         step(st, dt) {
             st.ang = st.ang.map((a, i) => {
                 const ring = i < NC ? 0 : 1, th = 2 * Math.PI * (i % NC) / NC;
-                const target = st.on ? th + st.dir * Math.PI / 2 : -Math.PI / 2;          // 沒電時指向北（畫面上方）
+                const target = st.on ? th - st.dir * Math.PI / 2 : -Math.PI / 2;   // 畫布 y 朝下：th − π/2 才是逆時針切線          // 沒電時指向北（畫面上方）
                 let d = Math.atan2(Math.sin(target - a), Math.cos(target - a));
                 return a + d * Math.min(1, dt * (ring ? 2.5 : 5));
             });
@@ -839,7 +839,7 @@ GPAnim.define('N20', (() => {
         draw(ctx, W, H, t, st) {
             const fs = W < 620 ? 12 : 13.5, cx = W * 0.42, cy = H / 2, R1 = Math.min(H, W) * 0.2, R2 = Math.min(H, W) * 0.38;
             if (st.on) [R1 * 0.6, R1, (R1 + R2) / 2, R2, R2 * 1.18].forEach((r, i) => {
-                ctx.save(); ctx.setLineDash([5, 7]); ctx.lineDashOffset = -st.dir * t * 30 / (1 + i * 0.5); ctx.strokeStyle = alpha(C.blue, 0.45 - i * 0.06); ctx.lineWidth = 2;
+                ctx.save(); ctx.setLineDash([5, 7]); ctx.lineDashOffset = st.dir * t * 30 / (1 + i * 0.5); ctx.strokeStyle = alpha(C.blue, 0.45 - i * 0.06); ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); ctx.restore();
             });
             dot(ctx, cx, cy, 16, '#8a6a45');
@@ -1067,11 +1067,11 @@ GPAnim.define('N23', (() => {
             text(ctx, st.f > f0 ? '打出電子！' : '頻率太低：打不出電子', 14, 16, { fs, w: 900, c: st.f > f0 ? C.blue : C.red, al: 'left' });
             // Ek–f 圖
             const gx = stacked ? 8 : sw + 8, gy = stacked ? sh + 8 : 10, gw = stacked ? W - 16 : W - sw - 16, gh = stacked ? H - sh - 16 : H - 20;
-            const A = axes(ctx, { x: gx, y: gy, w: gw, h: gh, xmax: 9, ymin: 0, ymax: 4, xl: '頻率 f', yl: '電子最大動能', title: 'Eₖ–f 圖', xt: [], yt: [], fs });
+            const A = axes(ctx, { x: gx, y: gy, w: gw, h: gh, xmax: 9, ymin: 0, ymax: 4, xl: '頻率 f', yl: '電子最大動能', title: '電子最大動能 vs 頻率', xt: [], yt: [], fs });
             line(ctx, A.X(f0), A.Y(0), A.X(9), A.Y((9 - f0) * 1.0), C.blue, 3);
             line(ctx, A.X(f0), A.T, A.X(f0), A.B, alpha(C.red, 0.5), 1.4, [5, 4]); text(ctx, '截止頻率 f₀', A.X(f0), A.B + 10, { fs: fs - 2.5, c: C.red });
             dot(ctx, A.X(st.f), A.Y(Math.max(0, st.f - f0)), 6.5, c, true);
-            text(ctx, '斜率 ＝ 普朗克常數 h', A.X(7.3), A.Y(2.9), { fs: fs - 2.5, c: C.sub });
+            text(ctx, '頻率越高，電子飛得越快', A.X(7.2), A.Y(3.2), { fs: fs - 2.5, c: C.sub });
         },
     };
 })());
@@ -1219,12 +1219,12 @@ GPAnim.define('N25', (() => {
     const { C, text, dot, alpha, line } = GPAnim;
     return {
         title: '物質波：電子看得到波動性，棒球看不到',
-        cap: '• 所有運動中的物體都有物質波，波長 λ ＝ h ／ p（p 是動量）<br>• 棒球質量大、動量大 ⇒ 波長小到無法測量（上面幾乎是一條直線）<br>• 電子質量極小 ⇒ 波長可以和原子間距相比，能觀察到干涉、繞射<br>• 這就是電子顯微鏡能看到極小結構的原因',
+        cap: '• 運動中的物體都伴隨物質波；知道物體的<b>質量與速率</b>，就能決定它的波長<br>• 質量、速率越大，波長越短：棒球的波長小到無法測量（上面幾乎是一條直線）<br>• 電子質量極小 ⇒ 波長可以和原子間距相比，能觀察到繞射（1927 年電子繞射實驗證實）<br>• 這就是電子顯微鏡能看到極小結構的原因',
         duration: 6,
         height: w => Math.max(260, Math.min(300, w * 0.36)),
         draw(ctx, W, H, t) {
             const fs = W < 620 ? 12 : 13.5, x0 = 20, x1 = W - 20, u = (t / 6);
-            [[H * 0.3, '棒球（m 大 → λ 極小）', C.orange, 15, 1.2, 0.6], [H * 0.72, '電子（m 小 → λ 明顯）', C.blue, 6, 34, 60]].forEach(([cy, n, c, r, A, lam]) => {
+            [[H * 0.3, '棒球（質量大 → 波長極短）', C.orange, 15, 1.2, 0.6], [H * 0.72, '電子（質量極小 → 波長明顯）', C.blue, 6, 34, 60]].forEach(([cy, n, c, r, A, lam]) => {
                 const px = x0 + 40 + u * (x1 - x0 - 80);
                 ctx.save(); ctx.strokeStyle = alpha(c, 0.8); ctx.lineWidth = 2.4; ctx.beginPath();
                 for (let x = px - 160; x <= px + 160; x += 1) { const env = Math.exp(-Math.pow((x - px) / 90, 2)); const y = cy - A * env * Math.sin(2 * Math.PI * (x - px) / Math.max(1.5, lam) - t * 6); x === px - 160 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
@@ -1411,7 +1411,7 @@ GPAnim.define('N02', (() => {
     const T = 12, lo = -15, hi = 26;
     return {
         title: '自然界的尺度：從原子核到可觀測宇宙，相差 41 個數量級',
-        cap: '• 這條軸是<b>對數座標</b>：每往右一格，長度變成 10 倍<br>• 原子 10⁻¹⁰ m、原子核 10⁻¹⁵ m：原子核比原子小 10 萬倍<br>• 估數量級看係數有沒有超過 <b>√10 ≈ 3.16</b>：4.5×10⁸ 的數量級是 10⁹，不是 10⁸<br>• 上方的圓表示「下一個尺度」要放大幾倍才看得到',
+        cap: '• 這條軸是<b>對數座標</b>：每往右一格，長度變成 10 倍<br>• 原子 10⁻¹⁰ m、原子核 10⁻¹⁵ m：原子核比原子小 10 萬倍<br>• 估數量級看係數有沒有超過 <b>√10 ≈ 3.16</b>：4.5×10⁸ 的數量級是 10⁹，不是 10⁸<br>• 橘色直線掃過整條軸，上方顯示目前的尺度和最接近的物體',
         duration: T,
         height: w => Math.max(240, Math.min(290, w * 0.34)),
         draw(ctx, W, H, t) {

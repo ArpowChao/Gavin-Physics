@@ -1619,7 +1619,7 @@
                                 <tr><td>黑體輻射</td><td>能量交換並非連續</td><td>普朗克能量量子化</td><td>$E=nhf$</td></tr>
                                 <tr><td>光電效應</td><td>存在底限頻率；提高強度只增光電子數</td><td>光具有粒子性</td><td>$hf=W+K_{\\max}$</td></tr>
                                 <tr><td>雙狹縫與繞射</td><td>出現明暗相間條紋</td><td>光或物質具有波動性</td><td>$\\Delta=n\\lambda$</td></tr>
-                                <tr><td>電子晶體繞射</td><td>電子束產生繞射圖樣</td><td>德布羅意物質波</td><td>$\\lambda=h/p$</td></tr>
+                                <tr><td>電子晶體繞射</td><td>電子束產生繞射圖樣</td><td>德布羅意物質波</td><td>波長由質量與速率決定</td></tr>
                                 <tr><td>原子線光譜</td><td>只出現特定離散波長</td><td>電子能階量子化</td><td>$\\Delta E=hf$</td></tr>
                                 <tr><td>拉塞福散射</td><td>少數 $\\alpha$ 粒子大角度偏折</td><td>正電與質量集中於極小原子核</td><td>庫侖斥力與尺度判斷</td></tr>
                             </tbody>
