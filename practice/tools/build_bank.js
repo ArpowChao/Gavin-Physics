@@ -119,13 +119,16 @@ function inferEmAb(stem, exp) {
   const cIdx = {};
   EM.sections.forEach(s => { cIdx[s.id] = META.concepts.length; META.concepts.push('選修Ⅳ ' + s.id + ' ' + s.name); META.conceptBank.push('em'); });
   let used = 0, skipped = 0; const pno = {};
+  // 每個選項的「為什麼對／錯」（electromag/data/option-why.js）
+  const OW = require(path.join(ROOT, 'electromag/data/option-why.js'));
+  const emWhy = id => { const w = OW[id]; if (!w) return {}; const o = {}; w.forEach((t, i) => { o[String.fromCharCode(65 + i)] = t; }); return o; };
   const add = (node, sectionId, level, type, stem, choices, keys, exp, perf, abCode) => {
     const key = itemKey('em', node, stem);
     let id = reg.ids[key]; if (!id) { id = reg.next.em++; reg.ids[key] = id; }
     const paper = 'em:' + level; pno[paper] = (pno[paper] || 0) + 1;
     ITEMS.push({ id, key, bank: 'em', scale: 'elec', paper, pno: pno[paper], concept: cIdx[sectionId], node: sectionId, ab: abCode, bloom: level,
       type, gid: null, stem, opts: choices, ans: keys.map(k => L[k]).join(''), table: null, fig: null,
-      sec: '選修Ⅳ ' + sectionId, focus: perf, anchor: false, exp: { text: exp || '', why: {} } });
+      sec: '選修Ⅳ ' + sectionId, focus: perf, anchor: false, exp: { text: exp || '', why: emWhy(id) } });
     used++;
   };
   Object.keys(EM.conceptPractice).forEach(sid => EM.conceptPractice[sid].forEach(topic => topic.forEach(q => {
