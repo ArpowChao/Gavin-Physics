@@ -1120,7 +1120,7 @@
             const makers = { N01: diagN01, N02: diagN02, N03: diagN03, N04: diagN04, N05: diagN05, N06: diagN06, N07: diagN07, N08: diagN08, N09: diagN09, N10: diagN10, N11: diagN11, N12: diagN12, N13: diagN13, N14: diagN14, N15: diagN15, N16: diagN16, N17: diagN17, N18: diagN18, N19: diagN19, N20: diagN20, N21: diagN21, N22: diagN22, N23: diagN23, N24: diagN24, N25: diagN25, N26: diagN26, N27: diagN27, N28: diagN28 };
             const anim = typeof GPAnim !== 'undefined' && GPAnim.has(nodeId);   // 有會動的版本就用它取代靜態圖
             if (!makers[nodeId] && !anim) return '';
-            return '<div class="handout-section-title">📐 用圖看懂它</div><div class="formulas-grid">' + (anim ? GPAnim.html(nodeId) : makers[nodeId]()) + '</div>';
+            return '<div class="handout-section-title">📐 用圖看懂它</div><div class="formulas-grid">' + (anim ? GPAnim.html(nodeId) + (nodeId === 'N07' ? diagN07_retrograde() : '') : makers[nodeId]()) + '</div>';
         }
 
         function toggleQCard(card) {
