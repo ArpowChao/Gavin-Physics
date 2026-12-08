@@ -274,7 +274,7 @@
     initTeach();
     loadApi().then(refreshUser);
     if (/\/(gsat|electromag|physics-i|physics-v)\/|wave_optics_review/.test(path)) load(ROOT + 'assets/topic-labs.js' + Q);
-    if (/\/gsat\//.test(path)) {   // 圖解書風格（先在學測複習試行）
+    if (!/\/apps\//.test(path)) {   // 圖解書風格：全站（互動實驗頁維持各自的畫面）
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'assets/book.css' + Q; document.head.appendChild(l);
       load(ROOT + 'assets/book.js' + Q);
     }

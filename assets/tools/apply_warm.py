@@ -8,7 +8,7 @@
 import os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-VER = '20261208c'   # 改版時更新，避免瀏覽器用到舊的快取
+VER = '20261208e'   # 改版時更新，避免瀏覽器用到舊的快取
 
 L = dict(bg='#f8f1e7', soft='#f2e7d8', card='#fffaf3', card2='#fbf3e8', ink='#3b2c24', muted='#7d6a5c', line='#e7d6c3',
          acc='#c0603a', acc2='#9f4a28', accs='#f7e3d6', honey='#d4962e', sage='#5f8a5c', rose='#b4484d', plum='#86587f', teal='#3b8b86',
@@ -83,6 +83,9 @@ PAGES = {
 for k in ['theme1', 'theme2', 'theme3', 'theme4']:
     PAGES[f'apps/single-slit-diffraction/{k}.html'] = (f"html:root{{--primary:{L['ink']};--secondary:{L['acc']};--highlight:{L['honey']};--bg-color:{L['bg']};--panel-bg:{L['card']};--btn-play:{L['sage']};--btn-pause:{L['honey']};--btn-calm:{L['acc']};--btn-reset:#a8978a}} html body{{background:{L['bg']} !important}}", 'pill', '')
 # 自己做的首頁、目錄頁、練習頁直接使用 warm.css 的變數
+# 選修Ⅰ、選修Ⅴ 沿用電磁學的版型
+for _k in ('physics-i', 'physics-v'):
+    PAGES[f'{_k}/index.html'] = PAGES['electromag/index.html']
 HUBS = ['index.html', 'practice/index.html', 'practice/admin.html']
 
 HEAD_META = '''<meta name="theme-color" content="#3a2a22">

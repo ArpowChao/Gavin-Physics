@@ -146,3 +146,117 @@ html.gp-book .gp-labs h3 { font-family: var(--gp-sans); font-weight: 900; }
 }
 html.gp-book .print-btn { background: var(--bk) !important; box-shadow: none !important; border-radius: 999px !important; }
 html.gp-book .node-route-action { border-radius: 18px !important; }
+
+/* =====================================================================
+   共用：波動光學（learner-ui）、電磁學／選修Ⅰ／選修Ⅴ（electromag 架構）
+   ===================================================================== */
+html.gp-book main, html.gp-book #main, html.gp-book #main-content { background: var(--bk-paper) !important; }
+html.gp-book .app-main, html.gp-book .content { background: transparent; }
+
+/* 頁首 */
+html.gp-book .view-eyebrow, html.gp-book .page-head > .eyebrow {
+  display: inline-block; background: var(--bk) !important; color: #fff !important; border: 0 !important;
+  border-radius: 999px; padding: .3rem .9rem; font-weight: 800; letter-spacing: .03em; font-size: .82rem;
+}
+html.gp-book .view-header h2, html.gp-book .page-head h1 {
+  padding-bottom: .7rem !important; margin-bottom: 1rem !important;
+  background: linear-gradient(90deg, var(--bk) 0, var(--bk) 55%, transparent 100%) left bottom / 100% 5px no-repeat !important;
+}
+html.gp-book .view-header h2, html.gp-book .page-head h1 {
+  font-family: var(--gp-sans) !important; font-weight: 900 !important; letter-spacing: 0 !important;
+  color: #1b1815 !important; font-size: clamp(2rem, 3.4vw, 2.75rem) !important; line-height: 1.25;
+}
+
+/* 小節標題 */
+html.gp-book .section-title {
+  font-family: var(--gp-sans) !important; font-weight: 900 !important; font-size: 1.4rem !important; color: #1b1815 !important;
+  border-bottom: 3px solid var(--bk) !important; padding-bottom: .45rem !important;
+}
+html.gp-book .section-title::before {
+  width: .8em !important; height: .8em !important; border-radius: 4px !important; background: var(--bk) !important; vertical-align: -.05em !important;
+}
+
+/* 這節要學會：灰色標籤框（同「重點」） */
+html.gp-book .lesson-goal {
+  position: relative; background: #fff !important; border: 2px solid #c3c8ce !important; border-radius: 16px !important;
+  padding: 0 1.2rem .9rem !important; overflow: hidden;
+}
+html.gp-book .lesson-goal .lesson-kicker {
+  display: block; margin: 0 -1.2rem .7rem; padding: .35rem 1.2rem; background: var(--bk-gray); color: #fff !important;
+  font-weight: 900; letter-spacing: .12em;
+}
+html.gp-book .lesson-goal p { font-weight: 700; color: #1f1b16; }
+html.gp-book .lesson-goal p::before { content: '✓ '; color: var(--bk); font-weight: 900; }
+
+/* 先觀察：章色放大鏡框 */
+html.gp-book .observe-card {
+  background: #fff !important; border: 2px solid var(--bk) !important; border-radius: 22px !important; box-shadow: none !important;
+}
+html.gp-book .observe-card .lesson-kicker, html.gp-book .lesson-kicker { color: var(--bk-ink) !important; font-weight: 900; }
+html.gp-book .observe-card > .lesson-kicker::before {
+  content: ''; display: inline-block; width: 1.3em; height: 1.3em; margin-right: .45em; vertical-align: -.3em;
+  border: 2px solid var(--bk); border-radius: 6px; background: #fff center / 70% no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='M14.5 14.5l6 6'/%3E%3C/svg%3E");
+}
+
+/* 觀念卡、公式 */
+html.gp-book .card, html.gp-book .concept-card, html.gp-book .lesson-check {
+  border: 2px solid #e6e1da !important; border-radius: 20px !important; box-shadow: none !important; background: #fff;
+}
+html.gp-book .equation, html.gp-book .formula-box, html.gp-book .formula {
+  background: var(--bk-yellow) !important; border: 0 !important; border-radius: 16px !important;
+  box-shadow: inset 0 0 0 1.5px var(--bk-yellow-line); color: #1f1b16;
+}
+html.gp-book .formula-card .formula { box-shadow: none; }
+/* 跟著做一題：綠色「方法」框 */
+html.gp-book .worked-example {
+  background: #fff !important; border: 2px solid var(--bk-lime) !important; border-radius: 22px !important; box-shadow: none !important;
+}
+html.gp-book .worked-example p, html.gp-book .example-result { background: #f2f8e8 !important; border-radius: 12px !important; }
+/* 結束：綠色「結果」框 */
+html.gp-book .lesson-finish {
+  background: #fbfdf5 !important; border: 2px solid var(--bk-lime) !important; border-radius: 22px !important; padding: 1.1rem 1.3rem !important;
+}
+html.gp-book .lesson-disclosure { border-top: 2px dotted #d4ccc0 !important; }
+html.gp-book .takeaway { font-weight: 700; color: #1f1b16; border-left: 4px solid var(--bk); padding-left: .8rem; }
+
+/* 按鈕：章色膠囊 */
+html.gp-book .button.primary, html.gp-book .lesson-primary {
+  background: var(--bk) !important; border-color: var(--bk) !important; color: #fff !important; border-radius: 999px !important;
+}
+html.gp-book .button:not(.primary), html.gp-book .lesson-secondary { border-radius: 999px !important; }
+html.gp-book .text-link { color: var(--bk-ink) !important; }
+
+/* 教學鷹架卡片配合章色 */
+html.gp-book .gp-ped-card { border-radius: 20px !important; border: 2px solid #e6e1da !important; border-left-width: 2px !important; box-shadow: none !important; }
+html.gp-book .gp-eq-card { border-color: var(--bk) !important; }
+html.gp-book .gp-ped-kicker { color: var(--bk-ink) !important; font-weight: 900; }
+
+/* 課綱代碼（PKc-Va-1 之類）一般人看不懂：隱藏 */
+html.gp-book .bk-hide { display: none !important; }
+
+/* =====================================================================
+   首頁：每一區一個顏色
+   ===================================================================== */
+html.gp-book.gp-home body { background: var(--bk-paper) !important; }
+html.gp-book.gp-home main h1 { font-family: var(--gp-sans); font-weight: 900; font-size: 2.6rem; color: #1b1815; }
+html.gp-book.gp-home main h2 {
+  display: flex; align-items: center; gap: .55rem; font-family: var(--gp-sans) !important; font-weight: 900; font-size: 1.45rem;
+  color: #1b1815; border-bottom: 3px solid var(--sc, var(--bk)); padding-bottom: .4rem; margin-top: 2.6rem;
+}
+html.gp-book.gp-home main h2::before { content: ''; width: .8em; height: .8em; border-radius: 4px; background: var(--sc, var(--bk)); flex: none; }
+html.gp-book.gp-home .practice h2 { border-bottom: 0; margin-top: 0; }
+html.gp-book.gp-home a.card {
+  background: #fff !important; border: 2px solid var(--sc, var(--bk)) !important; border-radius: 22px !important; box-shadow: none !important;
+}
+html.gp-book.gp-home a.card:hover { box-shadow: 0 8px 20px rgba(0,0,0,.07) !important; }
+html.gp-book.gp-home a.card h3 { font-family: var(--gp-sans) !important; font-weight: 900; color: #1b1815; }
+html.gp-book.gp-home .tag {
+  align-self: flex-start; background: var(--sc, var(--bk)); color: #fff !important; border-radius: 999px; padding: .12rem .7rem; font-weight: 800;
+}
+html.gp-book.gp-home .practice { background: #fff !important; border: 2px solid var(--sc, var(--bk)) !important; border-radius: 22px !important; }
+html.gp-book.gp-home .btn { background: var(--sc, var(--bk)) !important; }
+html.gp-book.gp-home .btn.ghost { background: #fff !important; color: var(--sc, var(--bk)) !important; border: 2px solid var(--sc, var(--bk)) !important; }
+html.gp-book .bk-chcard { border: 2px solid var(--bk) !important; border-radius: 22px !important; box-shadow: none !important; background: #fff !important; }
+html.gp-book .bk-chcard .chapter-number { display: inline-block; background: var(--bk); color: #fff !important; border-radius: 999px; padding: .15rem .75rem; font-weight: 800; }
+html.gp-book .bk-chcard h2, html.gp-book .bk-chcard h3 { font-family: var(--gp-sans) !important; font-weight: 900 !important; color: #1b1815 !important; }
