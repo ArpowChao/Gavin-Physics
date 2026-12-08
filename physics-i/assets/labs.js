@@ -1,7 +1,7 @@
 (() => {
   const P = PIPhysics;
   const W = 560, H = 326, DEG = Math.PI / 180;
-  const colors = { ink: "#e9f4fa", muted: "#aac3d0", grid: "#31505f", teal: "#7de0cc", amber: "#f4be73", blue: "#9cbdf6", rose: "#f4979b" };
+  const colors = { ink: "#2a2623", muted: "#6f6862", grid: "#e3dccf", teal: "#16968a", amber: "#e0771f", blue: "#2e74c0", rose: "#e0453a" };   // 淺色紙張風格
   const f = (n, d = 2) => (!Number.isFinite(n) ? "—" : (Math.abs(n) < 0.5 * 10 ** (-d) ? 0 : n).toLocaleString("en-US", { maximumFractionDigits: d }));
   const l = (x, y, a, b, c = colors.grid, w = 1, dash = "") => `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
   const t = (x, y, s, c = colors.muted, anchor = "start", size = 15) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${c}" text-anchor="${anchor}" font-size="${size}">${s}</text>`;
@@ -25,7 +25,7 @@
     const [x0, y0] = origin, [width, height] = size, [xEnd, yEnd] = [x0 + width, y0 + height];
     const x = n => x0 + ((n - xMin) / (xMax - xMin || 1)) * width;
     const y = n => yEnd - ((n - yMin) / (yMax - yMin || 1)) * height;
-    let s = box(x0, y0, width, height, "#10222b", colors.grid);
+    let s = box(x0, y0, width, height, "#fffdf8", colors.grid);
     for (const [v, label] of xTicks) s += l(x(v), y0, x(v), yEnd) + t(x(v), yEnd + 20, label, colors.muted, "middle", 13.5);
     for (const [v, label] of yTicks) s += l(x0, y(v), xEnd, y(v), v === 0 ? colors.muted : colors.grid) + t(x0 - 8, y(v) + 5, label, colors.muted, "end", 13.5);
     s += t(x0, y0 - 12, yLabel, colors.muted, "start", 14) + t(xEnd, yEnd + 42, xLabel, colors.muted, "end", 14);
@@ -59,14 +59,14 @@
       const hyp = Math.hypot(a, b) || 1e-6;
       const maxTerm = Math.max(a, b, hyp, 0.01);
       const ax = (a / maxTerm) * sc, by = (b / maxTerm) * sc;
-      let s = box(34, 34, 492, 246, "#10222b", colors.grid, 10);
+      let s = box(34, 34, 492, 246, "#fffdf8", colors.grid, 10);
       // Right-triangle visual showing quadrature combination (u_x^2 + u_y^2)^0.5
       const ox = 110, oy = 212;
       s += arrow(ox, oy, ox + ax * 1.4, oy, colors.teal, 3) + t(ox + ax * 0.7, oy + 20, isRel ? `u_x/X = ${f(a * 100, 1)}%` : `u_x = ${f(a, 2)}`, colors.teal, "middle", 13.5);
       s += arrow(ox + ax * 1.4, oy, ox + ax * 1.4, oy - by * 1.4, colors.amber, 3) + t(ox + ax * 1.4 + 10, oy - by * 0.7, isRel ? `u_y/Y = ${f(b * 100, 1)}%` : `u_y = ${f(b, 2)}`, colors.amber, "start", 13.5);
       s += arrow(ox, oy, ox + ax * 1.4, oy - by * 1.4, colors.rose, 3.2) + t(ox + ax * 0.5 - 8, oy - by * 0.75 - 8, isRel ? `u_z/Z = ${f(hyp * 100, 1)}%` : `u_z = ${f(hyp, 3)}`, colors.rose, "end", 14);
       // 68.3% normal interval bar on right
-      s += box(315, 76, 186, 138, "#162d38", colors.grid, 8);
+      s += box(315, 76, 186, 138, "#f6f0e6", colors.grid, 8);
       s += t(408, 102, "組合測量結果 (68.3% 區間)", colors.muted, "middle", 13.5);
       s += t(408, 136, `${f(m.val, 3)} ± ${f(m.u, 3)}`, colors.ink, "middle", 17);
       s += l(340, 178, 476, 178, colors.teal, 3) + circ(408, 178, 5, colors.amber, colors.ink, 1.5);
@@ -96,7 +96,7 @@
     ], p => {
       const m = P.dimensionCheck(p.fid);
       const dims = ["M（質量）", "L（長度）", "T（時間）"];
-      let s = box(34, 34, 492, 246, "#10222b", colors.grid, 10);
+      let s = box(34, 34, 492, 246, "#fffdf8", colors.grid, 10);
       s += t(280, 62, m.name, m.consistent ? colors.teal : colors.rose, "middle", 16);
       s += t(280, 86, `左式 ${m.lhsExpr}　｜　右式 ${m.rhsExpr}`, colors.ink, "middle", 13.5);
       dims.forEach((lbl, idx) => {
@@ -147,11 +147,19 @@
       });
       // Shade v-t displacement area
       const areaPts = [[cv.x(0), cv.y(0)], ...m.pts.map(pt => [cv.x(pt.t), cv.y(pt.v)]), [cv.x(p.tMax), cv.y(0)]];
-      let s = cx.s + cv.s + `<polygon points="${areaPts.map(pt => pt.map(z => z.toFixed(1)).join(",")).join(" ")}" fill="rgba(244,190,115,0.18)"/>`;
+      let s = cx.s + cv.s + `<polygon points="${areaPts.map(pt => pt.map(z => z.toFixed(1)).join(",")).join(" ")}" fill="rgba(224,119,31,0.14)"/>`;
       if (m.tTurn !== null) {
         const tx = m.x0 + p.v0 * m.tTurn + 0.5 * p.a * m.tTurn * m.tTurn;
         s += circ(cx.x(m.tTurn), cx.y(tx), 5, colors.rose, colors.ink, 1.5);
         s += circ(cv.x(m.tTurn), cv.y(0), 5, colors.rose, colors.ink, 1.5);
+      }
+      if (p._t !== undefined) {   // 動畫：時間游標、兩圖上的點、上方軌道上的小車
+        const tt = Math.min(p._t, p.tMax), xt = m.x0 + p.v0 * tt + 0.5 * p.a * tt * tt, vt = p.v0 + p.a * tt;
+        s += l(cx.x(tt), cx.y0, cx.x(tt), cx.yEnd, colors.rose, 1.2, "4 3") + l(cv.x(tt), cv.y0, cv.x(tt), cv.yEnd, colors.rose, 1.2, "4 3");
+        s += circ(cx.x(tt), cx.y(xt), 6.5, colors.teal, "#fff", 2) + circ(cv.x(tt), cv.y(vt), 6.5, colors.amber, "#fff", 2);
+        const tx = v => 60 + (v + yMaxX) / (2 * yMaxX) * 460;
+        s += l(60, 16, 520, 16, colors.grid, 3) + l(tx(0), 10, tx(0), 22, colors.muted, 1.5) + box(tx(xt) - 11, 8, 22, 12, colors.teal, "none", 3);
+        if (Math.abs(vt) > 0.05) s += arrow(tx(xt), 14, tx(xt) + Math.sign(vt) * Math.min(40, 8 + Math.abs(vt) * 3), 14, colors.amber, 2.2);
       }
       s += caption("紅點為折返時刻 (v = 0)；v–t 圖斜率＝加速度 a，面積正負代數和＝位移 Δx");
       return [s, [
@@ -181,12 +189,18 @@
         series: [{ points: m.pts.map(pt => [pt.t, pt.y]), color: colors.teal, marks: false }]
       });
       // Left vertical tower diagram
-      let s = box(40, 42, 106, 212, "#10222b", colors.grid, 8) + l(48, 254, 138, 254, colors.muted, 2);
+      let s = box(40, 42, 106, 212, "#fffdf8", colors.grid, 8) + l(48, 254, 138, 254, colors.muted, 2);
       const yToPx = y => 254 - (y / yMaxPlot) * 195;
       s += circ(93, yToPx(p.y0), 6, colors.amber, colors.ink, 1.5);
       if (p.v0y !== 0) s += arrow(93, yToPx(p.y0), 93, yToPx(p.y0) - Math.sign(p.v0y) * 28, colors.amber, 2.5);
       if (m.tPeak > 0) s += l(56, yToPx(m.yPeak), 130, yToPx(m.yPeak), colors.rose, 1.2, "4 3") + t(93, yToPx(m.yPeak) - 6, `最高 ${f(m.yPeak, 1)}m`, colors.rose, "middle", 12);
       s += ch.s + circ(ch.x(m.tPeak), ch.y(m.yPeak), 5, colors.rose, colors.ink, 1.5);
+      if (p._t !== undefined) {
+        const tt = Math.min(p._t, m.tLand), yt = Math.max(0, p.y0 + p.v0y * tt - 0.5 * p.g * tt * tt), vt = p.v0y - p.g * tt;
+        s += circ(93, yToPx(yt), 9, colors.rose, "#fff", 2);
+        if (Math.abs(vt) > 0.2) s += arrow(108, yToPx(yt), 108, yToPx(yt) - Math.sign(vt) * Math.min(40, 8 + Math.abs(vt) * 1.4), colors.blue, 2.2);
+        s += l(ch.x(tt), ch.y0, ch.x(tt), ch.yEnd, colors.rose, 1.2, "4 3") + circ(ch.x(tt), ch.y(yt), 6.5, colors.rose, "#fff", 2);
+      }
       s += caption("即使最高點瞬間速度 v = 0，加速度仍恆為 −g（向下），並非平衡狀態");
       return [s, [
         output("到達最高點時間", `${f(m.tPeak, 2)} s`),
@@ -207,7 +221,7 @@
       "比較上圖「地面觀察者」與下圖「車 A 上觀察者（A 永遠靜止）」看到的速度箭頭差別。"
     ], p => {
       const m = P.relativeMotion1D(p.vA, p.vB, 0, p.gap, p.t);
-      let s = box(34, 34, 492, 114, "#10222b", colors.grid, 8);
+      let s = box(34, 34, 492, 114, "#fffdf8", colors.grid, 8);
       s += t(48, 56, "地面參考系（O 點固定）", colors.muted, "start", 13.5);
       s += l(56, 102, 504, 102, colors.grid, 1.5);
       const mapX = val => Math.max(70, Math.min(490, 220 + val * 1.8));
@@ -216,7 +230,7 @@
       s += box(bx - 16, 110, 32, 16, colors.amber, colors.ink, 3) + t(bx, 140, "B", colors.amber, "middle", 13);
       s += arrow(ax, 94, ax + p.vA * 2.2, 94, colors.teal, 2.4) + arrow(bx, 118, bx + p.vB * 2.2, 118, colors.amber, 2.4);
 
-      s += box(34, 162, 492, 114, "#10222b", colors.grid, 8);
+      s += box(34, 162, 492, 114, "#fffdf8", colors.grid, 8);
       s += t(48, 184, "車 A 參考系（把 A 當作靜止原點，看 B 的相對運動 v_BA = v_B − v_A）", colors.muted, "start", 13.5);
       s += l(56, 228, 504, 228, colors.grid, 1.5);
       const rbx = Math.max(70, Math.min(490, 280 + m.relX * 2.0));
@@ -245,7 +259,7 @@
     ], p => {
       const m = P.vectorOps(p.magA, p.degA, p.magB, p.degB, p.mode);
       const cx = 280, cy = 158, sc = 10;
-      let s = box(34, 30, 492, 252, "#10222b", colors.grid, 10);
+      let s = box(34, 30, 492, 252, "#fffdf8", colors.grid, 10);
       s += l(60, cy, 500, cy, colors.grid, 1.2) + l(cx, 44, cx, 268, colors.grid, 1.2);
       const pxA = cx + m.ax * sc, pyA = cy - m.ay * sc;
       const pxB = cx + m.bx * sc, pyB = cy - m.by * sc;
@@ -288,8 +302,14 @@
       // Strobe points every 4th sample
       let s = ch.s;
       m.pts.filter((_, i) => i % 5 === 0).forEach(pt => {
-        s += circ(ch.x(pt.x), ch.y(pt.y), 4.2, colors.amber, colors.ink, 1);
+        if (p._t === undefined || pt.t <= p._t + 1e-9) s += circ(ch.x(pt.x), ch.y(pt.y), 4.2, colors.amber, colors.ink, 1);
       });
+      if (p._t !== undefined) {
+        const tt = Math.min(p._t, m.tFlight), bx = m.vx * tt, by = Math.max(0, p.h0 + p.v0 * Math.sin(p.deg * DEG) * tt - 0.5 * p.g * tt * tt);
+        const vy = p.v0 * Math.sin(p.deg * DEG) - p.g * tt;
+        s += arrow(ch.x(bx), ch.y(by), ch.x(bx) + m.vx * 1.6, ch.y(by), colors.blue, 2.2) + arrow(ch.x(bx), ch.y(by), ch.x(bx), ch.y(by) - vy * 1.6, colors.rose, 2.2);
+        s += circ(ch.x(bx), ch.y(by), 8, colors.teal, "#fff", 2);
+      }
       if (m.tPeak > 0) {
         s += circ(ch.x(m.vx * m.tPeak), ch.y(m.hMax), 5.5, colors.rose, colors.ink, 1.5);
         s += t(ch.x(m.vx * m.tPeak), ch.y(m.hMax) - 10, `H=${f(m.hMax, 1)}m (vy=0, vx=${f(m.vx, 1)})`, colors.rose, "middle", 12.5);
@@ -314,29 +334,32 @@
       "切換到「光滑斜面」，觀察正向力 N = Mg cosθ 隨傾角增大而減小、下滑加速度 g sinθ 增大。"
     ], p => {
       const res = P.newton2System(p.mode, p.M, p.m, p.theta, 10);
-      let s = box(34, 34, 492, 246, "#10222b", colors.grid, 10);
+      const tt = p._t || 0, dpx = Math.max(-70, Math.min(70, 0.5 * res.a * tt * tt * 7));   // 動畫：依加速度移動的距離（畫面單位）
+      let s = box(34, 34, 492, 246, "#fffdf8", colors.grid, 10);
       if (p.mode === "incline") {
         const rad = p.theta * DEG;
         const bx = 130, by = 236, L = 240, tx = bx + L * Math.cos(rad), ty = by - L * Math.sin(rad);
-        s += poly([[bx, by], [bx + L * Math.cos(rad), by], [tx, ty]], "#1b3644", colors.teal, 2);
-        const mx = (bx + tx) / 2, my = (by + ty) / 2;
+        s += poly([[bx, by], [bx + L * Math.cos(rad), by], [tx, ty]], "#efe6d8", colors.teal, 2);
+        const mx = (bx + tx) / 2 - Math.abs(dpx) * Math.cos(rad), my = (by + ty) / 2 + Math.abs(dpx) * Math.sin(rad);
         s += circ(mx, my - 14, 14, colors.amber, colors.ink, 1.5);
         s += arrow(mx, my - 14, mx, my + 56, colors.rose, 2.6) + t(mx + 10, my + 48, `W=${f(p.M * 10, 0)}N`, colors.rose, "start", 13);
         const nx = mx - 44 * Math.sin(rad), ny = my - 14 - 44 * Math.cos(rad);
         s += arrow(mx, my - 14, nx, ny, colors.teal, 2.6) + t(nx - 6, ny - 6, `N=${f(res.normal, 1)}N`, colors.teal, "end", 13);
       } else if (p.mode === "table-pulley") {
-        s += box(64, 152, 270, 20, "#1b3644", colors.grid, 2) + circ(344, 146, 12, colors.muted, colors.ink, 1.5);
-        s += box(130, 104, 72, 48, colors.teal, colors.ink, 6) + t(166, 134, `M=${p.M}kg`, "#0d1b22", "middle", 14);
-        s += l(202, 128, 344, 134, colors.amber, 2) + l(356, 146, 356, 204, colors.amber, 2);
-        s += box(334, 204, 44, 34, colors.amber, colors.ink, 5) + t(356, 226, `m=${p.m}`, "#0d1b22", "middle", 13);
-        s += arrow(202, 128, 274, 128, colors.amber, 2.6) + t(240, 118, `T=${f(res.tension, 1)}N`, colors.amber, "middle", 13);
-        s += arrow(356, 238, 356, 272, colors.rose, 2.6) + t(366, 268, `mg=${f(p.m * 10, 0)}N`, colors.rose, "start", 13);
+        s += box(64, 152, 270, 20, "#efe6d8", colors.grid, 2) + circ(344, 146, 12, colors.muted, colors.ink, 1.5);
+        const d = Math.abs(dpx) * 0.6;
+        s += box(130 + d, 104, 72, 48, colors.teal, colors.ink, 6) + t(166 + d, 134, `M=${p.M}kg`, "#ffffff", "middle", 14);
+        s += l(202 + d, 128, 344, 134, colors.amber, 2) + l(356, 146, 356, 204 + d, colors.amber, 2);
+        s += box(334, 204 + d, 44, 34, colors.amber, colors.ink, 5) + t(356, 226 + d, `m=${p.m}`, "#ffffff", "middle", 13);
+        s += arrow(202 + d, 128, 274 + d, 128, colors.amber, 2.6) + t(240 + d, 118, `T=${f(res.tension, 1)}N`, colors.amber, "middle", 13);
+        s += arrow(356, 238 + d, 356, Math.min(278, 272 + d), colors.rose, 2.6) + t(366, 268, `mg=${f(p.m * 10, 0)}N`, colors.rose, "start", 13);
       } else {
         s += circ(280, 74, 18, colors.muted, colors.ink, 1.5);
-        s += l(262, 74, 262, 178, colors.amber, 2) + l(298, 74, 298, 178, colors.amber, 2);
-        s += box(238, 178, 48, 44, colors.teal, colors.ink, 6) + t(262, 205, `M=${p.M}`, "#0d1b22", "middle", 13);
-        s += box(274, 178, 48, 44, colors.amber, colors.ink, 6) + t(298, 205, `m=${p.m}`, "#0d1b22", "middle", 13);
-        s += arrow(262, 178, 262, 136, colors.rose, 2.4) + arrow(298, 178, 298, 136, colors.rose, 2.4);
+        const d = dpx * 0.5;                                   // a ＞ 0：m 下降、M 上升
+        s += l(262, 74, 262, 178 - d, colors.amber, 2) + l(298, 74, 298, 178 + d, colors.amber, 2);
+        s += box(238, 178 - d, 48, 44, colors.teal, colors.ink, 6) + t(262, 205 - d, `M=${p.M}`, "#ffffff", "middle", 13);
+        s += box(274, 178 + d, 48, 44, colors.amber, colors.ink, 6) + t(298, 205 + d, `m=${p.m}`, "#ffffff", "middle", 13);
+        s += arrow(262, 178 - d, 262, 136 - d, colors.rose, 2.4) + arrow(298, 178 + d, 298, 136 + d, colors.rose, 2.4);
         s += t(330, 152, `T = ${f(res.tension, 2)} N`, colors.rose, "start", 14);
       }
       s += caption(p.mode === "incline" ? "合力沿斜面向下 Mg sinθ，垂直斜面方向力平衡 N = Mg cosθ" : "滑車加速度方向水平、砝碼重力方向鉛直，必須透過繩張力 T 傳遞作用");
@@ -361,7 +384,7 @@
       const m = P.circularMotion(p.m, p.R, p.T);
       const cx = 280, cy = 154, pxR = 45 + p.R * 6;
       const rad = p.deg * DEG, px = cx + pxR * Math.cos(rad), py = cy - pxR * Math.sin(rad);
-      let s = box(34, 30, 492, 252, "#10222b", colors.grid, 10);
+      let s = box(34, 30, 492, 252, "#fffdf8", colors.grid, 10);
       s += circ(cx, cy, pxR, "none", colors.grid, 2) + circ(cx, cy, 4, colors.muted);
       s += l(cx, cy, px, py, colors.grid, 1.2, "4 3");
       // Tangential v & inward a_c
@@ -391,7 +414,7 @@
       "把質量 m 增為 4 倍，驗證簡諧運動週期 T = 2π √(m/k) 會變為幾倍；再改變振幅 A，確認週期是否受影響。"
     ], p => {
       const s0 = P.shmSpring(p.m, p.k, p.A, p.deg, 0);
-      let s = box(34, 30, 492, 252, "#10222b", colors.grid, 10);
+      let s = box(34, 30, 492, 252, "#fffdf8", colors.grid, 10);
       const cx = 148, cy = 128, R = 64, rad = p.deg * DEG;
       const px = cx + R * Math.cos(rad), py = cy - R * Math.sin(rad);
       s += circ(cx, cy, R, "none", colors.grid, 1.8) + l(cx - R - 12, cy, cx + R + 12, cy, colors.grid, 1);
@@ -459,13 +482,13 @@
     ], p => {
       const m = P.gravityOrbit(p.mMult, 1, p.hKm);
       const cx = 280, cy = 152, pxOrbit = 38 + (p.hKm / 36000) * 78;
-      let s = box(34, 30, 492, 252, "#10222b", colors.grid, 10);
+      let s = box(34, 30, 492, 252, "#fffdf8", colors.grid, 10);
       s += circ(cx, cy, pxOrbit, "none", colors.teal, 1.8);
-      s += circ(cx, cy, 22, colors.blue, colors.ink, 1.5) + t(cx, cy + 5, "地球", "#0b1a24", "middle", 11);
-      const sx = cx + pxOrbit, sy = cy;
-      s += circ(sx, sy, 6, colors.amber, colors.ink, 1.5);
-      s += arrow(sx, sy, cx + 28, cy, colors.rose, 2.4) + t((sx + cx + 28) / 2, cy - 8, "萬有引力 = 向心力", colors.rose, "middle", 12);
-      s += arrow(sx, sy, sx, sy - 46, colors.teal, 2.4) + t(sx + 8, sy - 34, `v = ${f(m.vOrbKmS, 2)} km/s`, colors.teal, "start", 12.5);
+      s += circ(cx, cy, 22, colors.blue, colors.ink, 1.5) + t(cx, cy + 5, "地球", "#ffffff", "middle", 11);
+      const ang = p._ang || 0, sx = cx + pxOrbit * Math.cos(ang), sy = cy - pxOrbit * Math.sin(ang);
+      s += circ(sx, sy, 7, colors.amber, colors.ink, 1.5);
+      s += arrow(sx, sy, cx + 28 * Math.cos(ang), cy - 28 * Math.sin(ang), colors.rose, 2.4) + t(cx + (pxOrbit + 28) / 2 * Math.cos(ang), cy - (pxOrbit + 28) / 2 * Math.sin(ang) - 8, "萬有引力 = 向心力", colors.rose, "middle", 12);
+      s += arrow(sx, sy, sx - 46 * Math.sin(ang), sy - 46 * Math.cos(ang), colors.teal, 2.4) + t(sx + 8, sy - 34, `v = ${f(m.vOrbKmS, 2)} km/s`, colors.teal, "start", 12.5);
       s += caption(`克卜勒常數 r³/T² = ${m.keplerFromRT.toExponential(3)} m³/s²（僅由中心天體質量 M 決定）`);
       return [s, [
         output("軌道半徑 r = R_e + h", `${f(m.r / 1000, 0)} km`),
@@ -475,6 +498,19 @@
       ]];
     })
   ];
+
+  // 會動的實驗：T（秒）＝一輪長度；set 回傳要覆寫的參數（例如把相位角交給時間推進）
+  const ANIM = {
+    "kinematics-1d": { T: p => p.tMax },
+    "freefall-lab": { T: p => P.freeFall(p.y0, p.v0y, p.g).tLand },
+    "projectile-lab": { T: p => P.projectile2D(p.v0, p.deg, p.h0, p.g).tFlight },
+    "relative-lab": { T: () => 10, set: (p, tt) => ({ t: Math.round(tt * 10) / 10 }) },
+    "newton2-lab": { T: () => 2.4 },
+    "circular-lab": { T: p => p.T * 2, set: (p, tt) => ({ deg: (360 * tt / p.T) % 360 }) },
+    "shm-lab": { T: p => 4 * Math.PI * Math.sqrt(p.m / p.k), set: (p, tt) => ({ deg: (360 * tt / (2 * Math.PI * Math.sqrt(p.m / p.k))) % 360 }) },
+    "orbit-lab": { T: () => 6, set: (p, tt) => ({ _ang: 2 * Math.PI * tt / 6 }) },
+  };
+  labs.forEach(lb => { if (ANIM[lb.id]) lb.anim = ANIM[lb.id]; });
 
   const fig = (label, draw) => ({ label, draw });
   const figures = {
@@ -509,18 +545,18 @@
       return ch.s + arrow(ch.x(0), ch.y(20), ch.x(8), ch.y(20), colors.amber, 2.5) + t(ch.x(4), ch.y(22.2), "v₀ = 15 m/s", colors.amber, "middle", 13) + caption("高度 20 m，g = 10 m/s²");
     }),
     "ch4-pulley": fig("光滑水平桌面上質量 M = 3.0 kg 滑車透過輕繩與定滑輪連接懸吊 m = 2.0 kg 砝碼。", () => {
-      let s = box(40, 36, 480, 244, "#10222b", colors.grid, 10);
-      s += box(70, 156, 280, 18, "#1b3644", colors.grid, 2) + circ(362, 150, 13, colors.muted, colors.ink, 1.5);
-      s += box(146, 106, 86, 50, colors.teal, colors.ink, 6) + t(189, 136, "M = 3.0 kg", "#0d1b22", "middle", 14);
+      let s = box(40, 36, 480, 244, "#fffdf8", colors.grid, 10);
+      s += box(70, 156, 280, 18, "#efe6d8", colors.grid, 2) + circ(362, 150, 13, colors.muted, colors.ink, 1.5);
+      s += box(146, 106, 86, 50, colors.teal, colors.ink, 6) + t(189, 136, "M = 3.0 kg", "#ffffff", "middle", 14);
       s += l(232, 131, 362, 137, colors.amber, 2) + l(375, 150, 375, 205, colors.amber, 2);
-      s += box(350, 205, 50, 42, colors.amber, colors.ink, 5) + t(375, 231, "m=2kg", "#0d1b22", "middle", 13);
+      s += box(350, 205, 50, 42, colors.amber, colors.ink, 5) + t(375, 231, "m=2kg", "#ffffff", "middle", 13);
       return s + caption("光滑桌面與定滑輪皆不計摩擦與繩重，g = 10 m/s²");
     }),
     "ch5-orbit": fig("甲、乙兩顆人造衛星繞地球作圓周運動之軌道半徑 R 與 4R 示意圖。", () => {
-      let s = box(40, 36, 480, 244, "#10222b", colors.grid, 10);
+      let s = box(40, 36, 480, 244, "#fffdf8", colors.grid, 10);
       const cx = 280, cy = 154;
       s += circ(cx, cy, 42, "none", colors.teal, 1.8) + circ(cx, cy, 96, "none", colors.amber, 1.8);
-      s += circ(cx, cy, 18, colors.blue, colors.ink, 1.5) + t(cx, cy + 4, "地球", "#0b1a24", "middle", 11);
+      s += circ(cx, cy, 18, colors.blue, colors.ink, 1.5) + t(cx, cy + 4, "地球", "#ffffff", "middle", 11);
       s += circ(cx + 42, cy, 5, colors.teal, colors.ink, 1.2) + t(cx + 50, cy - 6, "甲 (R)", colors.teal, "start", 13);
       s += circ(cx + 96, cy, 5, colors.amber, colors.ink, 1.2) + t(cx + 104, cy + 16, "乙 (4R)", colors.amber, "start", 13);
       return s + caption("衛星軌道半徑比 r_甲 : r_乙 = 1 : 4");

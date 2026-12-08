@@ -1,7 +1,7 @@
 (() => {
   const P = PVPhysics;
   const W = 560, H = 326, tau = 2 * Math.PI;
-  const colors = { ink: "#e9f4fa", muted: "#aac3d0", grid: "#31505f", teal: "#7de0cc", amber: "#f4be73", blue: "#9cbdf6", rose: "#f4979b" };
+  const colors = { ink: "#2a2623", muted: "#6f6862", grid: "#e3dccf", teal: "#16968a", amber: "#e0771f", blue: "#2e74c0", rose: "#e0453a" };   // 淺色紙張風格
   const f = (n, d = 2) => (!Number.isFinite(n) ? "—" : (Math.abs(n) < 0.5 * 10 ** (-d) ? 0 : n).toLocaleString("en-US", { maximumFractionDigits: d }));
   const sci = (n, d = 2) => !Number.isFinite(n) || n === 0 ? "0" : n.toExponential(d);
   const l = (x, y, a, b, c = colors.grid, w = 1, dash = "") => `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
@@ -88,11 +88,11 @@
       const m = P.solveCircuit(p.topo, p.eps, p.rInt, p.r1, p.r2, p.r3);
       let s = box(36, 44, 488, 232, "none", colors.grid, 10);
       const drawR = (x1, y1, w, h, lbl, v, i, pw, c) =>
-        box(x1, y1, w, h, "#162d38", c, 6) +
+        box(x1, y1, w, h, "#f6f0e6", c, 6) +
         t(x1 + w / 2, y1 + 20, lbl, c, "middle", 14) +
         t(x1 + w / 2, y1 + 38, `${f(v, 2)}V · ${f(i, 2)}A · ${f(pw, 2)}W`, colors.ink, "middle", 12.5);
       // Battery at left
-      s += box(54, 118, 86, 86, "#2a201b", colors.amber, 8) +
+      s += box(54, 118, 86, 86, "#fbf1e4", colors.amber, 8) +
         t(97, 146, `ε = ${p.eps} V`, colors.amber, "middle", 14.5) +
         t(97, 166, `r = ${p.rInt} Ω`, colors.muted, "middle", 13) +
         t(97, 186, `V端=${f(m.vTerm, 2)}V`, colors.ink, "middle", 12.5);
@@ -114,6 +114,12 @@
         s += drawR(270, 136, 120, 52, `R₂=${p.r2}Ω`, m.v2, m.i2, m.p2, colors.blue);
         s += drawR(400, 136, 120, 52, `R₃=${p.r3}Ω`, m.v3, m.i3, m.p3, colors.amber);
       }
+      if (p._t !== undefined) {   // 動畫：主迴路上的電流點，速度 ∝ 總電流
+        const [x1, y1, x2, y2] = p.topo === "series" ? [97, 72, 494, 248] : p.topo === "parallel" ? [97, 68, 460, 252] : [97, 82, 330, 240];
+        const per = 2 * (x2 - x1 + y2 - y1), at = d => { d = ((d % per) + per) % per; const w = x2 - x1, h = y2 - y1;
+          return d < w ? [x1 + d, y1] : d < w + h ? [x2, y1 + d - w] : d < 2 * w + h ? [x2 - (d - w - h), y2] : [x1, y2 - (d - 2 * w - h)]; };
+        for (let k = 0; k < 18; k++) { const [px, py] = at(k * per / 18 + p._t * 40 * Math.min(3, m.iTot)); s += circ(px, py, 3.6, colors.amber); }
+      }
       s += caption(`總電流 I = ${f(m.iTot, 3)} A｜電池提供 εI = ${f(m.pTotal, 2)} W = 內阻 ${f(m.pInt, 2)} W + 外電路 ${f(m.pExt, 2)} W`);
       return [s, [
         output("外電路等效電阻 R_eq", `${f(m.rExt, 2)} Ω`),
@@ -133,11 +139,11 @@
       "改切換為「純磁場偏轉」，觀察加速電壓變大 4 倍時偏轉半徑是否變為 2 倍。"
     ], p => {
       const m = P.thomson(p.Va, p.Efield, p.Bfield, p.mode);
-      let s = box(40, 44, 480, 224, "#10222b", colors.grid, 10);
+      let s = box(40, 44, 480, 224, "#fffdf8", colors.grid, 10);
       // Plates
       s += box(140, 74, 240, 12, colors.amber) + box(140, 226, 240, 12, colors.blue);
       s += t(260, 66, p.mode === "select" ? "上正板（電場向下 E）" : "電場關閉（純磁場 ⊗）", colors.muted, "middle", 13);
-      s += box(48, 138, 60, 36, "#2a201b", colors.teal, 6) + t(78, 161, "電子槍", colors.teal, "middle", 13);
+      s += box(48, 138, 60, 36, "#fbf1e4", colors.teal, 6) + t(78, 161, "電子槍", colors.teal, "middle", 13);
       // Beam path
       const deflect = p.mode === "mag" ? -Math.min(58, 1.2 / Math.max(0.05, m.radius)) : Math.max(-55, Math.min(55, (m.fB - m.fE) * 1.4e15));
       const beamPts = sample(30, u => {
@@ -147,6 +153,7 @@
         return [x, Math.max(88, Math.min(224, y))];
       });
       s += path(beamPts, colors.teal, 3);
+      if (p._t !== undefined) for (let k = 0; k < 8; k++) { const q = beamPts[Math.floor(((p._t * 0.8 + k / 8) % 1) * (beamPts.length - 1))]; s += circ(q[0], q[1], 4.2, colors.blue, "#fff", 1.2); }
       s += l(473, 74, 473, 238, colors.ink, 3) + t(488, 160, "螢光幕", colors.muted, "start", 13);
       s += caption(Math.abs(deflect) < 2 && p.mode === "select" ? "電力與磁力平衡！電子束筆直通過：v = E / B" : "磁力或電力未抵消，電子束發生偏轉");
       return [s, [
@@ -171,7 +178,8 @@
       let s = box(100, 56, 360, 14, colors.amber) + box(100, 246, 360, 14, colors.blue);
       s += t(280, 48, `上極板 (+)　V = ${p.V} V`, colors.amber, "middle", 14);
       s += t(280, 280, `下極板 (−)　間距 d = ${p.d} mm`, colors.blue, "middle", 14);
-      const y = 158 - Math.max(-45, Math.min(45, m.a * 4));
+      const y = p._t === undefined ? 158 - Math.max(-45, Math.min(45, m.a * 4))
+        : balanced ? 158 + 2 * Math.sin(p._t * 5) : 158 - Math.max(-80, Math.min(80, m.a * 4 * p._t * p._t * 0.6));
       s += circ(280, y, 12, balanced ? colors.teal : colors.amber, colors.ink, 1.5);
       s += arrow(280, y - 14, 280, y - 14 - Math.min(55, (m.fElec / m.weight) * 32), colors.teal, 2.5);
       s += arrow(280, y + 14, 280, y + 46, colors.rose, 2.5);
@@ -200,7 +208,6 @@
         yTicks: [[0, "0"]],
         series: [{ points: m.pts, color: colors.teal }]
       });
-      s += "";
       return [
         s + l(x(m.lambdaMin), y(0), x(m.lambdaMin), y(yMax * 0.8), colors.amber, 1.8, "5 4") +
         t(x(m.lambdaMin) + 4, y(yMax * 0.72), `λ_min=${f(m.lambdaMin, 3)} nm`, colors.amber, "start", 13) +
@@ -289,7 +296,7 @@
       "把 n_f 設為 1（萊曼系），比較放出的光子波長屬於哪個波段。"
     ], p => {
       const m = P.bohrTransition(p.ni, p.nf);
-      let s = box(36, 36, 488, 246, "#10222b", colors.grid, 10);
+      let s = box(36, 36, 488, 246, "#fffdf8", colors.grid, 10);
       const yOf = n => 256 - (1 - 1 / (n * n)) * 186;
       for (let n = 1; n <= 6; n++) {
         const yy = yOf(n);
@@ -300,6 +307,14 @@
       }
       if (p.ni !== p.nf) {
         s += arrow(213, yOf(p.ni), 213, yOf(p.nf), p.ni > p.nf ? colors.teal : colors.amber, 3);
+        if (p._t !== undefined) {
+          const u = Math.min(1, p._t / 1.2), ey = yOf(p.ni) + (yOf(p.nf) - yOf(p.ni)) * u;
+          s += circ(213, ey, 7, colors.blue, "#fff", 2);
+          if (p.ni > p.nf && p._t > 1.2) { const q = Math.min(1, (p._t - 1.2) / 1.6), ox = 420 + q * 40, oy = (yOf(p.ni) + yOf(p.nf)) / 2;
+            s += path(sample(40, v => [ox + v * 60, oy + 6 * Math.sin(v * 18)]), colors.rose, 2.4) + t(ox + 30, oy - 14, "放出光子 hf", colors.rose, "middle", 12.5); }
+          if (p.ni < p.nf && p._t < 1.2) { const q = 1 - Math.min(1, p._t / 1.2), ox = 420 + q * 40, oy = (yOf(p.ni) + yOf(p.nf)) / 2;
+            s += path(sample(40, v => [ox + v * 60, oy + 6 * Math.sin(v * 18)]), colors.amber, 2.4) + t(ox + 30, oy - 14, "吸收光子", colors.amber, "middle", 12.5); }
+        }
       }
       s += caption(p.ni === p.nf ? "請選擇不同的 n_i 與 n_f 觀察躍遷" : `${m.kind}：${m.series}`);
       return [s, [
@@ -318,17 +333,18 @@
       "在右側駐波軌道示意中，只有周長恰為整數倍波長（2πr = nλ）才不會相消干涉。"
     ], p => {
       const m = P.deBroglie(p.Va, p.nOrbit);
-      let s = box(36, 40, 488, 236, "#10222b", colors.grid, 10);
+      let s = box(36, 40, 488, 236, "#fffdf8", colors.grid, 10);
       // Left: accelerating electron wave
       const k = 28 / Math.max(0.05, m.lambdaNm);
-      const wavePts = sample(90, u => [60 + u * 185, 158 + 26 * Math.sin(k * u * 2.5)]);
+      const ph = (p._t || 0) * 6, osc = p._t === undefined ? 1 : Math.cos((p._t || 0) * 4);
+      const wavePts = sample(90, u => [60 + u * 185, 158 + 26 * Math.sin(k * u * 2.5 - ph)]);
       s += path(wavePts, colors.teal, 2.4) + t(152, 74, `加速電子 λ = ${f(m.lambdaNm, 3)} nm`, colors.ink, "middle", 14);
       // Right: standing wave on Bohr orbit n
       const cx = 390, cy = 158, R = 68;
       s += circ(cx, cy, R, "none", colors.grid, 1.2) + circ(cx, cy, 5, colors.amber);
       const ringPts = sample(160, u => {
         const ang = u * tau;
-        const dr = 11 * Math.sin(p.nOrbit * ang);
+        const dr = 11 * Math.sin(p.nOrbit * ang) * osc;
         return [cx + (R + dr) * Math.cos(ang), cy + (R + dr) * Math.sin(ang)];
       });
       s += path(ringPts, colors.amber, 2.2) + t(cx, 74, `第 n=${p.nOrbit} 態駐波（2πr = ${p.nOrbit}λ）`, colors.amber, "middle", 14);
@@ -378,16 +394,27 @@
     })
   ];
 
+  // 會動的實驗：T（秒）＝一輪長度；set 回傳要覆寫的參數
+  const ANIM = {
+    "series-parallel": { T: () => 8 },
+    "thomson-em": { T: () => 6 },
+    "millikan": { T: () => 4 },
+    "bohr-hydrogen": { T: () => 3.4 },
+    "matter-wave": { T: () => 6 },
+    "nuclear-decay": { T: () => 10, set: (p, tt) => ({ t: Math.round(tt * 4 * 10) / 10 }) },
+  };
+  labs.forEach(lb => { if (ANIM[lb.id]) lb.anim = ANIM[lb.id]; });
+
   const fig = (label, draw) => ({ label, draw });
   const figures = {
     examCircuit: fig("串並聯混聯電路圖：電池 12 V 串聯內阻 1 Ω 與 R₁=3 Ω，後接 R₂=6 Ω 與 R₃=3 Ω 並聯。", () => {
-      let s = box(40, 40, 480, 238, "#10222b", colors.grid, 10);
+      let s = box(40, 40, 480, 238, "#fffdf8", colors.grid, 10);
       s += l(90, 90, 450, 90, colors.teal, 2) + l(450, 90, 450, 236, colors.teal, 2) + l(450, 236, 90, 236, colors.teal, 2) + l(90, 236, 90, 90, colors.teal, 2);
       s += l(330, 90, 330, 236, colors.teal, 2);
-      s += box(54, 134, 72, 58, "#2a201b", colors.amber, 6) + t(90, 158, "ε=12V", colors.amber, "middle", 13) + t(90, 178, "r=1Ω", colors.muted, "middle", 12);
-      s += box(164, 70, 96, 40, "#162d38", colors.teal, 6) + t(212, 95, "R₁ = 3.0 Ω", colors.ink, "middle", 13.5);
-      s += box(284, 142, 92, 42, "#162d38", colors.blue, 6) + t(330, 168, "R₂ = 6.0 Ω", colors.ink, "middle", 13.5);
-      s += box(404, 142, 92, 42, "#162d38", colors.amber, 6) + t(450, 168, "R₃ = 3.0 Ω", colors.ink, "middle", 13.5);
+      s += box(54, 134, 72, 58, "#fbf1e4", colors.amber, 6) + t(90, 158, "ε=12V", colors.amber, "middle", 13) + t(90, 178, "r=1Ω", colors.muted, "middle", 12);
+      s += box(164, 70, 96, 40, "#f6f0e6", colors.teal, 6) + t(212, 95, "R₁ = 3.0 Ω", colors.ink, "middle", 13.5);
+      s += box(284, 142, 92, 42, "#f6f0e6", colors.blue, 6) + t(330, 168, "R₂ = 6.0 Ω", colors.ink, "middle", 13.5);
+      s += box(404, 142, 92, 42, "#f6f0e6", colors.amber, 6) + t(450, 168, "R₃ = 3.0 Ω", colors.ink, "middle", 13.5);
       return s + caption("電池電動勢 12 V、內電阻 1.0 Ω，外接混聯電阻組");
     }),
     examPhoto: fig("光電效應實驗中，甲、乙兩種金屬之光電子最大動能對入射光頻率直線圖。", () => {
@@ -403,7 +430,7 @@
       return s + t(x(10.2), y(2.75), "甲金屬", colors.teal, "middle", 14) + t(x(11.3), y(1.1), "乙金屬", colors.amber, "middle", 14);
     }),
     examBohr: fig("氫原子 n = 1, 2, 3, 4 能階圖與三條躍遷箭頭 a, b, c。", () => {
-      let s = box(40, 36, 480, 246, "#10222b", colors.grid, 10);
+      let s = box(40, 36, 480, 246, "#fffdf8", colors.grid, 10);
       const ys = { 1: 250, 2: 145, 3: 100, 4: 75 };
       const es = { 1: "−13.6 eV", 2: "−3.40 eV", 3: "−1.51 eV", 4: "−0.85 eV" };
       for (const n of [1, 2, 3, 4]) {
@@ -423,7 +450,7 @@
       }).s + caption("請依題意繪製歐姆元件與白熾燈泡的 I–V 特性示意曲線");
     }),
     examLevelBlank: fig("空白能階水平線圖，供手寫標記衰變與躍遷方向。", () => {
-      let s = box(40, 36, 480, 246, "#10222b", colors.grid, 10);
+      let s = box(40, 36, 480, 246, "#fffdf8", colors.grid, 10);
       [90, 155, 235].forEach((yy, i) => {
         s += l(100, yy, 440, yy, colors.grid, 1.8) + t(84, yy + 5, ["E₃", "E₂", "E₁"][i], colors.ink, "end", 14);
       });

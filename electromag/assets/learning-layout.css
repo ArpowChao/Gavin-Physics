@@ -207,3 +207,10 @@ body { display: flex; min-height: 100vh; line-height: 1.6; }
   .exam-page .page-head > p:last-child:not(.eyebrow) { line-height: 1.4; }
   .exam-page .page-head .eyebrow { border: 0; background: white; padding: 0; }
 }
+
+/* 會動的實驗：播放列（選修Ⅰ、選修Ⅴ 共用） */
+.lab-anim-bar { display: flex; align-items: center; gap: .6rem; margin: .6rem 0 .2rem; flex-wrap: wrap; }
+.lab-anim-bar button { width: 2.4rem; height: 2.4rem; border-radius: 999px; border: 0; background: var(--bk, #c0603a); color: #fff; font-size: 1rem; cursor: pointer; }
+.lab-anim-bar button.ga-reset { background: #fff; color: #4a433d; border: 1.5px solid #d9d0c4; }
+.lab-anim-bar .ga-time { flex: 1 1 200px; accent-color: var(--bk, #c0603a); }
+.lab-anim-bar .ga-clock { font-variant-numeric: tabular-nums; color: #6f6862; min-width: 5.5em; }

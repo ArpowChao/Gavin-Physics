@@ -271,6 +271,36 @@
     });
     document.getElementById("reset-lab").addEventListener("click", () => { form.reset(); Object.assign(p, PV.defaults(config)); draw(); });
     draw();
+    // ---------- 會動的實驗：播放／暫停、時間軸；每一格重畫圖（讀值不變） ----------
+    if (config.anim) {
+      const bar = document.createElement("div"); bar.className = "lab-anim-bar";
+      bar.innerHTML = '<button type="button" class="ga-play" aria-label="播放／暫停">⏸</button><button type="button" class="ga-reset" aria-label="重來">↺</button><input type="range" class="ga-time" min="0" max="1" step="0.001" value="0" aria-label="時間"><span class="ga-clock">t = 0.0 s</span>';
+      target.parentNode.insertBefore(bar, target.nextSibling);
+      const btn = bar.querySelector(".ga-play"), sl = bar.querySelector(".ga-time"), clock = bar.querySelector(".ga-clock");
+      let tt = 0, playing = true, last = 0, hold = 0, visible = true;
+      const dur = () => Math.max(0.5, config.anim.T(p) || 1);
+      const frame = () => {
+        const q = Object.assign({}, p, config.anim.set ? config.anim.set(p, tt) : {}, { _t: tt });
+        target.innerHTML = PV.labOutput(config, q).diagram;
+        sl.value = String(tt / dur()); clock.textContent = "t = " + tt.toFixed(1) + " s";
+      };
+      btn.onclick = () => { playing = !playing; btn.textContent = playing ? "⏸" : "▶"; };
+      bar.querySelector(".ga-reset").onclick = () => { tt = 0; playing = true; btn.textContent = "⏸"; frame(); };
+      sl.oninput = () => { tt = +sl.value * dur(); playing = false; btn.textContent = "▶"; frame(); };
+      form.addEventListener("input", () => { tt = 0; frame(); });
+      document.getElementById("reset-lab").addEventListener("click", () => { tt = 0; frame(); });
+      new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; })).observe(target);
+      const loop = ts => {
+        if (!target.isConnected) return;
+        const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+        if (playing && visible) {
+          if (tt < dur()) { tt = Math.min(dur(), tt + dt); frame(); }
+          else if ((hold += dt) > 1) { hold = 0; tt = 0; }
+        }
+        requestAnimationFrame(loop);
+      };
+      frame(); requestAnimationFrame(loop);
+    }
   }
 
   function practiceIndex() {
