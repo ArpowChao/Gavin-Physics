@@ -214,3 +214,14 @@ body { display: flex; min-height: 100vh; line-height: 1.6; }
 .lab-anim-bar button.ga-reset { background: #fff; color: #4a433d; border: 1.5px solid #d9d0c4; }
 .lab-anim-bar .ga-time { flex: 1 1 200px; accent-color: var(--bk, #c0603a); }
 .lab-anim-bar .ga-clock { font-variant-numeric: tabular-nums; color: #6f6862; min-width: 5.5em; }
+/* 動畫列：逐格與播放速度 */
+.lab-anim-bar button.ga-step { width: auto; padding: 0 .8rem; border-radius: 999px; background: #fff; color: #4a433d; border: 1.5px solid #d9d0c4; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.lab-anim-bar .ga-speed { display: inline-flex; border: 1.5px solid #d9d0c4; border-radius: 999px; overflow: hidden; }
+.lab-anim-bar .ga-speed button { width: auto; height: 2.1rem; padding: 0 .65rem; border-radius: 0; background: #fff; color: #4a433d; font-size: .85rem; }
+.lab-anim-bar .ga-speed button[aria-pressed="true"] { background: var(--bk, #c0603a); color: #fff; }
+/* 此刻的即時讀值：與固定讀值分開，用虛線框標示「會變」 */
+.lab-shell .readouts-live { margin-top: .5rem; }
+.lab-shell .readouts-live > div { background: #fff; border-style: dashed; }
+.lab-shell .readouts-live .live-head { grid-column: 1 / -1; border: 0; background: transparent; padding: 0; font-weight: 700; color: var(--bk, #c0603a); font-variant-numeric: tabular-nums; }
+.lab-textbook { margin: .2rem 0 .9rem; }
+.lab-textbook .formula { margin-top: .3rem; }

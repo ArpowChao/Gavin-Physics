@@ -404,6 +404,20 @@
     "nuclear-decay": { T: () => 10, set: (p, tt) => ({ t: Math.round(tt * 4 * 10) / 10 }) },
   };
   labs.forEach(lb => { if (ANIM[lb.id]) lb.anim = ANIM[lb.id]; });
+  // 每個實驗開頭的「先想一想」：預測型問題
+  const QUESTION = {
+    "ohm-circuit": "所有元件的電流都和電壓成正比嗎？燈泡和一般電阻有什麼不同？",
+    "series-parallel": "多並聯一個燈泡，電池送出的總電流會變大還是變小？",
+    "thomson-em": "電場和磁場要怎麼搭配，才能讓陰極射線直直前進？",
+    "millikan": "量到的油滴電量，為什麼總是某個數的整數倍？",
+    "xray-spectrum": "加速電壓提高時，X 射線的最短波長會變長還是變短？",
+    "blackbody": "物體越熱，發出最強的光會偏向紅色還是藍色？",
+    "photoelectric": "光越亮，打出來的電子就跑得越快嗎？",
+    "bohr-hydrogen": "氫原子為什麼只發出幾種特定顏色的光？",
+    "matter-wave": "電子的軌道周長要符合什麼條件，物質波才能形成穩定的駐波？",
+    "nuclear-decay": "經過兩個半衰期，剩下的原子核是原來的幾分之幾？",
+  };
+  labs.forEach(lb => { if (QUESTION[lb.id]) lb.question = QUESTION[lb.id]; });
 
   const fig = (label, draw) => ({ label, draw });
   const figures = {

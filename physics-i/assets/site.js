@@ -232,7 +232,7 @@
     main.innerHTML = `<div class="shell page lab-page">
       ${breadcrumbs("#labs", "互動實驗室", config.name)}
       ${sectionHead("互動實驗・" + s.id, config.name)}
-      <div class="lab-observation"><strong>帶著一個問題看</strong><p>${s.lead}</p></div>
+      <div class="lab-observation"><strong>先想一想，再動手</strong><p>${config.question || s.lead}</p></div>
       <div class="lab-shell lab-layout">
         <div class="lab-stage" id="lab-plot"></div>
         <div class="lab-controls">
@@ -240,16 +240,16 @@
           <form id="params">${config.controls.map(c => c.choices ?
             `<label class="control" for="ctl-${c.id}"><span>${c.name}</span><select id="ctl-${c.id}" name="${c.id}">${c.choices.map(([v, n]) => `<option value="${v}" ${String(v) === String(c.value) ? "selected" : ""}>${n}</option>`).join("")}</select></label>` :
             `<label class="control" for="ctl-${c.id}"><span class="control-line"><span>${c.name}</span><output id="out-${c.id}" for="ctl-${c.id}"></output></span><input id="ctl-${c.id}" name="${c.id}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.value}"></label>`).join("")}
-            <div class="action-row"><button type="button" class="button" id="reset-lab">恢復初始值</button><button type="button" class="button" id="mask-readouts" aria-pressed="false">🙈 隱藏讀值（先估再看）</button></div>
+            <div class="action-row"><button type="button" class="button" id="reset-lab">恢復初始值</button><button type="button" class="button" id="mask-readouts" aria-pressed="false">先遮住讀值，自己估</button></div>
           </form>
         </div>
-        <dl id="readouts" class="readouts"></dl>
+        <dl id="readouts" class="readouts"></dl><dl id="readouts-live" class="readouts readouts-live" hidden></dl>
       </div>
       <div class="lab-notes">
         <div class="panel"><h2>照著做</h2><ol>${config.guide.map(g => `<li>${g}</li>`).join("")}</ol></div>
-        <div class="panel"><h2>對照課本</h2><div class="formula">${renderFormula(s)}</div><p>${s.condition}</p><a class="text-link" href="#course/${s.id}">回到 ${s.id} 導讀 ↗</a></div>
+        <div class="panel"><h2>對照課本</h2>${PI.sections.filter(sec => sec.lab === config.id).map(sec => `<div class="lab-textbook"><a class="text-link" href="#course/${sec.id}">${sec.id} ${sec.name} ↗</a><div class="formula">${renderFormula(sec)}</div></div>`).join("")}</div>
       </div>
-      ${further.length ? `<div class="gp-ped-card gp-collab"><span class="gp-ped-kicker">🔍 MIT 式延伸深度追問（Further Questions）</span><ol style="margin:6px 0 0;padding-left:20px">${further.map(x => `<li style="margin:6px 0"><span class="note">[${x.sid}]</span> ${html(x.q)}</li>`).join("")}</ol></div>` : ""}
+      ${further.length ? `<div class="gp-ped-card gp-collab"><span class="gp-ped-kicker">做完再想一想</span><ol style="margin:6px 0 0;padding-left:20px">${further.map(x => `<li style="margin:6px 0"><span class="note">[${x.sid}]</span> ${html(x.q)}</li>`).join("")}</ol></div>` : ""}
     </div>`;
     const form = document.getElementById("params"), target = document.getElementById("lab-plot"), metrics = document.getElementById("readouts");
     if (window.GPPedagogy) GPPedagogy.attachReadoutMask(document.getElementById("mask-readouts"), metrics);
@@ -274,18 +274,24 @@
     // ---------- 會動的實驗：播放／暫停、時間軸；每一格重畫圖（讀值不變） ----------
     if (config.anim) {
       const bar = document.createElement("div"); bar.className = "lab-anim-bar";
-      bar.innerHTML = '<button type="button" class="ga-play" aria-label="播放／暫停">⏸</button><button type="button" class="ga-reset" aria-label="重來">↺</button><input type="range" class="ga-time" min="0" max="1" step="0.001" value="0" aria-label="時間"><span class="ga-clock">t = 0.0 s</span>';
+      bar.innerHTML = '<button type="button" class="ga-play" aria-label="播放／暫停">⏸</button><button type="button" class="ga-reset" aria-label="重來">↺</button><button type="button" class="ga-step" aria-label="往後 0.1 秒" title="暫停並往後 0.1 秒">+0.1 s</button><input type="range" class="ga-time" min="0" max="1" step="0.001" value="0" aria-label="時間"><span class="ga-clock">t = 0.0 s</span><span class="ga-speed" role="group" aria-label="播放速度"><button type="button" data-rate="0.5">0.5×</button><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="2">2×</button></span>';
       target.parentNode.insertBefore(bar, target.nextSibling);
       const btn = bar.querySelector(".ga-play"), sl = bar.querySelector(".ga-time"), clock = bar.querySelector(".ga-clock");
-      let tt = 0, playing = true, last = 0, hold = 0, visible = true;
+      let tt = 0, playing = true, last = 0, hold = 0, visible = true, rate = 1;
+      const live = document.getElementById("readouts-live");
       const dur = () => Math.max(0.5, config.anim.T(p) || 1);
       const frame = () => {
         const q = Object.assign({}, p, config.anim.set ? config.anim.set(p, tt) : {}, { _t: tt });
-        target.innerHTML = PI.labOutput(config, q).diagram;
+        const out = PI.labOutput(config, q);
+        target.innerHTML = out.diagram;
+        if (config.anim.set) metrics.innerHTML = out.values.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");   // 讀值跟著動畫的狀態走
+        if (config.anim.read) { live.hidden = false; live.innerHTML = `<div class="live-head">t = ${tt.toFixed(2)} s 這一刻</div>` + config.anim.read(p, tt).map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(""); }
         sl.value = String(tt / dur()); clock.textContent = "t = " + tt.toFixed(1) + " s";
       };
       btn.onclick = () => { playing = !playing; btn.textContent = playing ? "⏸" : "▶"; };
       bar.querySelector(".ga-reset").onclick = () => { tt = 0; playing = true; btn.textContent = "⏸"; frame(); };
+      bar.querySelector(".ga-step").onclick = () => { playing = false; btn.textContent = "▶"; tt = Math.min(dur(), tt + 0.1); frame(); };
+      bar.querySelectorAll(".ga-speed button").forEach(b => b.onclick = () => { rate = +b.dataset.rate; bar.querySelectorAll(".ga-speed button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
       sl.oninput = () => { tt = +sl.value * dur(); playing = false; btn.textContent = "▶"; frame(); };
       form.addEventListener("input", () => { tt = 0; frame(); });
       document.getElementById("reset-lab").addEventListener("click", () => { tt = 0; frame(); });
@@ -294,7 +300,7 @@
         if (!target.isConnected) return;
         const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
         if (playing && visible) {
-          if (tt < dur()) { tt = Math.min(dur(), tt + dt); frame(); }
+          if (tt < dur()) { tt = Math.min(dur(), tt + dt * rate); frame(); }
           else if ((hold += dt) > 1) { hold = 0; tt = 0; }
         }
         requestAnimationFrame(loop);

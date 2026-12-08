@@ -501,16 +501,36 @@
 
   // 會動的實驗：T（秒）＝一輪長度；set 回傳要覆寫的參數（例如把相位角交給時間推進）
   const ANIM = {
-    "kinematics-1d": { T: p => p.tMax },
-    "freefall-lab": { T: p => P.freeFall(p.y0, p.v0y, p.g).tLand },
-    "projectile-lab": { T: p => P.projectile2D(p.v0, p.deg, p.h0, p.g).tFlight },
+    // read：動畫播放時「此刻」的即時讀值（與上方固定讀值分開顯示）
+    "kinematics-1d": { T: p => p.tMax, read: (p, tt) => [["此刻位置 x", f(p.v0 * tt + 0.5 * p.a * tt * tt, 2) + " m"], ["此刻速度 v", f(p.v0 + p.a * tt, 2) + " m/s"]] },
+    "freefall-lab": { T: p => P.freeFall(p.y0, p.v0y, p.g).tLand, read: (p, tt) => [["此刻高度 y", f(Math.max(0, p.y0 + p.v0y * tt - 0.5 * p.g * tt * tt), 2) + " m"], ["此刻速度 v（上為正）", f(p.v0y - p.g * tt, 2) + " m/s"]] },
+    "projectile-lab": { T: p => P.projectile2D(p.v0, p.deg, p.h0, p.g).tFlight, read: (p, tt) => {
+      const r = p.deg * DEG, vx = p.v0 * Math.cos(r), vy = p.v0 * Math.sin(r) - p.g * tt;
+      return [["此刻水平距離 x", f(vx * tt, 2) + " m"], ["此刻高度 y", f(Math.max(0, p.h0 + p.v0 * Math.sin(r) * tt - 0.5 * p.g * tt * tt), 2) + " m"], ["水平速度 vₓ（不變）", f(vx, 2) + " m/s"], ["鉛直速度 v_y", f(vy, 2) + " m/s"]];
+    } },
     "relative-lab": { T: () => 10, set: (p, tt) => ({ t: Math.round(tt * 10) / 10 }) },
-    "newton2-lab": { T: () => 2.4 },
+    "newton2-lab": { T: () => 2.4, read: (p, tt) => { const a = Math.abs(P.newton2System(p.mode, p.M, p.m, p.theta, 10).a); return [["此刻速率 v", f(a * tt, 2) + " m/s"], ["已移動距離 d", f(0.5 * a * tt * tt, 2) + " m"]]; } },
     "circular-lab": { T: p => p.T * 2, set: (p, tt) => ({ deg: (360 * tt / p.T) % 360 }) },
     "shm-lab": { T: p => 4 * Math.PI * Math.sqrt(p.m / p.k), set: (p, tt) => ({ deg: (360 * tt / (2 * Math.PI * Math.sqrt(p.m / p.k))) % 360 }) },
     "orbit-lab": { T: () => 6, set: (p, tt) => ({ _ang: 2 * Math.PI * tt / 6 }) },
   };
   labs.forEach(lb => { if (ANIM[lb.id]) lb.anim = ANIM[lb.id]; });
+  // 每個實驗開頭的「先想一想」：預測型問題，對應這個實驗本身（不是借用某一節的導言）
+  const QUESTION = {
+    "uncertainty-lab": "兩個量相加或相減後，結果的不確定度會變大還是變小？先猜，再調調看。",
+    "dimension-lab": "一條公式左右兩邊的因次不一樣，代表什麼？",
+    "kinematics-1d": "初速向前、加速度向後時，物體什麼時候會停下來折返？在 x–t 圖上怎麼看出來？",
+    "freefall-lab": "往上拋的球，上升的時間和落回原處的時間一樣長嗎？",
+    "relative-lab": "坐在車上看另一輛車，看到的速度會和站在路邊看到的一樣嗎？",
+    "vector-lab": "兩個 10 N 的力合起來，一定是 20 N 嗎？夾角改變時，合力怎麼變？",
+    "projectile-lab": "從同一高度水平拋出，初速越快，落地時間會越短嗎？",
+    "newton2-lab": "用懸吊砝碼拉動滑車時，繩子的拉力會等於砝碼的重量嗎？",
+    "circular-lab": "物體繞圓等速轉動，速率沒有改變，為什麼還有加速度？",
+    "shm-lab": "彈簧上的木塊在哪個位置跑得最快？在哪個位置受力最大？",
+    "gravity-lab": "離地心的距離變成 2 倍，重力會變成原來的幾分之幾？",
+    "orbit-lab": "衛星飛得越高，繞地球一圈的時間會越長還是越短？",
+  };
+  labs.forEach(lb => { if (QUESTION[lb.id]) lb.question = QUESTION[lb.id]; });
 
   const fig = (label, draw) => ({ label, draw });
   const figures = {
