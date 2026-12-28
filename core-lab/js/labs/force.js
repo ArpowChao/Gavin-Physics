@@ -21,9 +21,9 @@ WL.labs.force = () => {
     acc() { let F = lab.net(); if (lab.p.fric) { if (Math.abs(v) > .02) F -= Math.sign(v) * FR; else F = Math.abs(F) <= FR ? 0 : F - Math.sign(F) * FR; } return F / lab.p.m; },
     go() { t = 0; x = 0; v = lab.p.v0; rec = [v]; },
     reset() { lab.go(); }, onParam() { lab.go(); },
-    speed: () => v, over: () => t >= (lab.p.mode === 'pair' ? 2.2 : TM),
+    speed: () => v, over: () => t >= (lab.p.mode === 'pair' ? 2.2 : TM) - 1e-6,   // 留一點餘裕，避免浮點誤差讓時間永遠差一點點
     update(dt) {
-      const end = lab.p.mode === 'pair' ? 2.4 : TM; if (t >= end) return; const n = 4, h = Math.min(dt, end - t) / n;
+      const end = lab.p.mode === 'pair' ? 2.4 : TM; if (t >= end - 1e-6) return; const n = 4, h = Math.min(dt, end - t) / n;
       for (let i = 0; i < n; i++) { const a = lab.acc(), v1 = v + a * h; if (lab.p.fric && v && Math.sign(v1) !== Math.sign(v) && Math.abs(lab.net()) <= FR) v = 0; else v = v1; x += v * h; t += h; }
       if (lab.p.mode === 'cart' && Math.floor(t + 1e-6) >= rec.length) rec.push(v - lab.acc() * (t - rec.length) * (v ? 1 : 0));
     },
@@ -37,7 +37,7 @@ WL.labs.force = () => {
       const cw = s ? 104 : 132, by = gy - 14; g.fillStyle = '#4133C4'; g.beginPath(); g.roundRect(cx - cw / 2, by - 16, cw, 15, 6); g.fill();
       [-.32, .32].forEach(k => { const X = cx + k * cw; pen.dot(g, X, gy - 8, 9, C.ink); const th = x * sc / 9; pen.line(g, X - 5 * Math.cos(th), gy - 8 - 5 * Math.sin(th), X + 5 * Math.cos(th), gy - 8 + 5 * Math.sin(th), '#fff', 2.5); });
       for (let i = 0; i < lab.p.m; i++) { const bz = s ? 29 : 36, X = cx - cw / 2 + (s ? 3 : 8) + (i % 2) * (bz + 2), Y = by - 48 - Math.floor(i / 2) * 32; const G = g.createLinearGradient(X, Y, X, Y + 30); G.addColorStop(0, '#FFC79C'); G.addColorStop(1, '#F07F45'); g.fillStyle = G; g.strokeStyle = '#A84A1C'; g.lineWidth = 1.6; g.beginPath(); g.roundRect(X, Y, bz, 30, 5); g.fill(); g.stroke(); pen.text(g, s ? '1kg' : '1 kg', X + bz / 2, Y + 16, { align: 'center', size: s ? 12 : 13, w: 700, color: '#5E2508', halo: false }); }
-      WL.drawBobo(g, Math.abs(v) > 7 ? 'wow' : 'happy', cx + cw * (s ? .32 : .27), by - 14, s ? 44 : 60);
+      WL.drawBird(g, Math.abs(v) > 7 ? 'wow' : 'happy', cx + cw * (s ? .32 : .27), by - 14, s ? 44 : 60);
       const ay = by - 34, fs = s ? 5.5 : 8; if (lab.p.R) { pen.arrow(g, cx + cw / 2 + 6, ay, cx + cw / 2 + 10 + lab.p.R * fs, ay, '#B23F12', 6); pen.text(g, lab.p.R + ' N', cx + cw / 2 + 12, ay - 18, { size: 15, w: 700, color: '#B23F12' }); }
       if (lab.p.L) { pen.arrow(g, cx - cw / 2 - 6, ay, cx - cw / 2 - 10 - lab.p.L * fs, ay, '#1F3AA8', 6); pen.text(g, lab.p.L + ' N', cx - cw / 2 - 12, ay - 18, { align: 'right', size: 15, w: 700, color: '#1F3AA8' }); }
       if (lab.p.fric && Math.abs(v) > .02 && lab.on('fr')) { const d = -Math.sign(v); pen.arrow(g, cx + d * (cw / 2 + 4), gy - 2, cx + d * (cw / 2 + 4 + FR * fs * 1.6), gy - 2, '#7A5A2E', 5); pen.text(g, '摩擦力 2 N', cx + d * (cw / 2 + 40), gy - 18, { align: d < 0 ? 'right' : 'left', size: 13, w: 700, color: '#7A5A2E' }); }
@@ -51,7 +51,7 @@ WL.labs.force = () => {
     pair(g, W, H) {
       const gy = H * .62, cx = W / 2, { m1, m2 } = lab.p, k = Math.min(t, PT), xs = m => .5 * PF / m * k * k + (t > PT ? PF / m * PT * (t - PT) : 0), u = Math.min(W * .05, 34), a = cx - 46 - xs(m1) * u, b = cx + 46 + xs(m2) * u, sz = m => 64 + m * 16;
       g.fillStyle = '#CFE4FF'; g.fillRect(0, gy, W, H * .07); pen.line(g, 0, gy, W, gy, '#8DB6EE', 3); pen.text(g, '光滑的冰面', 16, gy + H * .07 + 15, { size: 13, color: C.muted });
-      const push = t < PT; WL.drawBobo(g, push ? 'oops' : 'wow', a, gy, sz(m1)); WL.drawBobo(g, push ? 'oops' : 'happy', b, gy, sz(m2));
+      const push = t < PT; WL.drawBird(g, push ? 'oops' : 'wow', a, gy, sz(m1)); WL.drawBird(g, push ? 'oops' : 'happy', b, gy, sz(m2));
       pen.text(g, `${m1} 份重`, a, gy - sz(m1) - 8, { align: 'center', size: 14, w: 700 }); pen.text(g, `${m2} 份重`, b, gy - sz(m2) - 8, { align: 'center', size: 14, w: 700 });
       if (lab.on('pairF')) { const y = gy + H * .07 + 44; pen.arrow(g, a, y, a - 84, y, '#B23F12', 6); pen.arrow(g, b, y, b + 84, y, '#1F3AA8', 6); pen.text(g, '推的時候，左邊受力', a - 30, y + 22, { align: 'center', size: 13, w: 700, color: '#B23F12' }); pen.text(g, '推的時候，右邊受力', b + 30, y + 22, { align: 'center', size: 13, w: 700, color: '#1F3AA8' }); }
       if (!push && lab.on('pairV')) { pen.text(g, `${(PF / m1 * PT).toFixed(1)} m/s`, a, gy - 34 - sz(m1), { align: 'center', size: 15, w: 700, color: '#B23F12' }); pen.text(g, `${(PF / m2 * PT).toFixed(1)} m/s`, b, gy - 34 - sz(m2), { align: 'center', size: 15, w: 700, color: '#1F3AA8' }); }

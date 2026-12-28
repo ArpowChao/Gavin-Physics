@@ -2,7 +2,7 @@
  * art.js：高一八關的情境插圖與「火箭發射台」場景（原創 SVG）。圖示沿用 wave-lab/js/art.js。
  */
 (function () {
-  const B = (m, x, y, s) => WL.bobo(m, `x="${x}" y="${y}" width="${s}" height="${s}"`);
+  const B = (m, x, y, s) => WL.bird(m, `x="${x}" y="${y}" width="${s}" height="${s}"`);
   const wrap = s => `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
   const ball = (x, y, r, c, d, t) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${d}" stroke-width="3"/><path d="M${x - r * .55} ${y - r * .4}q${r * .25} -${r * .35} ${r * .6} -${r * .35}" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/><text x="${x}" y="${y + r * .38}" text-anchor="middle" font-size="${r * 1.1}" font-weight="800" fill="#fff">${t}</text>`;
   const arrow = (x1, y1, x2, y2, c, w) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (k) => `${(x2 - 13 * Math.cos(a + k)).toFixed(1)} ${(y2 - 13 * Math.sin(a + k)).toFixed(1)}`; return `<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w || 5}"/>`; };

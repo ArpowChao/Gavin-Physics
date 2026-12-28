@@ -60,7 +60,7 @@ WL.labs.tube = () => {
       // 聲音大小
       const mx = s ? W * .78 : W * .74, my = H * .43, big = A > .72;
       for (let i = 0; i < 4; i++) { const on = A > [.1, .35, .55, .75][i]; g.beginPath(); g.arc(cx + tw * .3, top - 26, 46 + i * 13, -.5, -1.2, true); g.strokeStyle = on ? C.orange : 'rgba(255,121,63,.14)'; g.lineWidth = 5; if (!s || i < 3) g.stroke(); }
-      WL.drawBobo(g, big ? 'wow' : 'think', mx + (big ? Math.sin(ph * 9) * 2 : 0), my + 44, s ? 76 : 116);
+      WL.drawBird(g, big ? 'wow' : 'think', mx + (big ? Math.sin(ph * 9) * 2 : 0), my + 44, s ? 76 : 116);
       const bw = s ? 100 : 160; g.beginPath(); g.roundRect(mx - bw / 2, my + 60, bw, 14, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.roundRect(mx - bw / 2, my + 60, Math.max(14, bw * Math.min(1, A * 1.04)), 14, 7); g.fillStyle = big ? C.orange : C.brandSoft; g.fill();
       pen.text(g, big ? (lab.see && !lab.on('marks') ? '好大聲！' : '共鳴！好大聲') : '聲音很小', mx, my + 92, { align: 'center', w: 700, size: 15, color: big ? '#B23F12' : C.muted });
       if (lab.see && lab.on('ends')) { pen.tag(g, xr - 4, top + 4, xr + (s ? 30 : 44), top + 2, '管口', '', '#C2491A'); pen.tag(g, xr - 4, wy, xr + (s ? 34 : 62), wy + (s ? 32 : -30), '水面', '', C.blue); }

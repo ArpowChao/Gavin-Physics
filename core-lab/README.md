@@ -16,6 +16,8 @@
 | `js/labs/*.js` | 八個實驗台 |
 | `js/art.js` | 插圖與發射台場景 |
 
+吉祥物「水宮鳥」畫在 `../wave-lab/js/mascot.js`，LOGO 是 `../wave-lab/img/logo.svg`（由 `WL.birdLogo()` 輸出）。
+
 畫面、流程、記錄等共用框架在 `../wave-lab/js/` 和 `../wave-lab/css/`，兩個實驗室一起用。改框架時兩邊都要測。
 
 題目直接讀 `../gsat/data/questionBank.js`，以題幹開頭比對；題幹改了，`lessons.js` 和 `teach.js` 的 `stem` 也要跟著改。學生的進度存在自己的瀏覽器（`gp_corelab_v1`）；登入練習帳號後，作答會用原本的 `PhyAPI` 送出。

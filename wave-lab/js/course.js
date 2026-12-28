@@ -6,9 +6,9 @@
   WL.COURSE = {
     name: '波光實驗室', dir: 'wave-lab', store: 'gp_wavelab_v1', bank: 'wave',
     h1: '動手玩，看懂波與光', lead: '六個實驗台，一次只弄懂一件事。先猜，再一步步學，最後解開實驗室的密碼。',
-    heroTip: '抓住繩子，甩一下！', heroAlt: '一條可以用滑鼠或手指抓起來甩的繩子，波波站在上面',
+    heroTip: '抓住繩子，甩一下！', heroAlt: '一條可以用滑鼠或手指抓起來甩的繩子，水宮鳥站在上面',
     textbook: L => 'wave-optics/wave_optics_review.html#' + L.origin,
-    vault: { title: '實驗室停電了', story: '波波被鎖在裡面。房間裡有六樣東西，每樣藏著一位數字，解開門鎖就能把燈打開。', banner: '房間裡六樣東西，每樣藏著一位數字。用六關的規律算出來，把門打開。', enter: '進入房間', back: '回到房間', open: '開鎖', done: '燈亮了，門開了！' },
+    vault: { title: '實驗室停電了', story: '水宮鳥被鎖在裡面。房間裡有六樣東西，每樣藏著一位數字，解開門鎖就能把燈打開。', banner: '房間裡六樣東西，每樣藏著一位數字。用六關的規律算出來，把門打開。', enter: '進入房間', back: '回到房間', open: '開鎖', done: '燈亮了，門開了！' },
     links: [['core-lab/', '高一物理實驗室', '必修物理互動版，八關'], ['wave-optics/', '波動與光學・學習筆記', '選修Ⅲ 完整教材與全部實驗'], ['practice/', '線上練習', '登入帳號、錯題本與能力估計'], ['gsat/', '必修・學測複習', '高一必修 1 到 6 章'], ['physics-i/', '力學一', '選修Ⅰ 測量、運動與重力'], ['electromag/', '電磁學', '選修Ⅳ 靜電、磁場與感應'], ['physics-v/', '近代物理', '選修Ⅴ 電路與量子現象']],
   };
 
@@ -36,7 +36,7 @@
       g.lineJoin = g.lineCap = 'round'; path(18); g.strokeStyle = 'rgba(34,40,116,.08)'; g.lineWidth = 14; g.stroke(); WL.pen.tube(g, path, C.brand, '#3A2DB0', '#A59BFF', 14);
       for (let i = 8; i < N; i += 14) { g.beginPath(); g.arc(X(i), m + y[i], 7.500, 0, 7); g.fillStyle = i % 42 === 8 ? C.orange : '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = i % 42 === 8 ? '#fff' : C.brand; g.stroke(); }
       const s = W < 600 ? 86 : 128, b = Math.round(N * (W < 600 ? .72 : .7)), sl = Math.atan2(y[b + 4] - y[b - 4], X(b + 4) - X(b - 4)), sp = Math.abs(v[b]) * 60;
-      WL.drawBobo(g, sp > 60 ? 'wow' : Math.abs(y[b]) > 14 ? 'joy' : 'happy', X(b), m + y[b] - 3, s, sl * .8);
+      WL.drawBird(g, sp > 60 ? 'wow' : Math.abs(y[b]) > 14 ? 'joy' : 'happy', X(b), m + y[b] - 3, s, sl * .8);
     };
     raf = requestAnimationFrame(f); return () => { cancelAnimationFrame(raf); ob.disconnect(); };
   };

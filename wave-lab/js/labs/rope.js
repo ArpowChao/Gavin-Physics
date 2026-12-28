@@ -53,7 +53,7 @@ WL.labs.rope = () => {
         pen.tube(g, path, col, mine ? '#3A2DB0' : '#66708F', mine ? '#A59BFF' : '#C6CEE2', th + 4);
         for (let x = .5; x < L; x += .5) pen.dot(g, x0 + x * sx, y0 - A * lab.y(o, v, x), 3.6, '#fff', col);
         const hy = y0 - A * lab.y(o, v, 0);
-        WL.drawBobo(g, mine ? 'happy' : 'think', x0 - (W < 520 ? 18 : 30), hy + 28, W < 520 ? 48 : 62);
+        WL.drawBird(g, mine ? 'happy' : 'think', x0 - (W < 520 ? 18 : 30), hy + 28, W < 520 ? 48 : 62);
         if (lab.on('front') && o.arr == null) { const X = x0 + front * sx; pen.line(g, X, y0 - A - 16, X, y0 + A + 8, C.yellow, 3); pen.pill(g, '波前', X, y0 - A - 24, C.yellow, C.ink); }
         else if (lab.on('front')) pen.pill(g, `${o.arr.toFixed(2)} 秒到達`, x1 - 62, y0 - A - 24, C.ink);
         pen.text(g, lab.on('f') ? `${name}　${f.toFixed(1)} Hz` : name, x0 + 6, y0 - A - 24, { size: 14, w: 700, color: mine ? '#4133C4' : C.muted });

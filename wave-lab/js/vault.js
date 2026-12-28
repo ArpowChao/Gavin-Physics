@@ -17,12 +17,12 @@ WL.viewVault = root => {
   const paint = () => {
     $$('.spot', stage).forEach((s, i) => { s.classList.toggle('on', i === cur && !V.solved); s.classList.toggle('has', digits[i] != null); });
     if (V.solved) {
-      pb.innerHTML = `<div class="fin">${WL.bobo('joy')}<h2>${esc(K.done)}</h2>${cells()}<p>${N} 位數字，用了 ${N} 關的規律。試了 ${V.tries} 次。</p><ul>${Ls.map((l, i) => `<li class="ok"><b class="n">${l.vault.ans}</b>${esc(l.vault.ask)}</li>`).join('')}</ul><button type="button" class="btn soft wide" id="v-again">${icon('retry')}重新挑戰</button></div>`;
+      pb.innerHTML = `<div class="fin">${WL.bird('joy')}<h2>${esc(K.done)}</h2>${cells()}<p>${N} 位數字，用了 ${N} 關的規律。試了 ${V.tries} 次。</p><ul>${Ls.map((l, i) => `<li class="ok"><b class="n">${l.vault.ans}</b>${esc(l.vault.ask)}</li>`).join('')}</ul><button type="button" class="btn soft wide" id="v-again">${icon('retry')}重新挑戰</button></div>`;
       $('#v-again', pb).onclick = () => { V.solved = false; V.tries = 0; digits = Array(N).fill(null); V.digits = digits; cur = 0; bad = []; store.save(); room(); };
       pf.innerHTML = `<a class="btn next" href="#results">看我的成果${icon('next')}</a>`; return;
     }
     const v = Ls[cur].vault;
-    pb.innerHTML = `${cells()}<h2>${cur + 1}. ${esc(v.spot)}</h2><p class="clue">${esc(v.text)}</p><p class="ask">${esc(v.ask)}</p>${bad.includes(cur) ? `<div class="soso">${WL.bobo('oops')}<p><b>這一位不對。</b><br>${esc(v.back)}</p></div>` : ''}
+    pb.innerHTML = `${cells()}<h2>${cur + 1}. ${esc(v.spot)}</h2><p class="clue">${esc(v.text)}</p><p class="ask">${esc(v.ask)}</p>${bad.includes(cur) ? `<div class="soso">${WL.bird('oops')}<p><b>這一位不對。</b><br>${esc(v.back)}</p></div>` : ''}
       <div class="keys" role="group" aria-label="數字鍵">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
       <button type="button" class="btn soft wide" id="v-lab">${icon(S ? 'back' : 'flask')}${S ? K.back : '到實驗台驗證'}</button>${S ? '<div class="ctls"></div>' : ''}`;
     $$('[data-c]', pb).forEach(b => { b.onclick = () => { cur = +b.dataset.c; S ? lab() : paint(); }; });

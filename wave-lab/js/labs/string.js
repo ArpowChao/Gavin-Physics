@@ -68,7 +68,7 @@ WL.labs.string = () => {
       if (lab.on('sum')) pen.tube(g, q => { g.beginPath(); for (let i = 0; i <= 200; i++) { const x = lab.p.L * i / 200, X = x0 + x * sx, Y = cy - re(lab.amp(x, a).s) + q; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } }, C.brand, '#3A2DB0', '#A59BFF', 9);
       // 柱子與手
       { const pg = g.createLinearGradient(xe - 2, 0, xe + 16, 0); pg.addColorStop(0, '#C9501F'); pg.addColorStop(.35, '#FFB47C'); pg.addColorStop(.7, '#F26B30'); pg.addColorStop(1, '#A33B18'); pen.shadow(g, xe + 7, cy + 74, 34, 8); g.fillStyle = pg; g.beginPath(); g.roundRect(xe - 2, cy - 66, 18, 138, 7); g.fill(); }
-      WL.drawBobo(g, n ? 'joy' : 'think', x0 - (W < 520 ? 16 : 26), cy - re(lab.amp(0, a).s) + 30, W < 520 ? 50 : 66);
+      WL.drawBird(g, n ? 'joy' : 'think', x0 - (W < 520 ? 16 : 26), cy - re(lab.amp(0, a).s) + 30, W < 520 ? 50 : 66);
       if (n) {
         const half = lab.lam() / 2, nodes = []; for (let m = 0; m <= n; m++) nodes.push(xe - m * half * sx);
         if (lab.on('node')) nodes.forEach(X => pen.dot(g, X, cy, 6, C.ink, '#fff'));

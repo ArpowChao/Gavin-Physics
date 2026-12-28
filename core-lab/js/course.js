@@ -8,7 +8,7 @@
     h1: '動手玩，搞懂高一物理', lead: '八個實驗台，一步只學一件事。先猜，再一步步找答案，最後解開火箭的發射密碼。',
     dark: true, heroTip: '按住、拉開、放手，把星球丟出去！', heroAlt: '太空中的太陽。按住畫面拖曳再放開，可以把星球丟進軌道',
     textbook: L => 'gsat/gsat_physics_review.html#' + L.origin,
-    vault: { title: '火箭等你發射', story: '波波坐在火箭裡，發射密碼卻不見了。八塊儀表板各藏著一位數字，算出來就能升空。', banner: '波波坐在火箭裡，等你算出八位數的發射密碼。每一位都要用一關學到的規律。', enter: '前往發射台', back: '回到發射台', open: '發射', done: '點火，升空！' },
+    vault: { title: '火箭等你發射', story: '水宮鳥坐在火箭裡，發射密碼卻不見了。八塊儀表板各藏著一位數字，算出來就能升空。', banner: '水宮鳥坐在火箭裡，等你算出八位數的發射密碼。每一位都要用一關學到的規律。', enter: '前往發射台', back: '回到發射台', open: '發射', done: '點火，升空！' },
     links: [['wave-lab/', '波光實驗室', '選修Ⅲ 波動、聲音與光的互動版，六關'], ['gsat/', '必修・學測複習', '高一必修完整教材與歷屆試題'], ['practice/', '線上練習', '登入帳號、錯題本與能力估計'], ['physics-i/', '力學一', '選修Ⅰ 測量、運動與重力'], ['electromag/', '電磁學', '選修Ⅳ 靜電、磁場與感應'], ['physics-v/', '近代物理', '選修Ⅴ 電路與量子現象']],
   };
 
@@ -35,7 +35,7 @@
       g.save(); g.translate(W / 2, H / 2);
       P.forEach(p => { p.tr.push([p.x, p.y]); if (p.tr.length > 130) p.tr.shift(); for (let i = 1; i < p.tr.length; i++) { g.beginPath(); g.moveTo(...p.tr[i - 1]); g.lineTo(...p.tr[i]); g.strokeStyle = p.who ? '#A59BFF' : p.c; g.globalAlpha = i / p.tr.length * .7; g.lineWidth = 3; g.stroke(); } g.globalAlpha = 1; });
       const G = g.createRadialGradient(0, 0, 4, 0, 0, 58); G.addColorStop(0, '#FFF6C8'); G.addColorStop(.4, '#FFC83D'); G.addColorStop(.47, 'rgba(255,170,50,.5)'); G.addColorStop(1, 'rgba(255,170,50,0)'); g.beginPath(); g.arc(0, 0, 58, 0, 7); g.fillStyle = G; g.fill();
-      P.forEach(p => { if (p.who) WL.drawBobo(g, Math.hypot(p.vx, p.vy) > 260 ? 'wow' : 'joy', p.x, p.y + 25, W < 600 ? 50 : 62); else { const q = g.createRadialGradient(p.x - 5, p.y - 5, 2, p.x, p.y, 14); q.addColorStop(0, '#fff'); q.addColorStop(.35, p.c); q.addColorStop(1, '#2B2F66'); g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); g.fillStyle = q; g.fill(); } });
+      P.forEach(p => { if (p.who) WL.drawBird(g, Math.hypot(p.vx, p.vy) > 260 ? 'wow' : 'joy', p.x, p.y + 25, W < 600 ? 50 : 62); else { const q = g.createRadialGradient(p.x - 5, p.y - 5, 2, p.x, p.y, 14); q.addColorStop(0, '#fff'); q.addColorStop(.35, p.c); q.addColorStop(1, '#2B2F66'); g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); g.fillStyle = q; g.fill(); } });
       if (pull) { const [vx, vy] = vel(), q = { x: pull.a[0], y: pull.a[1], vx, vy }; g.setLineDash([2, 9]); g.beginPath(); g.moveTo(q.x, q.y); for (let i = 0; i < 420; i++) { if (step(q, 1 / 160) < 24) break; if (i % 4 === 0) g.lineTo(q.x, q.y); } g.strokeStyle = '#fff'; g.lineWidth = 2.500; g.stroke(); g.setLineDash([]); WL.pen.line(g, pull.a[0], pull.a[1], pull.b[0], pull.b[1], 'rgba(255,121,63,.8)', 4); WL.pen.dot(g, pull.a[0], pull.a[1], 13, C.orange, '#fff'); }
       g.restore();
     };

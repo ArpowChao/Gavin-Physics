@@ -18,7 +18,7 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer;border:0;backgr
 
 /* 頁首 */
 .top{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 max(20px,3vw);height:76px;background:#fff;box-shadow:0 1px 0 var(--line)}
-.logo{display:flex;align-items:center;gap:11px;text-decoration:none}.logo svg{width:42px;height:42px;flex:none}.logo b{display:block;font-size:1.15rem;font-weight:800;line-height:1.25;white-space:nowrap}.logo small{font-size:.8125rem;color:var(--mut);line-height:1.1;display:block}
+.logo{display:flex;align-items:center;gap:11px;text-decoration:none}.logo img{border-radius:13px;width:42px;height:42px;flex:none}.logo b{display:block;font-size:1.15rem;font-weight:800;line-height:1.25;white-space:nowrap}.logo small{font-size:.8125rem;color:var(--mut);line-height:1.1;display:block}
 .tabs{display:flex;height:76px;gap:10px}.tabs a{position:relative;display:flex;align-items:center;gap:7px;padding:0 17px;text-decoration:none;color:var(--mut);font-weight:700;white-space:nowrap;transition:color .2s}
 .tabs a::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--brand);transform:scaleX(0);transition:transform .25s}
 .tabs a:hover{color:var(--ink)}.tabs a[aria-current]{color:var(--brand)}.tabs a[aria-current]::after{transform:none}

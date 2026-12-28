@@ -4,7 +4,7 @@
 (function () {
   const { $, $$, esc, tex, icon, node } = WL;
   const STEPS = [['猜猜看', 'bulb'], ['一步步學', 'flask'], ['帶你解題', 'book'], ['自己挑戰', 'star']];
-  const say = (mood, html) => `<div class="say">${WL.bobo(mood)}<p>${html}</p></div>`;
+  const say = (mood, html) => `<div class="say">${WL.bird(mood)}<p>${html}</p></div>`;
   WL.starRow = st => `<span class="stars" role="img" aria-label="${st.filter(Boolean).length} 顆星，共 3 顆">${st.map(s => `<svg viewBox="0 0 24 24" class="${s ? 'on' : ''}">${WL.ICONS.star}</svg>`).join('')}</span>`;
 
   WL.viewLevel = (root, id) => {
@@ -47,7 +47,7 @@
     const toBench = () => { if (!document.fullscreenElement && !$('.fake-full')) scrollTo({ top: $('.bench', root).getBoundingClientRect().top + scrollY - (innerWidth >= 900 ? 92 : 68) }); };
     const mark = () => $$('.steps button', root).forEach((b, i) => b.classList.toggle('done', doneOf()[i]));
     const boardOf = lines => `<div class="board" aria-live="polite">${lines.map(x => `<p>${tex(x)}</p>`).join('')}</div>`;
-    const praise = t => `<div class="good">${WL.bobo('joy')}<p>${tex(t)}</p></div>`;
+    const praise = t => `<div class="good">${WL.bird('joy')}<p>${tex(t)}</p></div>`;
     const reveal = n => n.scrollIntoView({ block: 'nearest', behavior: WL.reduced() ? 'auto' : 'smooth' });
     /** 一題選擇：選錯時給針對那個選項的引導，可以一直重選；選對才往下 */
     const choose = (box, a, ok) => {
@@ -77,7 +77,7 @@
       else S.preset(Object.assign({}, ...T.slice(b, at + 1).map(x => x.set || {}))); S.pause(false); S.slow(!!st.slow); lab.see = (st.see || []).slice(); if (st.init) st.init(lab);
       if (lab.warm && !(seq && st.keep) && !lab.on('front')) for (let i = 0; i < lab.warm * 60; i++) lab.update(1 / 60);   // 一開始就有波可以看
       pb.innerHTML = `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>
-        <h2 class="st-t">${esc(st.t)}</h2>${say('happy', tex(st.say))}${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), tabs[st.tab] || recOf(st.tab).rows.map(r => r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="fb" aria-live="polite"></div>`;
+        <h2 class="st-t">${esc(st.t)}</h2>${say('teach', tex(st.say))}${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), tabs[st.tab] || recOf(st.tab).rows.map(r => r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="fb" aria-live="polite"></div>`;
       const act = $('.act', pb), fb = $('.fb', pb);
       if (st.ctl && st.ctl.length) WL.controls($('.ctls', pb), S, st.ctl, true); else { S.inputs = []; $('.ctls', pb).remove(); } S.changed();
       $$('.track button', pb).forEach((n, i) => { n.onclick = () => learn(i); });
@@ -121,7 +121,7 @@
       S.inputs = []; S.preset(E.set || {}); S.lab.see = E.see || []; S.pause(false); S.slow(false); S.changed(); toBench();
       pb.innerHTML = `<h2>${esc(X.title)}</h2><div class="given"><b>題目</b><p>${tex(X.given)}</p></div><div class="act"></div><div class="fb" aria-live="polite"></div>`;
       foot('一行一行做完', false, () => go(3), true);
-      derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); $('.fb', pb).innerHTML = `<div class="good">${WL.bobo('joy')}<p><b>完成！</b><br>${tex(X.result)}</p></div>`; foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); });
+      derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p><b>完成！</b><br>${tex(X.result)}</p></div>`; foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); });
     }
 
     // ④ 挑戰：先在實驗台做到，再回答題庫題
@@ -135,13 +135,13 @@
         off.push(S.onTick(l => {
           if (done) return; if (op.prog) { const t = op.prog(l); if ($('.prog', pb).textContent !== t) $('.prog', pb).textContent = t; }
           held = op.test(l) ? held + 1 : 0; if (held < 4) return;
-          done = true; WL.store.set(id, { op: true }); WL.confetti(); mark(); $('.fb', pb).innerHTML = `<div class="good">${WL.bobo('joy')}<p>${esc(op.done)}</p></div>`; foot('換你回答問題', true, () => ask(0));
+          done = true; WL.store.set(id, { op: true }); WL.confetti(); mark(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p>${esc(op.done)}</p></div>`; foot('換你回答問題', true, () => ask(0));
         }));
       };
       const ask = i => { clean(); lab.targets = null; if (i >= Q.length) return finish(); resume = i; WL.quiz(pb, foot, Q[i], i, Q.length, id, () => { const need = Q.filter(x => !x.bonus); if (need.every(x => (WL.store.get().quiz[x.key] || {}).ok) && !save().quiz) { WL.store.set(id, { quiz: true }); } mark(); ask(i + 1); }, k => { const n = T.findIndex(x => x.key === k); $$('.steps button', root).forEach((b, q) => b.setAttribute('aria-current', q === 1 ? 'step' : 'false')); step = 1; learn(n); const f = $('.mini', pf); if (f) { const r = node('<button type="button" class="link">回到題目</button>'); r.onclick = () => go(3); f.prepend(r); } }); };
       const finish = () => { resume = -1;
         const st = WL.stars(L), all = st.every(Boolean), nx = WL.lessons[no]; if (all) WL.confetti();
-        pb.innerHTML = `<div class="fin">${WL.bobo(all ? 'joy' : 'happy')}${WL.starRow(st)}<h2>${all ? '這一關全部完成' : '差一點就全拿到了'}</h2><p>${all ? '你已經可以回答：' + esc(L.question) : ''}</p>
+        pb.innerHTML = `<div class="fin">${WL.bird(all ? 'joy' : 'happy')}${WL.starRow(st)}<h2>${all ? '這一關全部完成' : '差一點就全拿到了'}</h2><p>${all ? '你已經可以回答：' + esc(L.question) : ''}</p>
           <ul>${[['學完每一步', 1], ['達成實驗台挑戰', 3], ['答對題庫題', 3]].map((t, i) => `<li class="${st[i] ? 'ok' : ''}">${icon(st[i] ? 'check' : 'star')}${t[0]}${st[i] ? '' : `<button type="button" class="link" data-g="${t[1]}">回去補</button>`}</li>`).join('')}</ul>
           <button type="button" class="btn soft wide" data-g="3">${icon('retry')}重新挑戰</button><a class="btn soft wide" target="_blank" rel="noopener" href="${WL.ORIGIN}${WL.COURSE.textbook(L)}">讀完整教材（原網站）</a></div>`;
         $$('[data-g]', pb).forEach(b => { b.onclick = () => go(+b.dataset.g); });
@@ -166,7 +166,7 @@
     B.forEach((b, k) => { b.onclick = () => { if (over) return; B.forEach(x => x.classList.remove('wrong')); if (!multi) pick.clear(); pick.has(k) ? pick.delete(k) : pick.add(k); B.forEach((x, j) => x.setAttribute('aria-pressed', pick.has(j))); ready(); }; });
     const end = ok => {
       over = true; B.forEach((b, k) => { b.disabled = true; b.classList.toggle('right', !!q.opts[k].c); if (q.opts[k].why) { W[k].innerHTML = tex(q.opts[k].why); W[k].hidden = false; } });
-      fb.innerHTML = `<div class="${ok ? 'good' : 'soso'}">${WL.bobo(ok ? 'joy' : 'think')}<p><b>${ok ? (tries === 1 ? '一次就答對！' : '想通了，答對！') : '看看每個選項的理由，再往下走。'}</b><br>${tex(q.exp)}</p></div>`;
+      fb.innerHTML = `<div class="${ok ? 'good' : 'soso'}">${WL.bird(ok ? 'joy' : 'think')}<p><b>${ok ? (tries === 1 ? '一次就答對！' : '想通了，答對！') : '看看每個選項的理由，再往下走。'}</b><br>${tex(q.exp)}</p></div>`;
       foot(i + 1 < total ? '下一題' : '看成果', true, next); if (!ok) { const again = node(`<button type="button" class="link">${icon('retry')}重做這題</button>`); again.onclick = () => WL.quiz(pb, foot, item, i, total, lid, next, review); pf().prepend(again); }
       fb.scrollIntoView({ block: 'nearest', behavior: WL.reduced() ? 'auto' : 'smooth' });
     };
@@ -176,7 +176,7 @@
       if (item.record) WL.recordAnswer(q, [...pick].sort().map(k => 'ABCDE'[k]).join(''));
       if (ok) return end(true); if (tries >= 3) return end(false);
       const bad = [...pick].filter(k => !q.opts[k].c); B.forEach((b, k) => b.classList.toggle('wrong', bad.includes(k)));
-      fb.innerHTML = `<div class="soso">${WL.bobo('oops')}<p><b>還差一點，再想一次。</b><br>${bad.length ? tex(q.opts[bad[0]].why) : '你選的都對，但還有漏掉的選項。'}</p></div>`;
+      fb.innerHTML = `<div class="soso">${WL.bird('oops')}<p><b>還差一點，再想一次。</b><br>${bad.length ? tex(q.opts[bad[0]].why) : '你選的都對，但還有漏掉的選項。'}</p></div>`;
       $('.hint', pb).open = true; if (tries === 2 && item.back) { const r = node(`<button type="button" class="btn soft wide">${icon('back')}回到教這個的那一步</button>`); r.onclick = () => review(item.back); fb.appendChild(r); } pick.clear(); B.forEach(b => b.setAttribute('aria-pressed', false)); ready();
     }
     ready();

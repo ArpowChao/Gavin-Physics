@@ -52,7 +52,7 @@ WL.labs.induct = () => {
       g.beginPath(); g.arc(gx, gy, gr, Math.PI, 0); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#8993B0'; g.lineWidth = 3; g.stroke();
       for (let k = -4; k <= 4; k++) { const a = -Math.PI / 2 + k * .28; pen.line(g, gx + gr * .8 * Math.cos(a), gy + gr * .8 * Math.sin(a), gx + gr * .92 * Math.cos(a), gy + gr * .92 * Math.sin(a), k ? '#A9B2CC' : C.ink, k ? 2 : 3); }
       const a = -Math.PI / 2 + needle; pen.line(g, gx, gy, gx + gr * .74 * Math.cos(a), gy + gr * .74 * Math.sin(a), C.orange, 4.5); pen.dot(g, gx, gy, 7, C.ink); pen.text(g, '檢流計', gx, gy + 15, { align: 'center', size: 13, w: 700, color: C.muted });
-      WL.drawBobo(g, act ? 'wow' : 'happy', W * (s ? .16 : .15), H * .93, s ? 70 : 104); if (act && lab.on('say')) pen.text(g, '有電流！', W * (s ? .16 : .15), H * .93 - (s ? 78 : 112), { align: 'center', size: 16, w: 800, color: '#B23F12' });
+      WL.drawBird(g, act ? 'wow' : 'happy', W * (s ? .16 : .15), H * .93, s ? 70 : 104); if (act && lab.on('say')) pen.text(g, '有電流！', W * (s ? .16 : .15), H * .93 - (s ? 78 : 112), { align: 'center', size: 16, w: 800, color: '#B23F12' });
     },
     hover: (x, y) => lab.p.mode === 'coil' && geo && Math.abs(x - geo.mx) < geo.mw / 2 + 12 && Math.abs(y - geo.cy) < geo.mh && (!lab.see || lab.on('drag')),
     down(x, y) { if (!lab.hover(x, y)) return false; anim = null; geo.dx = x - geo.mx; acc = geo.dx; return true; },

@@ -1,5 +1,5 @@
 /*
- * 第 2 關：v–t 圖。上面是波波的車，下面同步畫出速度對時間的圖。
+ * 第 2 關：v–t 圖。上面是水宮鳥的車，下面同步畫出速度對時間的圖。
  * 模型：等加速度直線運動 v = v₀ + at、x = v₀t + ½at²。
  */
 WL.labs.graph = () => {
@@ -26,7 +26,7 @@ WL.labs.graph = () => {
       // 路面
       g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(10, ry, W - 20, 9, 5); g.fill();
       for (let m = 0; m <= XM; m += 5) { pen.line(g, X(m), ry + 9, X(m), ry + (m % 10 ? 14 : 18), '#8993B0', 2); if (m % 10 === 0) pen.text(g, m + (m === XM ? ' m' : ''), X(m), ry + 28, { align: 'center', size: 13, color: C.muted }); }
-      const car = (x, al, big) => { const q = s ? .72 : 1; g.save(); g.globalAlpha = al; g.translate(X(x), ry); g.scale(q, q); if (big) WL.drawBobo(g, Math.abs(lab.v(t)) > 9 ? 'wow' : 'happy', 0, -20, 54); g.fillStyle = big ? C.brand : '#A9A1F2'; g.beginPath(); g.roundRect(-34, -26, 68, 17, 8); g.fill(); [-19, 19].forEach(d => { pen.dot(g, d, -7, 7.5, C.ink); pen.dot(g, d, -7, 2.8, '#fff'); }); g.restore(); };
+      const car = (x, al, big) => { const q = s ? .72 : 1; g.save(); g.globalAlpha = al; g.translate(X(x), ry); g.scale(q, q); if (big) WL.drawBird(g, Math.abs(lab.v(t)) > 9 ? 'wow' : 'happy', 0, -20, 54); g.fillStyle = big ? C.brand : '#A9A1F2'; g.beginPath(); g.roundRect(-34, -26, 68, 17, 8); g.fill(); [-19, 19].forEach(d => { pen.dot(g, d, -7, 7.5, C.ink); pen.dot(g, d, -7, 2.8, '#fff'); }); g.restore(); };
       if (lab.on('ghost')) for (let k = 0, last = []; k <= Math.floor(t + 1e-6); k++) { car(lab.x(k), .28, false); const gx = X(lab.x(k)); if (last.some(q => Math.abs(q - gx) < 32) || Math.abs(gx - X(lab.x(t))) < 30) continue; last.push(gx); pen.text(g, k + '秒', X(lab.x(k)), ry - (s ? 26 : 34), { align: 'center', size: 13, w: 700, color: C.muted }); }
       car(lab.x(t), 1, true);
       const v = lab.v(t); if (lab.on('vel') && Math.abs(v) > .05) { const y = ry - (s ? 62 : 84); pen.arrow(g, X(lab.x(t)), y, X(lab.x(t)) + v * (s ? 6 : 9), y, '#B23F12', 4); }

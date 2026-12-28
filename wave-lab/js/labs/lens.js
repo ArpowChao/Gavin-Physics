@@ -1,5 +1,5 @@
 /*
- * 第 5 關：薄透鏡成像。拖曳波波改變物距。
+ * 第 5 關：薄透鏡成像。拖曳水宮鳥改變物距。
  * 模型：薄透鏡公式 1/p + 1/q = 1/f，近軸光線；凹透鏡取 f < 0。
  */
 WL.labs.lens = () => {
@@ -12,7 +12,7 @@ WL.labs.lens = () => {
     see: null, on: k => !lab.see || lab.see.includes(k),
     reset() { lab.pick = null; },
     controls: [
-      { key: 'p', type: 'range', label: '物距 p（波波到透鏡）', min: 5, max: 70, step: 1, unit: 'cm', color: C.orange },
+      { key: 'p', type: 'range', label: '物距 p（水宮鳥到透鏡）', min: 5, max: 70, step: 1, unit: 'cm', color: C.orange },
       { key: 'f', type: 'range', label: '焦距大小 f', min: 10, max: 30, step: 1, unit: 'cm', color: C.brand },
       { key: 'type', type: 'seg', label: '透鏡種類', options: [['convex', '凸透鏡'], ['concave', '凹透鏡']] },
     ],
@@ -39,7 +39,7 @@ WL.labs.lens = () => {
       };
       if (lab.on('ray1')) ray(ty, C.orange); if (lab.on('ray2')) ray(cy, C.blue); geo.tip = fin ? [ix, iy] : null;
       // 物體與像
-      const put = (x, h, alpha, mood) => { g.save(); g.globalAlpha = alpha; g.translate(x, cy); g.scale(Math.abs(h) / 100, h / 100); const im = WL.boboImg(mood); if (im.complete && im.naturalWidth) g.drawImage(im, -53, -108 * .93 - 1, 108, 108); g.restore(); };
+      const put = (x, h, alpha, mood) => { g.save(); g.globalAlpha = alpha; g.translate(x, cy); g.scale(Math.abs(h) / 100, h / 100); const im = WL.birdImg(mood); if (im.complete && im.naturalWidth) g.drawImage(im, -53, -108 * .93 - 1, 108, 108); g.restore(); };
       put(ox, oh, 1, 'happy'); pen.dot(g, ox, ty, 4, C.ink, '#fff');
       if (lab.pick) { pen.dot(g, lab.pick[0], lab.pick[1], 9, C.yellow, C.ink); }
       if (!lab.on('img')) { /* 還沒教到像 */ } else if (fin && Math.abs(c.q) < 400) {

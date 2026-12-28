@@ -1,5 +1,5 @@
 /*
- * 第 6 關：都卜勒效應。wave：從上往下看波前；pass：救護車從波波面前開過；star：星系光譜的紅移與藍移。
+ * 第 6 關：都卜勒效應。wave：從上往下看波前；pass：救護車從水宮鳥面前開過；star：星系光譜的紅移與藍移。
  * 模型：每隔固定時間送出一圈波，波速固定；前方波長 = λ(1 − u)、後方 = λ(1 + u)，u 是波源速率和波速的比。
  */
 WL.labs.doppler = () => {
@@ -47,8 +47,8 @@ WL.labs.doppler = () => {
       if (pass) { g.fillStyle = '#D5DBEE'; g.fillRect(0, cy + 20, W, 8); }
       // 救護車
       const k = s ? .8 : 1.1; g.save(); g.translate(x, cy + 18); g.scale(u < 0 ? -k : k, k); g.fillStyle = '#fff'; g.strokeStyle = '#7E88A8'; g.lineWidth = 2; g.beginPath(); g.roundRect(-34, -36, 62, 28, 6); g.fill(); g.stroke(); g.fillStyle = '#BBD6FF'; g.beginPath(); g.roundRect(12, -31, 13, 12, 3); g.fill(); g.fillStyle = '#E5412F'; g.fillRect(-20, -29, 5, 15); g.fillRect(-25, -24, 15, 5); g.fillStyle = Math.sin(t * 14) > 0 ? '#FF5A3D' : '#395FE9'; g.beginPath(); g.roundRect(-8, -43, 14, 7, 3); g.fill(); [-20, 16].forEach(d => { pen.dot(g, d, -6, 7, C.ink); pen.dot(g, d, -6, 2.6, '#fff'); }); g.restore();
-      if (pass) { WL.drawBobo(g, pitch > 1.15 ? 'wow' : 'happy', W / 2, H * .8, s ? 78 : 104); if (lab.on('tone')) { const y = H * .9, q = clamp((pitch - .6) / 1.1, 0, 1), bw = Math.min(300, W * .6); g.beginPath(); g.roundRect(W / 2 - bw / 2, y, bw, 12, 6); g.fillStyle = '#fff'; g.fill(); pen.dot(g, W / 2 - bw / 2 + q * bw, y + 6, 11, C.orange, '#fff'); pen.text(g, '低音', W / 2 - bw / 2 - 10, y + 6, { align: 'right', size: 13, w: 700, color: C.muted }); pen.text(g, '高音', W / 2 + bw / 2 + 10, y + 6, { size: 13, w: 700, color: C.muted }); } return; }
-      const ex = s ? 30 : 46; [['L', ex], ['R', W - ex]].forEach(([q, X]) => { const on = lab.p.ear === q && lab.on('ear'); if (lab.p.run && q === 'L') return; if (lab.p.run) X -= t * c * .25 % (W * .3); WL.drawBobo(g, on || lab.p.run ? 'joy' : 'happy', X, cy + 36, on ? (s ? 66 : 86) : (s ? 48 : 60)); });
+      if (pass) { WL.drawBird(g, pitch > 1.15 ? 'wow' : 'happy', W / 2, H * .8, s ? 78 : 104); if (lab.on('tone')) { const y = H * .9, q = clamp((pitch - .6) / 1.1, 0, 1), bw = Math.min(300, W * .6); g.beginPath(); g.roundRect(W / 2 - bw / 2, y, bw, 12, 6); g.fillStyle = '#fff'; g.fill(); pen.dot(g, W / 2 - bw / 2 + q * bw, y + 6, 11, C.orange, '#fff'); pen.text(g, '低音', W / 2 - bw / 2 - 10, y + 6, { align: 'right', size: 13, w: 700, color: C.muted }); pen.text(g, '高音', W / 2 + bw / 2 + 10, y + 6, { size: 13, w: 700, color: C.muted }); } return; }
+      const ex = s ? 30 : 46; [['L', ex], ['R', W - ex]].forEach(([q, X]) => { const on = lab.p.ear === q && lab.on('ear'); if (lab.p.run && q === 'L') return; if (lab.p.run) X -= t * c * .25 % (W * .3); WL.drawBird(g, on || lab.p.run ? 'joy' : 'happy', X, cy + 36, on ? (s ? 66 : 86) : (s ? 48 : 60)); });
       // 前後的波長
       const L = c * P, dim = (dir, col, key) => { if (!lab.on(key)) return; const rs = rings.map(r => r.x + dir * (t - r.t) * c).filter(q => dir > 0 ? q > x + 50 && q < W - ex - 24 : q < x - 50 && q > ex + 24).sort((a, b) => dir * (a - b)); if (rs.length < 2) return; const y = cy + H * .26, [a, b] = rs; [a, b].forEach(q => pen.line(g, q, cy, q, y, 'rgba(100,110,134,.35)', 1.5, [3, 4])); pen.dim(g, Math.min(a, b), y, Math.max(a, b), y, dir > 0 ? '右邊的波長' : '左邊的波長', col, { side: 16 }); };
       dim(1, '#B23F12', 'dimR'); dim(-1, C.blue, 'dimL');
