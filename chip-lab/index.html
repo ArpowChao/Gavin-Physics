@@ -8,7 +8,7 @@
 <meta name="description" content="從 0 和 1、邏輯閘、電晶體到加法器：十六個動手做的實驗，水宮鳥帶你一步一步修好晶片。">
 <meta name="theme-color" content="#F7F8FC">
 <link rel="stylesheet" href="css/app.css?v=e3d9d3be">
-<link rel="stylesheet" href="css/chip.css?v=0961e05d">
+<link rel="stylesheet" href="css/chip.css?v=ffbf2c4b">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -32,9 +32,9 @@
   <div class="g-head"><h2 id="g-t">使用說明</h2><button type="button" id="close-guide" class="ib" aria-label="關閉"><i data-ic="x"></i></button></div>
   <div class="seg" role="tablist"><button type="button" role="tab" data-g="stu" aria-selected="true">我是學生</button><button type="button" role="tab" data-g="tea" aria-selected="false">我是老師</button></div>
   <div data-pane="stu"><div class="say"><span data-bird="teach"></span><p>每一關分四段：先猜、一步步學、帶你解題，最後自己挑戰。</p></div>
-    <ul><li><b>先猜</b>沒有對錯，記下直覺就好。</li><li><b>一步步學</b>：一步只學一件事，照著做、看一看、選一選。看不懂就按「給我提示」，想再看一次就按「這一步重來」。</li><li><b>帶你解題</b>：水宮鳥陪你把一題拆成一行一行想完。</li><li><b>看不懂的詞</b>：底下有點點的字可以點，水宮鳥會用一句話說明。</li><li><b>答錯不扣分</b>，會告訴你哪裡再看一次，也能回到教那個觀念的步驟。</li><li><b>三顆星</b>：學完每一步、達成實驗台挑戰、答對小測驗，各一顆。</li><li>進度存在這台裝置的瀏覽器，換裝置不會跟著走。</li></ul></div>
+    <ul><li><b>先猜</b>沒有對錯，記下直覺就好。</li><li><b>一步步學</b>：一步只學一件事，照著做、看一看、選一選。看不懂就按「給我提示」，想再看一次就按「這一步重來」。</li><li><b>帶你解題</b>：水宮鳥陪你把一題拆成一行一行想完。</li><li><b>不知道怎麼操作</b>：等一下，會出現一隻半透明的手示範給你看。也可以按「示範一次」。</li><li><b>看不懂的詞</b>：底下有點點的字可以點，水宮鳥會用一句話說明。</li><li><b>答錯不扣分</b>，會告訴你哪裡再看一次，也能回到教那個觀念的步驟。</li><li><b>三顆星</b>：學完每一步、達成實驗台挑戰、答對小測驗，各一顆。</li><li>進度存在這台裝置的瀏覽器，換裝置不會跟著走。</li></ul></div>
   <div data-pane="tea" hidden><div class="say"><span data-bird="think"></span><p>投影時先停在「猜猜看」，讓全班舉手，再一步一步帶著做。</p></div>
-    <ul><li><b>投影模式</b>（右上角）會放大字體；實驗台上的<b>全螢幕</b>會連控制面板一起放大。</li><li>實驗台左上角的<b>「邏輯閘／電晶體」</b>可以切換晶片裡面的畫法。</li><li>「一步步學」上方的小格子可以直接點，跳到任何一步；每一步畫面上只會出現已經教過的標示。</li><li>想只做示範、不照步驟，用「自由實驗」。</li><li>沒學過二進位的班級，請從第 1 關開始。只想教邏輯閘，可以從第 5 關的公車開始。</li><li>不用登入，也不收集姓名。學習進度只存在這台裝置的瀏覽器，不會上傳。</li><li>整個 chip-lab 資料夾要一起帶走，沒有網路也能開。</li><li>「我的成果」可以複製成文字，讓學生貼到 Google Classroom，內容不含姓名。</li></ul></div>
+    <ul><li><b>投影模式</b>（右上角）會放大字體；實驗台上的<b>全螢幕</b>會連控制面板一起放大。</li><li>實驗台左上角的<b>「邏輯閘／電晶體」</b>可以切換晶片裡面的畫法。還沒學過第 10 關的人按下去，會先跳出「電晶體是什麼」的小卡。</li><li>「一步步學」上方的小格子可以直接點，跳到任何一步；每一步畫面上只會出現已經教過的標示。</li><li>想只做示範、不照步驟，用「自由實驗」。</li><li>沒學過二進位的班級，請從第 1 關開始。只想教邏輯閘，可以從第 5 關的公車開始。</li><li>第 5 關 OR、第 6 關 AND、第 7 關 NOT、第 8 關 XOR、第 9 關把 NOT 和 AND 接起來。這些名字都是學生找出規則後才出現，封面和開頭不會先寫。</li><li>不用登入，也不收集姓名。學習進度只存在這台裝置的瀏覽器，不會上傳。</li><li>整個 chip-lab 資料夾要一起帶走，沒有網路也能開。</li><li>「我的成果」可以複製成文字，讓學生貼到 Google Classroom，內容不含姓名。</li></ul></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <!-- 框架（取自 Gavin-Physics 的 wave-lab） -->
@@ -44,28 +44,29 @@
 <script>WL.ORIGIN = '../'; WL.PREVIEW = true;</script>
 <script src="js/framework/art.js?v=6c254a3c"></script>
 <!-- 本科內容 -->
-<script src="js/course.js?v=cfe21453"></script>
+<script src="js/course.js?v=4fd1440f"></script>
 <script src="js/domstage.js?v=8c8b06c1"></script>
 <script src="js/scenes.js?v=c38eb561"></script>
-<script src="js/art.js?v=79b40f8a"></script>
-<script src="js/labs/count.js?v=a036d192"></script>
-<script src="js/labs/bits.js?v=5abfadac"></script>
+<script src="js/art.js?v=9692b07c"></script>
+<script src="js/labs/count.js?v=30f21b04"></script>
+<script src="js/labs/bits.js?v=72c32410"></script>
 <script src="js/labs/sign.js?v=3ee4a9a9"></script>
-<script src="js/labs/fax.js?v=f6cbfc55"></script>
-<script src="js/labs/town.js?v=5f1d882a"></script>
-<script src="js/labs/chip.js?v=c48ea5fb"></script>
-<script src="js/labs/board.js?v=b67bffd0"></script>
+<script src="js/labs/fax.js?v=85983eba"></script>
+<script src="js/labs/town.js?v=91ad2f07"></script>
+<script src="js/labs/chip.js?v=c921493e"></script>
+<script src="js/labs/board.js?v=33a61951"></script>
 <script src="js/labs/math.js?v=d81618a5"></script>
-<script src="js/lessons.js?v=fce43b3d"></script>
-<script src="js/teach/ch1.js?v=c9c046a0"></script>
-<script src="js/teach/ch2.js?v=ca455e15"></script>
-<script src="js/teach/ch3.js?v=47b0e1a8"></script>
-<script src="js/teach/ch4.js?v=039ef46f"></script>
+<script src="js/lessons.js?v=f448d278"></script>
+<script src="js/teach/ch1.js?v=f989d6ab"></script>
+<script src="js/teach/ch2.js?v=b0a7b2cb"></script>
+<script src="js/teach/ch3.js?v=7d7c0024"></script>
+<script src="js/teach/ch4.js?v=e02bef71"></script>
 <!-- 畫面 -->
 <script src="js/framework/figs.js?v=bf7cd77e"></script>
-<script src="js/framework/lesson.js?v=c103ca27"></script>
+<script src="js/framework/lesson.js?v=ce6a319b"></script>
 <script src="js/framework/vault.js?v=275e93f9"></script>
-<script src="js/helper.js?v=bcbcc704"></script>
-<script src="js/framework/app.js?v=26e60212"></script>
+<script src="js/ghost.js?v=a03d62c0"></script>
+<script src="js/helper.js?v=991832ef"></script>
+<script src="js/framework/app.js?v=496f41c1"></script>
 </body>
 </html>

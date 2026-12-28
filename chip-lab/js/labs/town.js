@@ -12,6 +12,8 @@
   };
   const WALK = [[122, 430], ...Array.from({ length: 9 }, (_, i) => [165 + i * 30, 430 - (i + 1) * 27.1]), [455, 186], [505, 186], [555, 186], [606, 186]];
   const NAME = { '': '沒裝', WIRE: '一條線' };
+  /** 還沒教到的晶片先不寫名字：公車用 1 號、2 號，其他關叫「新晶片」。看過規則（see 有 name）才用真名 */
+  const NEW = { bus: { AND: '1 號', OR: '2 號' }, micro: { AND: '新晶片' }, fridge: { NOT: '新晶片' }, stair: { XOR: '新晶片' } };
   /** peek：同一個實驗台可以換物件，專門用來打開晶片看 */
   const make = (id0, peek) => () => {
     let id = id0, D = T[id], svg, inner, box, w = { s: 0, to: 0, dir: 1, key: null };
@@ -22,6 +24,8 @@
       el.setAttribute('transform', `translate(${(x0 + (x1 - x0) * f).toFixed(1)},${(y0 + (y1 - y0) * f - Math.sin(Math.PI * f) * 12 - 72).toFixed(1)}) rotate(${mv ? (Math.sin(w.s * Math.PI) * 6).toFixed(1) : 0},0,60)`);
     };
     const walk = (up, key) => { w.to = up ? WALK.length - 1 : 0; w.key = key; if (WL.reduced()) w.s = w.to; };
+    const inLevel = !peek && location.hash === '#level-' + id0, alias = k => { const n = inLevel && (NEW[id0] || {})[k]; return n && (id0 === 'bus' && k === 'AND' || lab.see && !lab.see.includes('name')) ? n : ''; };
+    const rename = s => { const k = lab.p.chip, n = alias(k); return n ? s.replaceAll(`>${k}<`, `>${n}<`).replaceAll(` ${k}`, `${n}`).replaceAll(k + '：', n + '：') : s; };
     const lab = WL.dlab({
       note: peek ? '三個物件都已經修好了，這裡專門打開晶片來看。' : D.note, hasView: peek || !location.hash.startsWith('#level'), D, tried: new Set(), flips: 0,
       p: Object.assign({ a: 0, b: 0, chip: D.right, view: 'gate' }, D.nots ? { na: 0, nb: 1 } : {}, peek ? { obj: id0 } : {}),
@@ -38,12 +42,13 @@
       },
       update(dt) { if (w.s === w.to && !w.key) return; const d = Math.sign(w.to - w.s); w.s = d > 0 ? Math.min(w.to, w.s + dt * 9) : Math.max(w.to, w.s - dt * 9); if (w.s === w.to && w.key) { const k = w.key; w.key = null; flip(k); } place(); },
       onParam(k) { if (k.includes('a') || k.includes('b')) lab.flips++; if (['chip', 'na', 'nb'].some(x => k.includes(x))) lab.tried.clear(); }, reset() { lab.tried.clear(); lab.flips = 0; w = { s: 0, to: 0, dir: 1, key: null }; place(); },
-      render() { if (peek && lab.p.obj !== id) { id = lab.p.obj; D = T[id]; lab.p.chip = D.right; lab.mount(box); } const t = view(), o = lab.out(); if (lab.ok()) lab.tried.add('' + t.a + t.b); const bad = lab.p.chip && !lab.ok(); svg.setAttribute('class', `sc is-${id} a${t.a} b${t.b} o${o} ${bad ? 'bad' : ''} ${lab.on('hint') && lab.see ? 'fresh' : ''}`); inner.innerHTML = WL.townInner(t, lab.p.view); },
-      cap() { const t = view(), key = '' + t.a + t.b; if (lab.p.chip && !lab.ok()) return { bad: 1, t: D.bad[key] || '結果不對，換一顆試試看。' }; return { t: WL.townCap(t, lab.p.view) }; },
+      render() { if (peek && lab.p.obj !== id) { id = lab.p.obj; D = T[id]; lab.p.chip = D.right; lab.mount(box); } const t = view(), o = lab.out(); if (lab.ok()) lab.tried.add('' + t.a + t.b); const bad = lab.p.chip && !lab.ok(); svg.setAttribute('class', `sc is-${id} a${t.a} b${t.b} o${o} ${bad ? 'bad' : ''} ${lab.on('hint') && lab.see ? 'fresh' : ''}`); inner.innerHTML = rename(WL.townInner(t, lab.p.view)); },
+      cap() { const t = view(), key = '' + t.a + t.b; if (lab.p.chip && !lab.ok()) return { bad: 1, t: D.bad[key] || '結果不對，換一顆試試看。' }; return { t: rename(WL.townCap(t, lab.p.view)) }; },
       readouts: () => [[D.in[0], +!!lab.p.a + '', '#9A6200', 'io'], ...(D.one ? [] : [[D.in[1], +!!lab.p.b + '', '#0B6FA8', 'io']]), [D.out, lab.out() + '', lab.p.chip && !lab.ok() ? '#B23F12' : C.brand, 'io']],
       describe: () => `${D.in[0]} ${+!!lab.p.a}${D.one ? '' : `，${D.in[1]} ${+!!lab.p.b}`}，${D.out} ${lab.out()}`,
     });
     if (peek) { const C0 = lab.controls; Object.defineProperty(lab, 'controls', { get: () => C0.map(c => lab.see && (c.key === 'a' || c.key === 'b') ? { ...c, label: D.in[c.key === 'a' ? 0 : 1] || c.label } : c) }); }   // 一步步學的時候，開關用物件自己的名字
+    if (inLevel && NEW[id0]) { const C1 = lab.controls; Object.defineProperty(lab, 'controls', { get: () => C1.map(c => c.key === 'chip' ? { ...c, options: c.options.map(([k, n]) => [k, alias(k) || n]) } : c) }); }
     return lab;
   };
   Object.keys(T).forEach(k => { WL.labs[k] = make(k); }); WL.labs.peek = make('bus', true);

@@ -11,10 +11,10 @@
 
   // ───────── 電晶體 ─────────
   WL.labs.npn = () => {
-    let el; const M = { loop: a => a, one: (a, b) => a, ser: (a, b) => a & b, par: (a, b) => a | b, inv: a => a ^ 1 };
+    let el; const M = { loop: a => a, one: (a, b) => a, ser: (a, b) => a & b, par: (a, b) => a | b, inv: a => a ^ 1, water: a => a, real: a => a };
     const lab = WL.dlab({
-      note: '這是課堂用的 NPN 電晶體（S8050）。只畫出打開和關上，沒有畫真實的電壓和電流大小。', p: { mode: 'one', a: 0, b: 0 }, lit: () => M[lab.p.mode](+!!lab.p.a, +!!lab.p.b),
-      controls: [{ key: 'mode', type: 'seg', label: '接法', options: [['loop', '只有開關'], ['one', '一顆'], ['ser', '前後排隊'], ['par', '左右並排'], ['inv', '接在燈旁邊']] }, { key: 'a', type: 'toggle', label: '開關 A' }, { key: 'b', type: 'toggle', label: '開關 B' }],
+      note: '這是課堂用的 NPN 電晶體（S8050）。只畫出打開和關上，沒有畫真實的電壓和電流大小。水管是幫助想像的比喻，電晶體裡沒有真的門。', p: { mode: 'one', a: 0, b: 0 }, lit: () => M[lab.p.mode](+!!lab.p.a, +!!lab.p.b),
+      controls: [{ key: 'mode', type: 'seg', label: '接法', options: [['loop', '只有開關'], ['water', '用水來想'], ['real', '真的零件'], ['one', '一顆'], ['ser', '前後排隊'], ['par', '左右並排'], ['inv', '接在燈旁邊']] }, { key: 'a', type: 'toggle', label: '開關 A' }, { key: 'b', type: 'toggle', label: '開關 B' }],
       mount(n) { el = n; flipper(lab)(n); },
       render() {
         const m = lab.p.mode, a = +!!lab.p.a, b = +!!lab.p.b, o = lab.lit(), two = m === 'ser' || m === 'par'; let s = '';
@@ -25,12 +25,18 @@
         if (m === 'ser') s = v5(300, 34) + cw('M300,42 V56', o) + cw('M300,84 V111', o) + lamp(300, 70, o) + base(130, 292, a, CC.a) + npn(292, 130, a) + cw('M300,149 V186', o) + base(205, 292, b, CC.b) + npn(292, 205, b) + cw('M300,224 V246', o) + cgnd(300, 248);
         if (m === 'par') s = v5(300, 34) + cw('M300,42 V56', o) + cw('M300,84 V102', o) + lamp(300, 70, o) + cw('M300,102 H238 V131', a) + cw('M300,102 H362 V131', b) + base(150, 230, a, CC.a) + npn(230, 150, a) + cw('M80,218 H300 V150 H335', b, CC.b) + cresH(104, 218) + npn(354, 150, b) + cw('M238,169 V240 H300', a) + cw('M362,169 V240 H300', b) + cw('M300,240 V246', o) + cgnd(300, 248);
         if (m === 'inv') s = v5(260, 34) + cw('M260,42 V52', 1) + cres(260, 52, 82) + cw('M260,82 V98', 1) + cw('M260,98 V151', a) + cw('M260,98 H372 V130', o) + cdot(260, 98, 1) + lamp(372, 144, o) + cw('M372,158 V238', o) + cgnd(372, 240) + base(170, 252, a, CC.a) + npn(252, 170, a) + pins(252, 170) + cw('M260,189 V238', a) + cgnd(260, 240);
-        const ys = m === 'ser' ? [130, 205] : m === 'par' ? [150, 218] : [m === 'inv' ? 170 : 180];
-        s += m === 'loop' ? '' : sw('a', 53, ys[0], a, CC.a, 'A') + (two ? sw('b', 53, ys[1], b, CC.b, 'B') : '');
-        el.innerHTML = `<svg viewBox="0 0 500 290">${chipBox(500, 290, s)}${WL.bird(o ? 'joy' : 'think', 'x="406" y="188" width="86" height="86"')}</svg>`;
+        if (m === 'water') s = kit.water(a);
+        // 左邊水管、右邊真的零件。S8050 正面看，左到右是 E、B、C
+        if (m === 'real') s = `<g transform="translate(2 44) scale(.66)">${kit.water(a, true)}${sw('a', 53, 150, a, CC.a, 'A')}</g><path d="M258 60V236" stroke="#33485d" stroke-width="2" stroke-dasharray="5 7"/>`
+          + [[336, a, CC.o], [376, a, CC.a], [416, a, CC.o]].map(([x, v, c]) => `<path d="M${x} 140V226" stroke="${v ? c : '#a9b7c4'}" stroke-width="9" stroke-linecap="round"/>`).join('')
+          + `<path d="M318 142V84a14 14 0 0 1 14-14h88a14 14 0 0 1 14 14v58z" fill="#23262e" stroke="#7b8796" stroke-width="3"/>` + (a ? `<path d="M416 136V108H336V136" fill="none" stroke="${CC.o}" stroke-width="5" stroke-linejoin="round"/><path class="cflow" d="M416 226V108H336V226" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : ctext(376, 114, '沒有通', 17, '#9fb2c4'))
+          + ctext(376, 48, '電晶體', 20, '#fff') + ctext(332, 256, '出口', 18, '#cbe2f0') + ctext(376, 256, '控制', 18, '#fde68a') + ctext(420, 256, '入口', 18, '#cbe2f0');
+        const ys = m === 'ser' ? [130, 205] : m === 'par' ? [150, 218] : [m === 'inv' ? 170 : m === 'water' ? 150 : 180];
+        s += m === 'loop' || m === 'real' ? '' : sw('a', 53, ys[0], a, CC.a, 'A') + (two ? sw('b', 53, ys[1], b, CC.b, 'B') : '');
+        el.innerHTML = `<svg viewBox="0 0 500 290">${chipBox(500, 290, s)}${m === 'real' ? '' : WL.bird(o ? 'joy' : 'think', 'x="406" y="188" width="86" height="86"')}</svg>`;
       },
-      cap() { const m = lab.p.mode, a = +!!lab.p.a, b = +!!lab.p.b; return { t: m === 'loop' ? (a ? '路接通了，電從起點走到終點，經過燈。' : '開關這裡斷了，電走不過去。') : m === 'inv' ? (a ? '電晶體打開，電抄近路流走了，燈就暗。' : '電晶體關著，電只能往燈那邊走，燈就亮。') : m === 'one' ? (a ? 'B 有電，C 到 E 就通了，電流過燈泡。' : 'B 沒有電，C 到 E 是斷的。') : m === 'ser' ? (a && b ? '兩顆都打開，電才走得完。' : '路上有一顆關著，電過不去。') : (a || b ? '至少有一條路是通的，電過得去。' : '兩條路都斷了，電過不去。') }; },
-      readouts: () => [['開關 A', +!!lab.p.a + '', '#9A6200'], ...(lab.p.mode === 'ser' || lab.p.mode === 'par' ? [['開關 B', +!!lab.p.b + '', '#0B6FA8']] : []), ['燈', lab.lit() + '', C.brand]], describe: () => `電晶體電路，燈${lab.lit() ? '亮' : '暗'}`,
+      cap() { const m = lab.p.mode, a = +!!lab.p.a, b = +!!lab.p.b; return { t: m === 'water' ? (a ? '細水管的水推開了門，大水管通了，水車在轉。' : '門關著，大水管的水下不來。') : m === 'real' ? (a ? '控制腳有電，入口到出口就通了。' : '控制腳沒有電，入口到出口是斷的。') : m === 'loop' ? (a ? '路接通了，電從起點走到終點，經過燈。' : '開關這裡斷了，電走不過去。') : m === 'inv' ? (a ? '電晶體打開，電抄近路流走了，燈就暗。' : '電晶體關著，電只能往燈那邊走，燈就亮。') : m === 'one' ? (!lab.on('pin') ? (a ? '電晶體打開了，電流過燈泡。' : '電晶體關著，電過不去。') : a ? 'B 有電，C 到 E 就通了，電流過燈泡。' : 'B 沒有電，C 到 E 是斷的。') : m === 'ser' ? (a && b ? '兩顆都打開，電才走得完。' : '路上有一顆關著，電過不去。') : (a || b ? '至少有一條路是通的，電過得去。' : '兩條路都斷了，電過不去。') }; },
+      readouts: () => [['開關 A', +!!lab.p.a + '', '#9A6200'], ...(lab.p.mode === 'ser' || lab.p.mode === 'par' ? [['開關 B', +!!lab.p.b + '', '#0B6FA8']] : []), lab.p.mode === 'water' ? ['水車', lab.lit() ? '轉' : '不動', C.brand] : lab.p.mode === 'real' ? ['入口到出口', lab.lit() ? '通' : '不通', C.brand] : ['燈', lab.lit() + '', C.brand]], describe: () => lab.p.mode === 'water' ? `大水管的門${lab.lit() ? '開著' : '關著'}` : `電晶體電路，${lab.lit() ? '通' : '不通'}`,
     });
     return lab;
   };
@@ -76,6 +82,8 @@
     const lab = WL.dlab({
       note: 'NAND、NOR、XNOR 的輸出前面都多一個小圓圈，意思是把結果反過來。', p: { k: 'AND', a: 0, b: 0, hide: false, guess: '' }, secret: 'NOR',
       out: () => G[kNow()](+!!lab.p.a, +!!lab.p.b), tries: () => Object.keys(log).length,
+      /** 虛影用：還沒試過的下一種輸入，要撥哪個開關 */
+      miss: () => { const a = +!!lab.p.a, b = +!!lab.p.b, n = [[a ^ 1, b, 'k:a'], [a, b ^ 1, 'k:b'], [a ^ 1, b ^ 1, 'k:a,k:b']].find(([x, y]) => !((x + '' + y) in log)); return n ? n[2] : ''; },
       controls: [{ key: 'k', type: 'seg', label: '看哪一種閘', options: KS.map(k => [k, k]) }, { key: 'guess', type: 'seg', label: '我猜它是', teach: true, options: KS.filter(k => k !== 'NOT').map(k => [k, k]) }, { key: 'a', type: 'toggle', label: '開關 A' }, { key: 'b', type: 'toggle', label: '開關 B' }],
       onParam(ks) { if (ks.includes('k') || ks.includes('hide')) log = {}; }, reset() { log = {}; if (lab.p.hide) { const old = lab.secret; do lab.secret = KS.filter(k => k !== 'NOT')[Math.floor(Math.random() * 6)]; while (lab.secret === old); } },
       mount(n) { el = n; flipper(lab)(n); },

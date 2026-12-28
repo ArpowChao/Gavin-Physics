@@ -32,6 +32,7 @@
         });
       },
       at(x, y) { return geo ? W8.findIndex((_, i) => { const X = geo.x0 + i * (geo.sw + geo.gap); return x > X && x < X + geo.sw && y > geo.y0 && y < geo.y0 + geo.sh; }) : -1; },
+      spot: i => geo ? [geo.x0 + i * (geo.sw + geo.gap) + geo.sw / 2, geo.y0 + geo.sh / 2, geo.sw, geo.sh] : null,
       tap(x, y) { const i = F.at(x, y); if (i < 0) return false; flip(i); return true; },
     };
     return F;
@@ -57,7 +58,7 @@
       controls: [...K.map((k, i) => ({ key: k, type: 'toggle', label: `代表 ${W8[i]} 的開關` })), { key: 'inc', type: 'button', label: '加 1', act: l => { l.put((l.n() + 1) % 16); WL.beep(560); } }, { key: 'zero', type: 'button', label: '全部撥回 0', act: l => l.put(0) }],
       reset() { F.settle(); }, update: dt => F.update(dt),
       draw(g, W, H) { g.save(); g.translate(0, 52); F.draw(g, W, H - 52, { noSum: true, noW: !lab.on('w') }); g.restore(); },
-      hover: (x, y) => F.at(x, y - 52) >= 0, down: (x, y) => F.tap(x, y - 52),
+      spot(k) { const r = F.spot(K.indexOf(k)); return r && [r[0], r[1] + 52, r[2], r[3]]; }, hover: (x, y) => F.at(x, y - 52) >= 0, down: (x, y) => F.tap(x, y - 52),
       readouts: () => [['0 和 1 的排列', lab.bin(), C.brand, 'bin'], ['飛來幾隻', lab.n() + ' 隻', '#B23F12', 'n']],
       describe: () => `四個開關是 ${lab.bin()}，電線上有 ${lab.n()} 隻水宮鳥`,
     });

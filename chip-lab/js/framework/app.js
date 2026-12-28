@@ -42,7 +42,7 @@
     const h = location.hash.slice(1) || 'home', [page, id] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     const L = WL.lessons.find(x => x.id === id);
-    if (page === 'level' && L) leave = WL.viewLevel(main, id); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else leave = home(main);
+    if (page === 'level' && L) leave = WL.viewLevel(main, id); else if (page === 'free') leave = WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else leave = home(main);
     document.title = (L ? L.title + '｜' : '') + K.name; scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { render(); const t = $('h1', main); if (t) t.focus({ preventScroll: true }); });

@@ -113,6 +113,7 @@
         };
         off.push(S.onTick(l => { const n = got.findIndex(x => !x), k = $('.btn', act2); if (n >= 0 && k) { const t = r.rows[n].test(l); if (k.disabled === t) { k.disabled = !t; $('.task', act).classList.toggle('ok', t); } } })); paint();
       }
+      if (WL.onStep) off.push(WL.onStep({ root, S, st, was, over: () => st.wait ? $('.act2', pb) && !$('.act2.lock', pb) : ok, got: () => tabs[st.rec.id] }));
       toBench();
     }
     /** 學完：把自己找到的規律列成筆記 */
@@ -144,6 +145,7 @@
           held = op.test(l) ? held + 1 : 0; if (held < 4) return;
           done = true; WL.store.set(id, { op: true }); WL.confetti(); mark(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p>${esc(op.done)}</p></div>`; foot('換你回答問題', true, () => ask(0));
         }));
+        if (WL.onStep) off.push(WL.onStep({ root, S, st: {}, op, was: save().op, over: () => done }));
       };
       const ask = i => { clean(); lab.targets = null; if (i >= Q.length) return finish(); resume = i; fig(Q[i].no); setTimeout(toBench, 0); WL.quiz(pb, foot, Q[i], i, Q.length, id, () => { const need = Q.filter(x => !x.bonus); if (need.every(x => (WL.store.get().quiz[x.key] || {}).ok) && !save().quiz) { WL.store.set(id, { quiz: true }); } mark(); ask(i + 1); }, k => { const n = T.findIndex(x => x.key === k); $$('.steps button', root).forEach((b, q) => b.setAttribute('aria-current', q === 1 ? 'step' : 'false')); step = 1; learn(n); const f = $('.mini', pf); if (f) { const r = node('<button type="button" class="link">回到題目</button>'); r.onclick = () => go(3); f.prepend(r); } }); };
       const finish = () => { resume = -1;

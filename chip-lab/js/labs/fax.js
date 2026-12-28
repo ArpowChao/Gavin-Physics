@@ -34,6 +34,9 @@ WL.labs.fax = () => {
       if (!s && H > 480) WL.drawBird(g, run ? 'wow' : lab.p.sent >= N ? 'joy' : 'happy', W / 2, by - 4, Math.min(92, W * .12));
     },
     cell(x, y) { if (!geo) return -1; const cx = Math.floor((x - geo.x1) / geo.c), cy = Math.floor((y - geo.y) / geo.c); return cx >= 0 && cx < FW && cy >= 0 && cy < FH ? cy * FW + cx : -1; },
+    spot: () => geo && [geo.x1 + geo.c * 3.5, geo.y + geo.c * .5, geo.c, geo.c],
+    /** 示範畫一筆：由左到右一道弧 */
+    path: () => geo ? [[3, 4], [4, 6], [6, 7], [9, 7], [11, 6], [12, 4]].map(([a, b]) => [geo.x1 + geo.c * (a + .5), geo.y + geo.c * (b + .5), geo.c]) : [[0, 0, 10]],
     hover: (x, y) => lab.on('draw') && lab.cell(x, y) >= 0,
     down(x, y) { const i = lab.on('draw') ? lab.cell(x, y) : -1; if (i < 0) return false; pen1 = pic[i] ^ 1; pic[i] = pen1; lab.p.sent = 0; run = false; lab.p.art = null; lab.painted = true; return true; }, move(x, y) { const i = lab.cell(x, y); if (i >= 0) pic[i] = pen1; },
     readouts: () => [['已經送出', lab.p.sent + ' 個', C.brand, 'cnt'], ['整張圖要送', N + ' 個', C.muted, 'all'], ['黑色的格子', pic.reduce((a, b) => a + b, 0) + ' 格', '#B23F12', 'blk']], describe: () => `傳真機已經送出 ${lab.p.sent} 個 0 和 1，共 ${N} 個`,

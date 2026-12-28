@@ -10,7 +10,7 @@
     id: 'count', ch: 1, lab: 'count', chapter: '從數數開始', title: '滿了就裝一籃', question: '電腦沒有 2，怎麼數第二隻鳥？', goal: '從平常的數數，看懂電腦怎麼數。',
     predict: { story: '電腦只有 0 和 1 兩個數字。來了 1 隻水宮鳥，它寫 1。', q: '再來 1 隻，一共 2 隻。電腦會怎麼寫？', setup: { mode: 'bin', n: 1 }, opts: ['2', '11', '10'], truth: 2, reveal: '寫成 10。讀作「一、零」，意思是左邊有一籃，右邊剩 0 隻。' },
     tries: ['用「平常：滿 10」數到 12，看裝箱', '用「電腦：滿 2」數到 8，看連續裝籃', '選「搭船」，換不同的人數試試'],
-    op: { text: '有 11 隻水宮鳥要過河。選船，每一艘都要剛好坐滿。', setup: { mode: 'boat', need: 11, b8: 0, b4: 0, b2: 0, b1: 0 }, controls: [], test: l => l.p.mode === 'boat' && l.sail(), prog: l => l.seats() ? `選了 ${l.seats()} 個座位，要 11 個` : '點船，叫它過來', hint: '先叫坐得滿的最大船，再看還剩幾隻。', done: '8 + 2 + 1 = 11，寫成 1011。這就是二進位！' },
+    op: { ghost: 'csweep', text: '有 11 隻水宮鳥要過河。選船，每一艘都要剛好坐滿。', setup: { mode: 'boat', need: 11, b8: 0, b4: 0, b2: 0, b1: 0 }, controls: [], test: l => l.p.mode === 'boat' && l.sail(), prog: l => l.seats() ? `選了 ${l.seats()} 個座位，要 11 個` : '點船，叫它過來', hint: '先叫坐得滿的最大船，再看還剩幾隻。', done: '8 + 2 + 1 = 11，寫成 1011。這就是二進位！' },
     quiz: [
       { q: '電腦寫的 10，代表幾隻？', opts: [['10 隻', '那是平常的寫法。電腦是滿 2 就往左。'], ['2 隻'], ['1 隻', '左邊的 1 是「一籃」，一籃有 2 隻。']], ans: 1, back: 'two', hint: '左邊有一籃，右邊有 0 隻。', exp: '一籃 2 隻，加上 0 隻，就是 2 隻。' },
       { q: '3 隻水宮鳥，電腦會怎麼寫？', opts: [['3', '電腦沒有 3 這個數字。'], ['100', '這是 4 隻。'], ['11']], ans: 2, back: 'list', hint: '先裝成一籃 2 隻，還剩幾隻？', exp: '一籃 2 隻，再加 1 隻，所以是 11。' },
@@ -20,7 +20,7 @@
     id: 'bits', need: ['count'], ch: 1, lab: 'bits', chapter: '二進位', title: '用開關數水宮鳥', question: '四個開關，最多能數到多少？', goal: '看懂一串 0 和 1 代表多少。',
     predict: { story: '有四個開關，每個開關只有「開」和「關」。每個開關會叫來固定數量的水宮鳥。', q: '四個開關全部打開，最多會來幾隻？', setup: {}, opts: ['4 隻', '8 隻', '15 隻'], truth: 2, reveal: '15 隻。四個開關代表的數量不一樣，加起來是 8 + 4 + 2 + 1。' },
     tries: ['一次只開一個開關，看來幾隻', '從 0 開始一直按「加 1」，看開關怎麼變', '叫來剛好和今天日期一樣多的水宮鳥（15 以內）'],
-    op: { text: '叫來剛好 13 隻水宮鳥。', setup: { b8: 0, b4: 0, b2: 0, b1: 0 }, controls: ['b8', 'b4', 'b2', 'b1'], test: l => l.n() === 13, prog: l => `現在有 ${l.n()} 隻`, hint: '先用最大的 8，還差 5。5 可以用哪兩個湊？', done: '8 + 4 + 1 = 13，寫成 1101。' },
+    op: { ghost: 'csweep', text: '叫來剛好 13 隻水宮鳥。', setup: { b8: 0, b4: 0, b2: 0, b1: 0 }, controls: ['b8', 'b4', 'b2', 'b1'], test: l => l.n() === 13, prog: l => `現在有 ${l.n()} 隻`, hint: '先用最大的 8，還差 5。5 可以用哪兩個湊？', done: '8 + 4 + 1 = 13，寫成 1101。' },
     quiz: [
       { q: '四個開關是 1010，代表多少？', opts: [['2', '不是數有幾個 1。要看每個 1 站在哪個位置。'], ['10'], ['1010', '這串不是一千零一十。每個位置代表的是 8、4、2、1。']], ans: 1, back: 'weight', hint: '從左到右，四個位置代表 8、4、2、1。', exp: '1 站在 8 和 2 的位置，8 + 2 = 10。' },
       { q: '5 要怎麼寫成四個 0 和 1？', opts: [['0101'], ['0011', '這是 2 + 1 = 3。'], ['1001', '這是 8 + 1 = 9。']], ans: 0, back: 'make', hint: '5 = 4 + 1。', exp: '4 和 1 的位置寫 1，其他寫 0。' },
@@ -31,7 +31,7 @@
     id: 'sign', need: ['bits'], ch: 1, lab: 'sign', chapter: '文字編碼', title: '會說話的燈箱', question: '電腦只認識 0 和 1，怎麼打字？', goal: '知道每個字母都有號碼。',
     predict: { story: '燈箱後面有八個開關。撥一撥，燈箱上的字母就會變。', q: '大寫 A 變成小寫 a，要撥動幾個開關？', setup: {}, opts: ['1 個', '4 個', '8 個全部'], truth: 0, reveal: '只要 1 個，就是代表 32 的那一個。' },
     tries: ['撥出你名字的英文第一個字母', '在大寫和小寫之間切換，看哪個開關在動', '撥出不是字母的號碼，看燈箱怎麼反應'],
-    op: { text: 'A 是 65。撥開關，讓燈箱顯示大寫的 C。', setup: { code: 65 }, controls: [], test: l => l.p.code === 67, prog: l => `現在的號碼是 ${l.p.code}`, hint: 'A 是 65、B 是 66，C 是多少？比 65 多 2。', done: 'C 是 67，只要再打開代表 2 的開關。' },
+    op: { ghost: 'w:2', text: 'A 是 65。撥開關，讓燈箱顯示大寫的 C。', setup: { code: 65 }, controls: [], test: l => l.p.code === 67, prog: l => `現在的號碼是 ${l.p.code}`, hint: 'A 是 65、B 是 66，C 是多少？比 65 多 2。', done: 'C 是 67，只要再打開代表 2 的開關。' },
     quiz: [
       { q: 'A 是 65，那 E 是多少？', opts: [['69'], ['70', 'E 是第五個字母，比 A 多 4，不是多 5。'], ['101', '101 是小寫的 e。']], ans: 0, back: 'code', hint: 'A、B、C、D、E，往後數幾個？', exp: '往後數 4 個，65 + 4 = 69。' },
       { q: '小寫 b 是 98，大寫 B 是多少？', opts: [['66'], ['97', '97 是小寫的 a。'], ['130', '小寫的號碼比較大，換成大寫要減，不是加。']], ans: 0, back: 'case', hint: '大小寫只差代表 32 的那個開關。', exp: '98 − 32 = 66。' }],
@@ -40,65 +40,65 @@
     id: 'fax', ch: 1, lab: 'fax', chapter: '圖片與傳送', title: '電話線傳愛心', question: '一張圖，怎麼從電話線傳過去？', goal: '看出圖片可以拆成一格一格的 0 和 1。',
     predict: { story: '左邊的機器有一顆愛心。兩台機器中間只有一條電話線。', q: '電話線裡面跑的是什麼？', setup: {}, opts: ['縮小的愛心圖', '一長串 0 和 1', '畫愛心的人的聲音'], truth: 1, reveal: '一長串 0 和 1。右邊的機器照順序，一格一格畫回來。' },
     tries: ['換成笑臉再傳一次', '自己畫一張圖傳過去', '只送幾列就停下來，看右邊收到什麼'],
-    op: { text: '自己畫一張圖，全部傳到右邊。', setup: { art: 'blank', sent: 0 }, controls: ['one', 'all'], test: l => l.painted && l.p.sent >= 192 && l.pic().some(Boolean), prog: l => l.painted ? `送出 ${l.p.sent} / 192` : '先在左邊的格子上畫', hint: '在左邊的格子上按住拖曳就能畫。畫完按「全部送出」。', done: '你的圖變成 192 個 0 和 1，走過電話線，又變回圖了。' },
+    op: { ghost: l => l.painted ? 'btn:全部送出' : 'draw', text: '自己畫一張圖，全部傳到右邊。', setup: { art: 'blank', sent: 0 }, controls: ['one', 'all'], test: l => l.painted && l.p.sent >= 192 && l.pic().some(Boolean), prog: l => l.painted ? `送出 ${l.p.sent} / 192` : '先在左邊的格子上畫', hint: '在左邊的格子上按住拖曳就能畫。畫完按「全部送出」。', done: '你的圖變成 192 個 0 和 1，走過電話線，又變回圖了。' },
     quiz: [
       { q: '一張 8 格寬、8 格高的黑白圖，要送幾個 0 和 1？', opts: [['16 個', '8 + 8 不對。每一列有 8 格，總共有 8 列。'], ['64 個'], ['8 個', '那只有一列。']], ans: 1, back: 'count', hint: '一格送一個。先算總共有幾格。', exp: '8 × 8 = 64 格，每格一個 0 或 1。' },
       { q: '某一列是 16 個 0。哪一種寫法最省？', opts: [['照順序寫 16 個 0', '可以，但還有更短的寫法。'], ['寫「16 個 0」'], ['不要送這一列', '不送的話，右邊的機器會把下一列畫錯位置。']], ans: 1, back: 'rle', hint: '一樣的東西連在一起時，可以怎麼說？', exp: '只記「幾個什麼」，這就是一種檔案壓縮。' }],
   },
   // ───────── 第 2 章 ─────────
   {
-    id: 'bus', ch: 2, lab: 'bus', chapter: 'OR 閘', title: '末班公車的下車鈴', question: '兩個人都能按鈴，燈怎麼知道要亮？', goal: '看懂兩個鈴怎麼一起控制一盞燈。',
+    id: 'bus', ch: 2, lab: 'bus', chapter: '會判斷的晶片', title: '末班公車的下車鈴', question: '兩個人都能按鈴，燈怎麼知道要亮？', goal: '看懂兩個鈴怎麼一起控制一盞燈。',
     predict: { story: '末班公車上，婆婆和學生座位旁邊各有一個下車鈴。', q: '婆婆和學生同時按鈴，下車燈會？', setup: {}, opts: ['亮，和一個人按一樣', '互相抵消，不亮', '亮兩倍'], truth: 0, reveal: '一樣亮。只要有人按，結果就是 1。' },
-    tries: ['裝 AND，看看哪些情況會過站', '來回換 AND 和 OR，比較兩種晶片', '切到電晶體，按不同的鈴'],
-    op: { text: '晶片又被裝錯了！裝上正確的晶片，再把四種按法都試過。', setup: { chip: 'AND', a: 0, b: 0 }, controls: ['chip', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: '四種按法：都不按、只有婆婆、只有學生、兩人都按。', done: '四種情況都對，公車再也不會過站了。' },
+    tries: ['換成另一顆 AND（下一關會學），看看哪些情況會過站', '來回換兩顆晶片，比一比哪裡不一樣', '一個人按和兩個人一起按，比一比'],
+    op: { ghost: l => l.all() ? 'k:a,k:b' : 'sweep:裝哪一顆晶片', text: '晶片又被裝錯了！裝上正確的晶片，再把四種按法都試過。', setup: { chip: 'AND', a: 0, b: 0 }, controls: ['chip', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: '四種按法：都不按、只有婆婆、只有學生、兩人都按。', done: '四種情況都對，公車再也不會過站了。' },
     quiz: [
       { q: 'OR 收到 0 和 1 兩個輸入，會輸出？', opts: [['0', '有一個 1 就夠了。'], ['1']], ans: 1, back: 'rule', hint: '想想只有學生按鈴的時候。', exp: 'OR 只要有一個 1，結果就是 1。' },
       { q: '哪一件事適合用 OR？', opts: [['兩把鑰匙都插上才開的保險箱', '「都要」是另一種閘。'], ['前門或後門有人，走廊燈就亮'], ['門關上燈就熄', '這是把結果反過來，只有一個輸入。']], ans: 1, back: 'rule', hint: '找「只要有一個」的句子。', exp: '「前門或後門」就是 OR。' }],
     vault: { spot: '公車站牌', text: '車上兩個鈴，接到一顆 OR。按法一共有四種。', ask: '有幾種按法會讓下車燈亮？', ans: 3, preset: { chip: 'OR', a: 0, b: 0 }, back: '只有「兩個都沒按」的時候不會亮。' },
   },
   {
-    id: 'micro', need: ['bus'], ch: 2, lab: 'micro', chapter: 'AND 閘', title: '便利商店的微波爐', question: '門沒關好，為什麼不能加熱？', goal: '看懂微波爐怎麼決定要不要加熱。',
+    id: 'micro', need: ['bus'], ch: 2, lab: 'micro', chapter: '安全第一', title: '便利商店的微波爐', question: '門沒關好，為什麼不能加熱？', goal: '看懂微波爐怎麼決定要不要加熱。',
     predict: { story: '便當還是冷的。微波爐的門開著，有人按了啟動。', q: '一台安全的微波爐應該怎麼做？', setup: {}, opts: ['開始加熱', '不要加熱', '先加熱一半'], truth: 1, reveal: '不要加熱。門關好、而且按了啟動，兩個都要。' },
-    tries: ['裝 OR，看看會出什麼事', '門關著，連續按啟動', '切到電晶體，看兩顆排隊的樣子'],
-    op: { text: '有人把晶片換成 OR，好危險！修好它，再把四種情況都試過。', setup: { chip: 'OR', a: 0, b: 0 }, controls: ['chip', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: '門和啟動鈕，各有兩種狀態，合起來四種。', done: '門關好又按了啟動，才會加熱。安全了！' },
+    tries: ['裝 OR，看看會出什麼事', '門關著，連續按啟動', '先按啟動再關門，和先關門再按啟動，比一比'],
+    op: { ghost: l => l.all() ? 'k:a,k:b' : 'sweep:裝哪一顆晶片', text: '有人把晶片換成 OR，好危險！修好它，再把四種情況都試過。', setup: { chip: 'OR', a: 0, b: 0 }, controls: ['chip', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: '門和啟動鈕，各有兩種狀態，合起來四種。', done: '門關好又按了啟動，才會加熱。安全了！' },
     quiz: [
       { q: 'AND 的兩個輸入是 1 和 0，輸出是？', opts: [['0'], ['1', '還有一個是 0，沒有全部到齊。']], ans: 0, back: 'rule', hint: 'AND 要全部都是 1。', exp: '少一個都不行，所以是 0。' },
       { q: '把 AND 換成 OR，微波爐最危險的情況是？', opts: [['門關好、沒人按', '會自己加熱，但是門關著，熱不會跑出來。'], ['門開著、有人按'], ['門開著、沒人按', '兩個都是 0，OR 也是 0，不會加熱。']], ans: 1, back: 'rule', hint: '什麼情況會門開著還在加熱？', exp: 'OR 只要一個 1 就動作，門開著也會加熱。' }],
   },
   {
-    id: 'fridge', need: ['bus'], ch: 2, lab: 'fridge', chapter: 'NOT 閘', title: '冰箱裡的燈', question: '關上冰箱門，裡面的燈真的有熄嗎？', goal: '看懂門和燈為什麼剛好相反。',
+    id: 'fridge', need: ['bus'], ch: 2, lab: 'fridge', chapter: '唱反調', title: '冰箱裡的燈', question: '關上冰箱門，裡面的燈真的有熄嗎？', goal: '看懂門和燈為什麼剛好相反。',
     predict: { story: '門邊有一個小開關。門關上會壓住它，送出 1。', q: '如果用一條線，把小開關直接接到燈，會怎樣？', setup: {}, opts: ['開門燈亮，剛剛好', '開門燈暗，關門燈亮', '燈永遠不亮'], truth: 1, reveal: '剛好相反：關門才亮。所以中間要有人把 0 和 1 對調。' },
-    tries: ['只接一條線，開門關門看看', '裝上 NOT，用透視鏡看關門以後', '切到電晶體，找出電抄近路的地方'],
-    op: { text: '冰箱又壞了：開門是黑的。修好它，再把開門、關門都試過。', setup: { chip: 'WIRE', a: 1 }, controls: ['chip', 'a'], test: l => l.tried.size === 2, prog: l => `已經試對 ${l.tried.size} / 2 種情況`, hint: '一條線只會照樣送過去。要換一個會「唱反調」的零件。', done: '開門亮、關門暗，牛奶找到了！' },
+    tries: ['只接一條線，開門關門看看', '裝上 NOT，用透視鏡看關門以後', '開門、關門，看 0 和 1 怎麼對調'],
+    op: { ghost: l => l.all() ? 'k:a' : 'sweep:裝哪一顆晶片', text: '冰箱又壞了：開門是黑的。修好它，再把開門、關門都試過。', setup: { chip: 'WIRE', a: 1 }, controls: ['chip', 'a'], test: l => l.tried.size === 2, prog: l => `已經試對 ${l.tried.size} / 2 種情況`, hint: '一條線只會照樣送過去。要換一個會「唱反調」的零件。', done: '開門亮、關門暗，牛奶找到了！' },
     quiz: [
       { q: 'NOT 的輸入是 1，輸出是？', opts: [['0'], ['1', '那是一條線，照樣送過去。NOT 會反過來。']], ans: 0, back: 'rule', hint: 'NOT 專門唱反調。', exp: '1 變 0。' },
       { q: '讓 1 連續通過兩顆 NOT，最後會？', opts: [['還是 1'], ['變成 0', '第一顆變成 0，第二顆又變回來。']], ans: 0, back: 'rule', hint: '從 1 開始，走過第一顆，再走過第二顆。', exp: '反兩次就回到原來的樣子。' }],
   },
   {
-    id: 'stair', need: ['bus', 'micro'], ch: 2, lab: 'stair', chapter: 'XOR 閘', title: '樓梯的兩個開關', question: '一樓開燈，二樓怎麼關得掉？', goal: '讓兩個開關都能控制同一盞燈。',
+    id: 'stair', need: ['bus', 'micro'], ch: 2, lab: 'stair', chapter: '兩個開關', title: '樓梯的兩個開關', question: '一樓開燈，二樓怎麼關得掉？', goal: '讓兩個開關都能控制同一盞燈。',
     predict: { story: '水宮鳥在一樓撥開關，燈亮了。它走到二樓，再撥二樓的開關。', q: '這時候燈應該？', setup: {}, opts: ['變暗', '繼續亮著', '更亮'], truth: 0, reveal: '變暗。不管撥哪一個開關，燈都要跟著變。' },
     tries: ['裝 AND，走一趟樓梯看看', '裝 OR，再走一趟', '裝 XOR，在一樓和二樓輪流撥'],
-    op: { text: '裝對晶片，讓四種開關位置都正確。', setup: { chip: 'OR', a: 0, b: 0 }, controls: ['chip', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: 'OR 只有「兩個都朝上」時會出錯。', done: '從哪一層走都能開燈、關燈了。' },
+    op: { ghost: l => l.all() ? 'k:a,k:b' : 'sweep:裝哪一顆晶片', text: '裝對晶片，讓四種開關位置都正確。', setup: { chip: 'OR', a: 0, b: 0 }, controls: ['chip', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: 'OR 只有「兩個都朝上」時會出錯。', done: '從哪一層走都能開燈、關燈了。' },
     quiz: [
       { q: '哪一種閘在「兩個輸入都是 1」時會輸出 0？', opts: [['AND', '兩個都是 1，AND 會輸出 1。'], ['OR', '有 1 就輸出 1。'], ['XOR']], ans: 2, back: 'rule', hint: '兩個一樣的時候，誰會輸出 0？', exp: 'XOR 在兩個一樣時是 0，不一樣時才是 1。' },
       { q: '燈現在是暗的，總共撥了 5 次開關（哪一個都可以）。燈會？', opts: [['亮'], ['暗', '每撥一次就變一次。撥 2 次、4 次才會回到原來。']], ans: 0, back: 'flip', hint: '撥一次變一次，數數看。', exp: '暗、亮、暗、亮、暗、亮。撥單數次，結果和原來相反。' }],
     vault: { spot: '街尾的樓梯', text: '樓梯的兩個開關接到一顆 XOR。開關位置一共有四種。', ask: '有幾種位置會讓燈亮？', ans: 2, preset: { chip: 'XOR', a: 0, b: 0 }, back: '兩個開關不一樣時才會亮，數數看有幾種。' },
   },
   {
-    id: 'car', need: ['micro', 'fridge'], ch: 2, lab: 'car', chapter: '兩顆閘接起來', title: '安全帶警示', question: '車子怎麼知道要提醒你繫安全帶？', goal: '把 NOT 和 AND 接在一起，做出更聰明的判斷。',
+    id: 'car', need: ['micro', 'fridge'], ch: 2, lab: 'car', chapter: '兩顆接起來', title: '安全帶警示', question: '車子怎麼知道要提醒你繫安全帶？', goal: '把 NOT 和 AND 接在一起，做出更聰明的判斷。',
     predict: { story: '車上有兩個感應器：有人坐會送出 1，安全帶扣好也會送出 1。', q: '哪一種情況要嗶嗶叫？', setup: {}, opts: ['有人坐，安全帶扣好', '有人坐，安全帶沒扣', '沒人坐，安全帶沒扣'], truth: 1, reveal: '有人坐（1）、安全帶沒扣（0）。所以安全帶這條線要先對調。' },
-    tries: ['兩條線都不加 NOT，看哪裡會叫錯', '換成 OR，看看有多吵', '切到電晶體，找找看哪一顆負責 NOT'],
-    op: { text: '修好警示器，讓四種情況都正確。', setup: { chip: 'OR', na: 0, nb: 0, a: 0, b: 0 }, controls: ['chip', 'na', 'nb', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: '把要叫的情況說成一句話：「有人坐」而且「沒扣好」。「而且」是哪一種閘？「沒」要加在哪一條線？', done: '安全帶那條線先經過 NOT，再進 AND。' },
+    tries: ['兩條線都不加 NOT，看哪裡會叫錯', '換成 OR，看看有多吵', '只在「有人坐」加 NOT，看看什麼時候會叫'],
+    op: { ghost: l => l.all() ? 'k:a,k:b' : 'sweep:裝哪一顆晶片', text: '修好警示器，讓四種情況都正確。', setup: { chip: 'OR', na: 0, nb: 0, a: 0, b: 0 }, controls: ['chip', 'na', 'nb', 'a', 'b'], test: l => l.tried.size === 4, prog: four, hint: '把要叫的情況說成一句話：「有人坐」而且「沒扣好」。「而且」是哪一種閘？「沒」要加在哪一條線？', done: '安全帶那條線先經過 NOT，再進 AND。' },
     quiz: [
       { q: '「天黑了，而且有人經過，燈才亮。」光線感應器在白天送出 1。要怎麼接？', opts: [['光線、人直接進 AND', '這樣會變成白天有人才亮。'], ['光線先經過 NOT，再和「有人」進 AND'], ['「有人」先經過 NOT，再和光線進 AND', '這樣會變成白天沒人才亮。']], ans: 1, back: 'not', hint: '天黑時感應器送出 0，要先把它變成 1。', exp: '「天黑」是「白天」的相反，所以那條線要加 NOT。' },
       { q: 'A AND (NOT B)，什麼時候是 1？', opts: [['A 是 1、B 是 0'], ['A 是 1、B 是 1', 'B 反過來變 0，AND 就是 0。'], ['A 是 0、B 是 1', 'A 已經是 0，AND 不會是 1。']], ans: 0, back: 'join', hint: '先把 B 反過來，再看兩個是不是都是 1。', exp: 'B 是 0，反過來是 1，和 A 一起進 AND 就是 1。' }],
   },
   // ───────── 第 3 章 ─────────
   {
-    id: 'npn', need: ['bus', 'micro', 'fridge'], ch: 3, lab: 'npn', chapter: '電晶體', title: '用電控制的開關', question: '晶片裡面沒有手指，誰來按開關？', goal: '看懂電晶體怎麼當開關。',
-    predict: { story: '電晶體是一種小開關，有三隻腳，叫 B、C、E。燈接在 C 到 E 的路上。', q: '要讓燈亮，需要做什麼？', setup: {}, opts: ['用手把 C 和 E 捏在一起', '送一點電給 B', '什麼都不用做'], truth: 1, reveal: '送一點電給 B，C 到 E 的路就打開。' },
-    tries: ['只有開關：找出電的起點和終點', '前後排隊和左右並排，各試四種按法', '接在燈旁邊：按下去燈反而暗'],
-    op: { text: '用兩顆電晶體，接成「兩個開關都按，燈才亮」，並且讓燈亮起來。', setup: { mode: 'one', a: 0, b: 0 }, controls: ['mode', 'a', 'b'], test: l => l.p.mode === 'ser' && l.lit() === 1, hint: '電要連續通過兩道門，兩道門應該怎麼排？', done: '前後排隊就是 AND。' },
+    id: 'npn', need: ['bus', 'micro', 'fridge'], ch: 3, lab: 'npn', chapter: '電晶體', title: '用電控制的開關', question: '晶片裡面沒有手指，誰來按開關？', goal: '知道電晶體是什麼，看懂它怎麼當開關。',
+    predict: { story: '晶片裡面也有開關，可是小到眼睛都看不見，手指根本伸不進去。', q: '你覺得，誰可以去打開裡面的開關？', setup: {}, opts: ['很小的機器手', '電', '沒有人，開關一直開著'], truth: 1, reveal: '用電去打開。做這件事的小零件，叫「電晶體」。' },
+    tries: ['「用水來想」和「真的零件」來回換，找出三隻腳各是誰', '前後排隊和左右並排，各試四種按法', '接在燈旁邊：按下去燈反而暗'],
+    op: { ghost: l => l.p.mode === 'one' ? 'sweep:接法' : 'k:a=1,k:b=1', text: '用兩顆電晶體，接成「兩個開關都按，燈才亮」，並且讓燈亮起來。', setup: { mode: 'one', a: 0, b: 0 }, controls: ['mode', 'a', 'b'], test: l => l.p.mode === 'ser' && l.lit() === 1, hint: '電要連續通過兩道門，兩道門應該怎麼排？', done: '前後排隊就是 AND。' },
     quiz: [
       { q: '電晶體的哪一隻腳負責控制？', opts: [['B'], ['C', 'C 是電進來的地方。'], ['E', 'E 是電出去的地方。']], ans: 0, back: 'pin', hint: '開關 A 接到哪一隻腳？', exp: 'B 有電，C 到 E 就會通。' },
       { q: '兩顆電晶體左右並排，像哪一種閘？', opts: [['AND', '並排是兩條路，走一條就夠了。'], ['OR'], ['NOT', 'NOT 只需要一顆，接在燈旁邊。']], ans: 1, back: 'par', hint: '兩條路，只要一條通就好。', exp: '任何一顆打開，電就過得去，所以是 OR。' },
@@ -108,16 +108,16 @@
     id: 'peek', need: ['npn'], ch: 3, lab: 'peek', chapter: '晶片裡面', title: '回去打開晶片看', question: '公車和微波爐的晶片，裡面差在哪？', goal: '在真的物件裡，找出電晶體怎麼排。',
     predict: { story: '公車的晶片是 OR，微波爐的是 AND。打開來，裡面都是兩顆電晶體。', q: '公車只要一個人按就會亮。它的兩顆電晶體應該怎麼排？', setup: {}, opts: ['前後排隊', '左右並排'], truth: 1, reveal: '左右並排，電有兩條路可以走。' },
     tries: ['同一個物件，來回切換邏輯閘和電晶體', '公車和微波爐都只給一個 1，比較結果', '冰箱開門、關門，看電走哪一條路'],
-    op: { text: '找出「只用一顆電晶體」的那個物件，打開來看，並且讓它的燈亮起來。', setup: { obj: 'bus', a: 1, b: 0, view: 'gate' }, controls: ['obj'], test: l => l.p.obj === 'fridge' && l.p.view === 'tr' && l.out() === 1, prog: l => l.p.obj !== 'fridge' ? '先選一個物件打開' : l.p.view !== 'tr' ? '左上角切到「電晶體」' : l.out() ? '' : '再點物件，讓燈亮起來', hint: '哪一種閘只有一個輸入？打開之後，想想門要開還是關。', done: '冰箱的 NOT 只要一顆。門打開，電晶體關著，燈就亮。' },
+    op: { ghost: l => l.p.obj === 'bus' ? 'sweep:打開哪一個' : 'v:tr,k:a', text: '找出「只用一顆電晶體」的那個物件，打開來看，並且讓它的燈亮起來。', setup: { obj: 'bus', a: 1, b: 0, view: 'gate' }, controls: ['obj'], test: l => l.p.obj === 'fridge' && l.p.view === 'tr' && l.out() === 1, prog: l => l.p.obj !== 'fridge' ? '先選一個物件打開' : l.p.view !== 'tr' ? '左上角切到「電晶體」' : l.out() ? '' : '再點物件，讓燈亮起來', hint: '哪一種閘只有一個輸入？打開之後，想想門要開還是關。', done: '冰箱的 NOT 只要一顆。門打開，電晶體關著，燈就亮。' },
     quiz: [
       { q: '兩顆電晶體前後排隊，只打開一顆。電過得去嗎？', opts: [['過得去', '另一顆還擋在路上。'], ['過不去']], ans: 1, back: 'and', hint: '想成兩道門。', exp: '兩道門都要打開才走得過去，所以是 AND。' },
       { q: '冰箱門關上時，燈為什麼會暗？', opts: [['電晶體打開，電從那邊流走了'], ['電晶體把電存起來了', '電晶體只是開關，不會存電。'], ['沒有電了', '電還在，只是走了別的路。']], ans: 0, back: 'not', hint: '電晶體接在燈的旁邊。', exp: '有一條更好走的路，電就不經過燈了。' }],
   },
   {
-    id: 'nand', need: ['micro', 'fridge'], ch: 3, lab: 'nand', chapter: 'NAND 閘', title: '一種積木蓋全部', question: '只有一種零件，能做出所有的閘嗎？', goal: '用 NAND 組出 NOT、AND、OR。',
+    id: 'nand', need: ['micro', 'fridge'], ch: 3, lab: 'nand', chapter: '萬用積木', title: '一種積木蓋全部', question: '只有一種零件，能做出所有的閘嗎？', goal: '用 NAND 組出 NOT、AND、OR。',
     predict: { story: '工廠只剩下一種零件，叫 NAND。它就是一顆 AND 後面再接一顆 NOT。', q: '用它做得出 OR 嗎？', setup: {}, opts: ['做不出來', '做得出來，要好幾顆', '一顆就可以'], truth: 1, reveal: '做得出來，要 3 顆 NAND。' },
     tries: ['切到電晶體，數數看一顆 NAND 裡有幾顆', '比較 AND 和 OR 各用了幾顆', '選「自己接」，把第二顆接成不同的樣子'],
-    op: { text: '自己接：用兩顆 NAND 做出 AND。右邊的燈要由上到下是 0、0、0、1。', setup: { make: 'free', a: 0, b: 0, x: 'A', y: 'B' }, controls: ['x', 'y', 'a', 'b'], test: l => l.p.make === 'free' && l.tt() === '0001', prog: l => `現在的燈：${l.tt().split('').join('、')}`, hint: '第一顆已經是「AND 再反過來」。第二顆只要當 NOT，把它再反回來。', done: '第二顆的兩隻腳接同一條線，就變成 NOT。反兩次，就是 AND。' },
+    op: { ghost: 'sweep:第二顆的上面,sweep:第二顆的下面', text: '自己接：用兩顆 NAND 做出 AND。右邊的燈要由上到下是 0、0、0、1。', setup: { make: 'free', a: 0, b: 0, x: 'A', y: 'B' }, controls: ['x', 'y', 'a', 'b'], test: l => l.p.make === 'free' && l.tt() === '0001', prog: l => `現在的燈：${l.tt().split('').join('、')}`, hint: '第一顆已經是「AND 再反過來」。第二顆只要當 NOT，把它再反回來。', done: '第二顆的兩隻腳接同一條線，就變成 NOT。反兩次，就是 AND。' },
     quiz: [
       { q: 'NAND 的兩個輸入都是 1，輸出是？', opts: [['0'], ['1', '那是 AND。NAND 是 AND 的相反。']], ans: 0, back: 'rule', hint: '先算 AND，再反過來。', exp: 'AND 是 1，反過來就是 0。' },
       { q: '怎麼把一顆 NAND 當成 NOT？', opts: [['拔掉一隻腳', '沒接的腳不知道是 0 還是 1，結果靠不住。'], ['兩隻腳接同一條線'], ['兩顆前後接起來', '一顆就夠了。']], ans: 1, back: 'not', hint: '讓兩個輸入永遠一樣。', exp: '輸入是 1、1 得 0；輸入是 0、0 得 1，就是 NOT。' }],
@@ -127,17 +127,17 @@
     id: 'gates', need: ['stair', 'nand'], ch: 3, lab: 'gates', chapter: '七種邏輯閘', title: '邏輯閘偵探', question: '看不到裡面，怎麼認出是哪一種閘？', goal: '試過每一種輸入，就能認出七種邏輯閘。',
     predict: { story: '桌上有一顆晶片，字被磨掉了。你可以隨便送 0 和 1 進去，看燈亮不亮。', q: '有兩個輸入的閘，要試幾次才能確定它是誰？', setup: {}, opts: ['1 次', '2 次', '4 次'], truth: 2, reveal: '4 次。兩個輸入有 00、01、10、11 四種組合，每一種都要試。' },
     tries: ['比較 AND 和 NAND 的表格', '比較 XOR 和 XNOR 的表格', '找找看哪些閘在 0、0 時會亮'],
-    op: { text: '這顆晶片是誰？四種輸入都試過，再選出答案。', setup: { hide: true, guess: '', a: 0, b: 0 }, controls: ['a', 'b', 'guess'], test: l => l.tries() >= 4 && l.p.guess === l.secret, prog: l => l.tries() < 4 ? `已經試過 ${l.tries()} / 4 種` : l.p.guess && l.p.guess !== l.secret ? `不是 ${l.p.guess}，再對一次表格` : '表格填滿了，它是誰？', hint: '數數看燈亮了幾次。亮一次的是 AND 或 NOR，亮三次的是 OR 或 NAND，亮兩次的是 XOR 或 XNOR。', done: '破案了！輸入和輸出都對得起來。按「重新挑戰」會換一顆。' },
+    op: { ghost: l => l.tries() < 4 ? l.miss() : 'sweep:我猜它是', text: '這顆晶片是誰？四種輸入都試過，再選出答案。', setup: { hide: true, guess: '', a: 0, b: 0 }, controls: ['a', 'b', 'guess'], test: l => l.tries() >= 4 && l.p.guess === l.secret, prog: l => l.tries() < 4 ? `已經試過 ${l.tries()} / 4 種` : l.p.guess && l.p.guess !== l.secret ? `不是 ${l.p.guess}，再對一次表格` : '表格填滿了，它是誰？', hint: '數數看燈亮了幾次。亮一次的是 AND 或 NOR，亮三次的是 OR 或 NAND，亮兩次的是 XOR 或 XNOR。', done: '破案了！輸入和輸出都對得起來。按「重新挑戰」會換一顆。' },
     quiz: [
       { q: '符號前端多一個小圓圈，代表什麼？', opts: [['輸出反過來'], ['輸出接地', '小圓圈和接地無關。'], ['輸出變兩倍', '輸出只有 0 和 1。']], ans: 0, back: 'dot', hint: '比較 AND 和 NAND 的圖。', exp: '小圓圈就是 NOT，把結果反過來。' },
       { q: '兩個輸入一樣時輸出 1，不一樣時輸出 0。它是？', opts: [['XOR', 'XOR 剛好相反，不一樣才是 1。'], ['XNOR'], ['AND', '兩個都是 0 的時候，AND 是 0。']], ans: 1, back: 'xnor', hint: 'XOR 的相反。', exp: '一樣就輸出 1，可以拿來檢查兩邊是不是相同。' },
       { q: '只有兩個輸入都是 0，燈才亮。它是？', opts: [['NOR'], ['NAND', 'NAND 在 0、1 和 1、0 時也會亮。'], ['OR', 'OR 在 0、0 時是暗的。']], ans: 0, back: 'nor', hint: '哪一種閘和 OR 完全相反？', exp: 'NOR 是 OR 的相反：只要有一個 1 就是 0。', bonus: true }],
   },
   {
-    id: 'board', need: ['npn'], ch: 3, lab: 'board', chapter: '3D 麵包板', title: '親手接一次', question: '真的零件接起來，會和畫的一樣嗎？', goal: '在 3D 麵包板上操作電路，找出接錯的地方。',
+    id: 'board', freeGhost: 'frot,f:btn0', need: ['npn'], ch: 3, lab: 'board', chapter: '3D 麵包板', title: '親手接一次', question: '真的零件接起來，會和畫的一樣嗎？', goal: '在 3D 麵包板上操作電路，找出接錯的地方。',
     predict: { story: 'LED 是一種小燈，它的電只能往一個方向走。有人把它接進電路，卻不會亮。', q: '你會先檢查什麼？', setup: {}, opts: ['換一塊新的板子', 'LED 有沒有插反', '把所有線都拔掉'], truth: 1, reveal: '先看有沒有插反。這是最常見的錯，轉半圈就好。' },
     tries: ['載入 NAND，按按看四種情況', '點一條線或一個零件，看電流有多大', '把 LED 轉半圈，看會怎樣'],
-    op: { text: '小明想做 AND，卻做成了 OR：只按一個開關，燈就亮。照下面三件事把它改對，再按檢查。', setup: { bug: 'AND', ex: '', net: '', mini: true }, controls: ['pa', 'pb', 'chk'], test: l => !!l.solved.DBG3_AND, prog: l => { const s = l.st.steps || [0, 0, 0], m = i => s[i] ? '（完成）' : ''; return `一、拆掉連著兩顆電晶體 C 腳的長線${m(0)}\n二、拆掉右邊那顆 E 腳到藍線的黑線${m(1)}\n三、把右邊的 E 腳接到左邊的 C 腳${m(2)}`; }, hint: '點一條線，按「刪除」就能拆掉。電晶體的腳有標 E、B、C。要接線時，點同一直排的空孔就好。', done: '從左右並排改成前後排隊，OR 就變成 AND 了。' },
+    op: { ghost: l => { const s = l.st.steps || [], on = a => l.at3.sel === 'wire:' + a || l.at3.sel === 'wire:' + a.split('~').reverse().join('~'); return !s[0] ? (on('i10~i16') ? 'f:del' : 'f:w:i10~i16') : !s[1] ? (on('j14~T-14') ? 'f:del' : 'f:w:j14~T-14') : !s[2] ? 'fwire:i10>i14' : 'btn:檢查'; }, text: '小明想做 AND，卻做成了 OR：只按一個開關，燈就亮。照下面三件事把它改對，再按檢查。', setup: { bug: 'AND', ex: '', net: '', mini: true }, controls: ['pa', 'pb', 'chk'], test: l => !!l.solved.DBG3_AND, prog: l => { const s = l.st.steps || [0, 0, 0], m = i => s[i] ? '（完成）' : ''; return `一、拆掉連著兩顆電晶體 C 腳的長線${m(0)}\n二、拆掉右邊那顆 E 腳到藍線的黑線${m(1)}\n三、把右邊的 E 腳接到左邊的 C 腳${m(2)}`; }, hint: '點一條線，按「刪除」就能拆掉。電晶體的腳有標 E、B、C。要接線時，點同一直排的空孔就好。', done: '從左右並排改成前後排隊，OR 就變成 AND 了。' },
     quiz: [
       { q: '麵包板中間，同一直排的五個孔是？', opts: [['底下相通的'], ['各自分開的', '還記得一起發亮的那五個孔嗎？']], ans: 0, back: 'net', hint: '插在同一直排的零件，就等於接在一起。', exp: '所以要接到某隻腳，插在它同一直排的空孔就可以。' },
       { q: 'LED 前面為什麼要接一顆電阻？', opts: [['讓燈更亮', '接電阻會讓電變少，燈不會更亮。'], ['不讓太多電流過，把 LED 燒壞'], ['讓電反過來流', '電阻不會改變方向。']], ans: 1, back: 'led', hint: '太多電流過小零件，會發生什麼事？', exp: '電阻讓電變少，LED 才不會燒掉。' },
@@ -148,7 +148,7 @@
     id: 'adder', need: ['count', 'micro', 'stair'], ch: 4, lab: 'adder', chapter: '加法器', title: '會算 1 + 1 的晶片', question: '邏輯閘只會判斷，怎麼學會加法？', goal: '看學過的邏輯閘怎麼合作算加法。',
     predict: { story: '每個輸入只能是 0 或 1。現在要晶片算 1 + 1。', q: '答案寫成二進位是？', setup: {}, opts: ['2', '11', '10'], truth: 2, reveal: '10。左邊的 1 代表 2，右邊是 0，合起來就是 2。' },
     tries: ['只加兩個數，四種都試一次', '再加上進位，三個都是 1 會怎樣', '切到電晶體，數數看有多少顆'],
-    op: { text: '讓兩盞燈同時亮起來。', setup: { full: true, a: 0, b: 0, c: 0 }, controls: ['a', 'b', 'c'], test: l => l.sum() === 3, prog: l => `現在一共是 ${l.sum()}`, hint: '兩盞燈代表 2 和 1，一起亮就是 3。', done: '1 + 1 + 1 = 3，寫成 11。' },
+    op: { ghost: 'k:a', text: '讓兩盞燈同時亮起來。', setup: { full: true, a: 0, b: 0, c: 0 }, controls: ['a', 'b', 'c'], test: l => l.sum() === 3, prog: l => `現在一共是 ${l.sum()}`, hint: '兩盞燈代表 2 和 1，一起亮就是 3。', done: '1 + 1 + 1 = 3，寫成 11。' },
     quiz: [
       { q: '代表 1 的那盞燈，由哪一種閘負責？', opts: [['XOR'], ['AND', 'AND 負責的是進位。'], ['OR', '1 + 1 的時候這盞燈要暗，OR 卻會亮。']], ans: 0, back: 'xor', hint: '0+1 和 1+0 是 1，1+1 是 0。像誰？', exp: '兩個不一樣才是 1，就是 XOR。' },
       { q: '為什麼左邊那幾格的加法器，要多一個輸入？', opts: [['讓答案更準', '不加也不是「不準」，是少算了東西。'], ['要接右邊送來的進位'], ['備用的', '這個輸入每次都會用到。']], ans: 1, back: 'carry', hint: '用直式算加法時，滿了要做什麼？', exp: '右邊那一格滿 2，會往左送 1 過來。' }],
@@ -158,7 +158,7 @@
     id: 'shop', need: ['adder'], ch: 4, lab: 'shop', chapter: '四個加法器', title: '打開收銀機', question: '收銀機怎麼算出總共多少錢？', goal: '看四個加法器一個接一個，把進位往左傳。',
     predict: { story: '收銀機裡有四個加法器排成一排。飯糰 15 元，果汁 7 元。', q: '如果剪斷最左邊那條進位線，會怎樣？', setup: {}, opts: ['答案會少 16', '答案一樣', '機器完全不動'], truth: 0, reveal: '會少 16。那條線送出去的 1，代表的就是 16。' },
     tries: ['拿兩樣一樣的東西', '按「一格一格慢慢算」，看進位怎麼走', '剪斷進位線，找出哪些組合不會算錯'],
-    op: { text: '客人說：「我要買兩樣，剛好 22 元。」', setup: { g1: -1, g2: -1, cut: false, sel: -1 }, controls: ['go', 'clr'], test: l => l.done() && l.real() === 22 && l.total() === 22, prog: l => l.real() ? `現在是 ${l.real()} 元` : '拿兩樣東西', hint: '兩樣加起來要 22。先拿貴一點的，再算還差多少。', done: '算對了，客人滿意地離開。' },
+    op: { ghost: 'gsweep', text: '客人說：「我要買兩樣，剛好 22 元。」', setup: { g1: -1, g2: -1, cut: false, sel: -1 }, controls: ['go', 'clr'], test: l => l.done() && l.real() === 22 && l.total() === 22, prog: l => l.real() ? `現在是 ${l.real()} 元` : '拿兩樣東西', hint: '兩樣加起來要 22。先拿貴一點的，再算還差多少。', done: '算對了，客人滿意地離開。' },
     quiz: [
       { q: '進位要往哪一邊傳？', opts: [['往左，傳給代表更大的那一格'], ['往右，傳給代表更小的那一格', '滿 2 要變成左邊的 1，和直式加法一樣。'], ['同時傳給每一格', '一格只交給隔壁那一格。']], ans: 0, back: 'ripple', hint: '想想直式加法。', exp: '滿 2 就往左進 1，左邊那一格代表的數是兩倍。' },
       { q: '四格都算出 1，而且沒有往 16 進位。答案是多少？', opts: [['4', '每一格代表的數不一樣，不是數有幾個 1。'], ['15'], ['16', '16 是再加 1 才會有的進位。']], ans: 1, back: 'four', hint: '8 + 4 + 2 + 1。', exp: '1111 就是 8 + 4 + 2 + 1 = 15。' }],

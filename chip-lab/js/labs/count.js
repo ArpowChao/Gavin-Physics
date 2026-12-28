@@ -48,6 +48,7 @@ WL.labs.count = () => {
       birds.forEach((b, i) => { if (b.x == null) { b.x = b.sx; b.y = b.sy; if (i < birds.length - 1 || boat() || !b.tx) { b.x = b.tx; b.y = b.ty; } } const mv = Math.hypot(b.tx - b.x, b.ty - b.y) > 8; WL.drawBird(g, mv ? 'wow' : boat() && lab.sail() ? 'joy' : b.m, b.x, b.y - (mv ? Math.abs(Math.sin(t * 14 + i)) * 7 : 0), b.m === 'think' && boat() ? b.z * 1.05 : u * 1.02); });
       const short = boat() && place[4].length === 0 && !lab.sail(); if (short) pen.pill(g, '有船沒坐滿，不能開', W / 2, 74, C.orange, C.ink, s ? 14 : 17); else if (boat() && lab.sail()) pen.pill(g, '剛好坐滿，開船！', W / 2, 74, '#1E9E6A', '#fff', s ? 14 : 17); else if (!boat() && full()) pen.pill(g, dec ? '滿 10 了，裝成一箱！' : '滿 2 了，裝成一籃！', W / 2, 74, C.orange, C.ink, s ? 14 : 17);
     },
+    spot(k) { const r = geo && geo[BK.indexOf(k)]; return r && [r.x + r.w / 2, r.y + r.h / 2, r.w, r.h]; },
     at: (x, y) => boat() && geo ? geo.findIndex(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) : -1, hover: (x, y) => lab.at(x, y) >= 0,
     down(x, y) { const k = lab.at(x, y); if (k < 0) return false; lab.p[BK[k]] = +!on(k); WL.beep(lab.p[BK[k]] ? 620 : 420); seat(); return true; },
     readouts: () => [boat() ? ['要過河', lab.p.need + ' 隻', '#B23F12'] : ['現在有', lab.p.n + ' 隻', '#B23F12'], ...(boat() ? [['船上座位', lab.seats() + ' 個', C.muted]] : []), ['寫成', lab.settled() ? lab.text() : '裝籃中', C.brand, 'w']],
