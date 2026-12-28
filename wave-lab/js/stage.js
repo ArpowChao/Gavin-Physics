@@ -20,14 +20,14 @@
         <div class="circles"><button type="button" class="circle" data-t="pause" aria-label="暫停">${WL.icon('pause')}</button><button type="button" class="circle" data-t="full" aria-label="全螢幕">${WL.icon('full')}</button></div>
       </div><canvas role="img"></canvas><div class="readouts"></div>`;
     const cv = $('canvas', host), g = cv.getContext('2d'), ro = $('.readouts', host);
-    let W = 0, H = 0, raf = 0, last = 0, paused = false, slow = false, tick = 0, subs = [];
+    let W = 0, H = 0, raf = 0, base0 = null, last = 0, paused = false, slow = false, tick = 0, subs = [];
     const fit = () => {
       const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
       if (!r.width) return; W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); paint();
     };
     const paint = () => { if (!W) return; g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; lab.draw(g, W, H); };
     const showReadouts = () => {
-      const R = lab.readouts().filter(r => lab.on(r[3])); ro.hidden = !R.length; ro.style.setProperty('--n', R.length); ro.innerHTML = R.map(r => `<div><span>${esc(r[0])}</span><b style="color:${r[2] || C.ink}">${r[1]}</b></div>`).join('');
+      const R = lab.readouts().filter(r => lab.on(r[3])); ro.hidden = !R.length; ro.style.setProperty('--n', R.length); ro.innerHTML = R.map(r => `<div><span>${esc(r[0])}</span><b style="color:${r[2] || C.ink}">${r[1]}</b>${base0 && base0[r[0]] && base0[r[0]] !== r[1] ? `<small>原本 ${base0[r[0]]}</small>` : ''}</div>`).join('');
       cv.setAttribute('aria-label', lab.describe());
     };
     const frame = t => {
@@ -48,7 +48,9 @@
     cv.addEventListener('touchstart', e => { const t = e.touches[0], [x, y] = pos(t); if (lab.hover && lab.hover(x, y, W, H)) e.preventDefault(); }, { passive: false });
 
     const btn = t => $(`[data-t=${t}]`, host);
-    const setPause = v => { paused = v; btn('pause').setAttribute('aria-label', v ? '播放' : '暫停'); btn('pause').innerHTML = WL.icon(v ? 'play' : 'pause'); };
+    const mute = () => { if (lab.stop && lab.p.sound) { lab.stop(); S.inputs.forEach(f => f()); } }, hide = () => { if (document.hidden) mute(); };
+    document.addEventListener('visibilitychange', hide);
+    const setPause = v => { paused = v; if (v) mute(); btn('pause').setAttribute('aria-label', v ? '播放' : '暫停'); btn('pause').innerHTML = WL.icon(v ? 'play' : 'pause'); };
     btn('pause').onclick = () => setPause(!paused);
     const setSlow = v => { slow = v; btn('slow').setAttribute('aria-pressed', v); btn('norm').setAttribute('aria-pressed', !v); };
     btn('slow').onclick = () => setSlow(true); btn('norm').onclick = () => setSlow(false);
@@ -61,13 +63,15 @@
     const S = live = {
       lab, host, inputs: [],
       onTick(f) { subs.push(f); return () => { subs = subs.filter(x => x !== f); }; },
+      /** 記住現在的讀數；之後數字變了，就在旁邊留著「原本是多少」 */
+      was(v) { base0 = v ? Object.fromEntries(lab.readouts().map(r => [r[0], r[1]])) : null; showReadouts(); },
       slow: v => setSlow(v), pause: v => setPause(v),
       changed() { S.inputs.forEach(f => f()); showReadouts(); },
       set(p) { Object.assign(lab.p, p); lab.onParam && lab.onParam(Object.keys(p)); S.changed(); },
-      reset() { Object.assign(lab.p, S.base); lab.reset && lab.reset(); setPause(false); S.changed(); },
+      mute, reset() { mute(); Object.assign(lab.p, S.base); lab.reset && lab.reset(); setPause(false); S.changed(); },
       base: Object.assign({}, lab.p),
       preset(p) { S.base = Object.assign({}, lab.p0 || lab.p, p); S.reset(); },
-      destroy() { cancelAnimationFrame(raf); obs.disconnect(); removeEventListener('keydown', key); lab.stop && lab.stop(); subs = []; if (live === S) live = null; },
+      destroy() { document.removeEventListener('visibilitychange', hide); cancelAnimationFrame(raf); obs.disconnect(); removeEventListener('keydown', key); lab.stop && lab.stop(); subs = []; if (live === S) live = null; },
     };
     lab.p0 = Object.assign({}, lab.p);
     if (opt.preset) S.preset(opt.preset); else lab.reset && lab.reset();

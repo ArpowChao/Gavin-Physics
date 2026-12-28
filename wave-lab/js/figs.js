@@ -39,6 +39,6 @@
     stage.classList.add('figured'); stage.appendChild(WL.node(`<div class="fig${/class="dk"/.test(s) ? ' dark' : ''}">${s}</div>`)); WL.figStep(0); return true;
   };
   WL.figOff = stage => { stage.classList.remove('figured'); const n = stage.querySelector('.fig'); if (n) n.remove(); };
-  WL.figStep = n => document.querySelectorAll('.fig .at').forEach(g => g.classList.toggle('on', +g.dataset.n <= n));
+  WL.figStep = n => { document.querySelectorAll('.fig .at').forEach(g => g.classList.toggle('on', +g.dataset.n <= n)); document.querySelectorAll('.fig .p1,.fig .p2').forEach(g => { g.style.display = n >= (g.classList.contains('p1') ? 1 : 2) ? 'none' : ''; }); };
   WL.figDone = v => { const n = document.querySelector('.fig'); if (n) { n.classList.toggle('done', v !== false); if (v !== false) WL.figStep(99); } };
 })();

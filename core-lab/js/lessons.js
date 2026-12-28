@@ -151,19 +151,19 @@ WL.lessons = [
     bank: [{ stem: '質能互換關係式', back: 'emc', hint: 'Δm 是「消失的」質量，不是全部的質量。' }, { stem: '核能發電廠釋放巨大能量', back: 'mass', hint: '跟燃燒有關嗎？天平往哪邊歪？' }, { stem: '關於核分裂與核聚變', back: 'cmp', hint: '太陽用哪一種？現在的電廠用哪一種？（核聚變就是核融合）', bonus: true }],
   },
   {
+    id: 'black', ch: 6, lab: 'black', chapter: '6-1 黑體輻射', title: '星星的顏色', question: '藍色的星和紅色的星，哪一顆比較熱？', goal: '用溫度解釋發光的顏色，認識能量量子化。', origin: 'node-N28',
+    predict: { story: '夜空裡有紅色的星，也有藍白色的星。', q: '哪一種表面比較熱？', setup: {}, opts: ['紅色的', '藍白色的', '顏色和溫度無關'], truth: 1, reveal: '藍白色的比較熱，因為溫度越高，最強的波長越短。' },
+    tries: ['從 3000 K 加到 7000 K', '打開古典物理的預測', '增加地球的溫室氣體'],
+    op: { text: '調整溫度，讓最強的波長剛好是 500 nm。', setup: { mode: 'star', T: 3000, old: false }, controls: ['T'], test: l => l.p.T === 6000, hint: '3000 K 時是 1000 nm。波長要變一半，溫度要變幾倍？', done: '6000 K，差不多就是太陽表面的溫度。' },
+    bank: [{ stem: '在十九世紀末，古典物理', back: 'hf', hint: '普朗克假設能量不是連續的。' }, { stem: '關於地球的能量平衡', back: 'gh', hint: '溫室氣體擋的是可見光還是紅外線？' }],
+  },
+  {
     id: 'photo', ch: 6, lab: 'photo', chapter: '6-1 光電效應', title: '把電子打出來', question: '光夠亮，就一定打得出電子嗎？', goal: '說明光的顏色和亮度，各自決定了什麼。', origin: 'node-N23',
     predict: { story: '用紅光照一塊金屬板，沒有電子跑出來。', q: '怎麼做才能讓電子跑出來？', setup: {}, opts: ['把紅光開到最亮', '照久一點，讓能量累積', '再亮、再久都沒用，要換顏色'], truth: 2, reveal: '紅光再亮、照再久都沒用，換成頻率比較高的光就可以。' },
     tries: ['紅光開到最強', '慢慢換顏色，找到剛好有電子的地方', '同一種光，換三種金屬'],
     op: { text: '金屬乙的電子脫離需要 3 eV。讓電子的最大動能是 1.5 eV，而且每秒跑出 8 個。', setup: { W: 'b', E: 2, I: 1 }, controls: ['E', 'I'], test: l => l.p.W === 'b' && Math.abs(l.Ek() - 1.5) < .01 && l.p.I === 8, prog: l => l.can() ? `最大動能 ${l.Ek().toFixed(1)} eV，每秒 ${l.p.I} 個` : '還沒有電子跑出來', hint: '光子能量 = 脫離需要的 + 剩下的動能。個數由光的強度決定。', done: '3 + 1.5 = 4.5 eV 決定動能，強度 8 決定個數，兩件事分開管。' },
     bank: [{ stem: '愛因斯坦光電效應方程', back: 'W', hint: '光子的能量先付了一筆錢，剩下的才變成動能。' }, { stem: '光電效應實驗中，增強入射光的「強度」', back: 'int', hint: '強度變大，是光子變多，還是每顆光子的能量變大？' }, { stem: '關於光電效應實驗及其意義', back: 'why', hint: '先看頻率夠不夠，再看強度。', bonus: true }],
     vault: { spot: '太陽能板', text: '每顆光子的能量是 10 eV，照在功函數 3 eV 的金屬上。', ask: '跑出來的電子，最大動能是幾 eV？', ans: 7, preset: { W: 'b', E: 5, I: 3 }, back: '光子的能量減掉脫離需要的能量。' },
-  },
-  {
-    id: 'black', ch: 6, lab: 'black', chapter: '6-1 黑體輻射', title: '星星的顏色', question: '藍色的星和紅色的星，哪一顆比較熱？', goal: '用溫度解釋發光的顏色，認識能量量子化。', origin: 'node-N28',
-    predict: { story: '夜空裡有紅色的星，也有藍白色的星。', q: '哪一種表面比較熱？', setup: {}, opts: ['紅色的', '藍白色的', '顏色和溫度無關'], truth: 1, reveal: '藍白色的比較熱，因為溫度越高，最強的波長越短。' },
-    tries: ['從 3000 K 加到 7000 K', '打開古典物理的預測', '增加地球的溫室氣體'],
-    op: { text: '調整溫度，讓最強的波長剛好是 500 nm。', setup: { mode: 'star', T: 3000, old: false }, controls: ['T'], test: l => l.p.T === 6000, hint: '3000 K 時是 1000 nm。波長要變一半，溫度要變幾倍？', done: '6000 K，差不多就是太陽表面的溫度。' },
-    bank: [{ stem: '根據普朗克黑體輻射理論', back: 'T4', hint: '溫度 2 倍，總輻射是 16 倍。16 是 2 的幾次方？' }, { stem: '在十九世紀末，古典物理', back: 'hf', hint: '普朗克假設能量不是連續的。' }, { stem: '關於地球的能量平衡', back: 'gh', hint: '溫室氣體擋的是可見光還是紅外線？', bonus: true }],
   },
   {
     id: 'matter', ch: 6, lab: 'matter', chapter: '6-2・6-3 物質波', title: '電子的波紋', question: '電子是一顆一顆的，怎麼會有波？', goal: '用雙狹縫實驗說明波粒二象性。', origin: 'node-N25',

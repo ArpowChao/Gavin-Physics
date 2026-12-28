@@ -106,7 +106,7 @@
   /** 「帶你解題」的題目：取自原教材 learningGuide 的例題，或題庫裡的應用題 */
   WL.exampleOf = E => {
     if (E.node) { const G = typeof learningGuide !== 'undefined' && learningGuide[E.node]; return G && G.example; }
-    const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: q.q, result: E.result || q.exp };
+    const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: E.given || q.q, result: E.result || q.exp };
   };
 
   let tt;

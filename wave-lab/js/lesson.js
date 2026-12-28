@@ -17,7 +17,7 @@
       <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section><p class="foot-note"></p></div>`;
     const stage = $('.stage', root), pb = $('.pb', root), pf = $('.pf', root);
     const NOTE = '這張圖畫的是這一題的情況，大小沒有按比例。', noteOf = t => { $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(t)}</span>`; };
-    const clean = () => { off.forEach(f => f()); off = []; if ($('.fig', stage)) { WL.figOff(stage); if (S) { S.pause(false); noteOf(S.lab.note); } } };
+    const clean = () => { off.forEach(f => f()); off = []; if (S) { S.was(false); S.mute(); } if ($('.fig', stage)) { WL.figOff(stage); if (S) { S.pause(false); noteOf(S.lab.note); } } };
     const fig = key => { if (WL.figOn(stage, id + '.' + key)) { S.pause(true); noteOf(NOTE); } };
     const needLab = () => { if (S) return; const l = WL.labs[L.lab](); noteOf(l.note); stage.classList.remove('scene'); S = WL.Stage(stage, l); S.base = Object.assign({}, S.lab.p, L.predict.setup); S.reset(); };
     const foot = (label, ok, fn, skip) => {
@@ -81,7 +81,7 @@
       pb.innerHTML = `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>
         <h2 class="st-t">${esc(st.t)}</h2>${say('teach', tex(st.say))}${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), tabs[st.tab] || recOf(st.tab).rows.map(r => r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="fb" aria-live="polite"></div>`;
       const act = $('.act', pb), fb = $('.fb', pb);
-      if (st.ctl && st.ctl.length) WL.controls($('.ctls', pb), S, st.ctl, true); else { S.inputs = []; $('.ctls', pb).remove(); } S.changed();
+      if (st.ctl && st.ctl.length) WL.controls($('.ctls', pb), S, st.ctl, true); else { S.inputs = []; $('.ctls', pb).remove(); } S.changed(); S.was(st.was);
       $$('.track button', pb).forEach((n, i) => { n.onclick = () => learn(i); });
       const bar = () => {
         foot(at + 1 < total ? '懂了，下一步' : '看我學到的', ok || was, () => learn(at + 1, ok));

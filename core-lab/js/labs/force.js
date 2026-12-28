@@ -47,6 +47,7 @@ WL.labs.force = () => {
       if (!lab.on('bars')) return;
       // 每秒速率長條
       const y1 = H - 30, y0 = H * .645, bw = Math.min(64, (W - 90) / 6), bx = (W - 5 * bw - 4 * 14) / 2, mx = 16; pen.line(g, bx - 14, y1, bx + 5 * bw + 70, y1, '#8993B0', 2);
+      if (lab.see && lab.on('was')) for (let i = 0; i <= TM; i++) { const h = Math.min(1, lab.p.v0 / mx) * (y1 - y0); g.setLineDash([5, 5]); g.strokeStyle = '#5B6685'; g.lineWidth = 2; g.beginPath(); g.roundRect(bx + i * (bw + 14), y1 - h, bw, h, [7, 7, 0, 0]); g.stroke(); g.setLineDash([]); }
       for (let i = 0; i <= TM; i++) { const X = bx + i * (bw + 14), r = rec[i]; pen.text(g, i + ' 秒', X + bw / 2, y1 + 14, { align: 'center', size: 13, color: C.muted }); if (r == null) continue; const h = Math.min(1, Math.abs(r) / mx) * (y1 - y0); g.fillStyle = i === rec.length - 1 ? C.orange : C.brandSoft; g.beginPath(); g.roundRect(X, y1 - Math.max(3, h), bw, Math.max(3, h), [7, 7, 0, 0]); g.fill(); pen.text(g, Math.abs(r).toFixed(1), X + bw / 2, y1 - Math.max(3, h) - 12, { align: 'center', size: 14, w: 700 }); }
       pen.text(g, '每秒的速率 (m/s)', bx - 14, y0 - 6, { size: 13, w: 700, color: C.muted });
     },
