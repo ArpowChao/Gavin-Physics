@@ -25,7 +25,7 @@
   .lead { color:var(--muted); margin:0 0 28px; }
   h2 { font-size:1.15rem; margin:36px 0 4px; }
   .sub { color:var(--muted); font-size:.93rem; margin:0 0 14px; }
-  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+  .grid { display:grid; grid-auto-flow:dense; gap:14px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
   a.card { display:flex; flex-direction:column; gap:4px; padding:18px 20px; background:var(--card); border:1px solid var(--line); border-radius:14px; color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
   a.card:hover, a.card:focus-visible { border-color:var(--accent); transform:translateY(-2px); outline:none; }
   a.card.big { grid-column:span 2; }
@@ -69,6 +69,11 @@
       <span class="tag">主要複習・從這裡開始</span>
       <h3>學測物理 SOIL 核心複習系統</h3>
       <p>依必修物理課本 1–6 章整理：分級題庫、歷屆試題與命題統計，課本有教的章節附互動實驗。登入練習帳號後，檢核題也會記錄。</p>
+    </a>
+    <a class="card big" href="core-lab/">
+      <span class="tag">第一次學・一步一步來</span>
+      <h3>高一物理實驗室</h3>
+      <p>水宮鳥帶你動手玩：24 個實驗台，先猜、再操作、最後解題，一步只學一件事。照課本 1–6 章排列。</p>
     </a>
     <a class="card" href="apps/physics-review/">
       <span class="tag">一頁式講義</span>
@@ -159,6 +164,11 @@
       <span class="tag">選修物理Ⅲ</span>
       <h3>波動與光學・學習筆記</h3>
       <p>課本第 1–4 章：波、聲波、光的折射、干涉與繞射，附互動實驗與 107 題題庫。登入練習帳號後，檢核題也會記錄。</p>
+    </a>
+    <a class="card big" href="wave-lab/">
+      <span class="tag">選修物理Ⅲ・一步一步來</span>
+      <h3>波光實驗室</h3>
+      <p>繩波、駐波、共鳴管、折射與全反射、透鏡、雙狹縫：6 個實驗台，邊玩邊把公式推出來。</p>
     </a>
     <a class="card" href="electromag/">
       <span class="tag">選修物理Ⅳ</span>
