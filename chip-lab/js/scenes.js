@@ -22,7 +22,7 @@
       if (fam === 'NOT') p = `<path d="M-28,-26 L22,0 L-28,26Z" ${st}/><circle cx="29" r="7" ${st}/>`;
       else if (fam === 'AND') p = `<path d="M-38,-32 H0 A32,32 0 0 1 0,32 H-38Z" ${st}/>`;
       else p = `<path d="M-40,-32 Q-22,0 -40,32 Q14,32 38,0 Q14,-32 -40,-32Z" ${st}/>${fam==='XOR'?`<path d="M-50,-32 Q-32,0 -50,32" fill="none" stroke="${on?CC.o:'#a9bccb'}" stroke-width="3"/>`:''}`;
-      if (k === 'XNOR' || k === 'NAND') p += `<circle cx="${fam==='AND'?39:45}" r="7" ${st}/>`;
+      if (k === 'XNOR' || k === 'NAND' || k === 'NOR') p += `<circle cx="${fam==='AND'?39:45}" r="7" ${st}/>`;
       return `<g transform="translate(${x},${y}) scale(${s})">${p}${ctext(fam==='NOT'?-10:-3, 5, k, fam==='NOT'?12:15)}</g>`;
     };
     // NPN：左邊 B、上面 C、下面 E。C/E 的垂直線在 x+8
@@ -188,9 +188,9 @@
     }
     function townCap(t, circMode) {
       const { a, b, chip } = t, o = t.out(), nots = t.na || t.nb;
-      if (!chip) return '線走到這裡就斷了，後面的東西收不到訊號。';
+      if (!chip) return '線走到這裡就斷了，後面的東西收不到電。';
       if (chip === 'WIRE') return '線直接接到燈，門關上送 1，燈就亮。';
-      const relay = t.id === 'micro' ? '（真的微波爐，這裡會先推動繼電器，再去開大電流。）' : '';
+      const relay = t.id === 'micro' ? '' : '';
       if (circMode === 'gate') return chip === 'NOT' ? `線走進 NOT：${a} 進去，${o} 出來。` : `${nots ? '先用 NOT 對調，再進 ' : '兩條線一起走進 '}${chip}：${a^t.na} 和 ${b^t.nb} 進去，${o} 出來。`;
       if (chip === 'NOT') return a ? '電晶體打開，電抄近路流走了，燈就暗。' : '電晶體關著，電只能往燈那邊走，燈就亮。';
       if (chip === 'XOR') return '一個 XOR 打開來，是 4 組 NAND、共 8 顆電晶體。（B 腳的電阻省略沒畫）';

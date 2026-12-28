@@ -24,7 +24,7 @@
 
   // ---------- 公式排版：只處理本站題庫用到的 TeX 語法，不依賴外部程式庫 ----------
   const SYM = {
-    lambda: 'λ', theta: 'θ', mu: 'μ', Delta: 'Δ', delta: 'δ', ell: 'ℓ', pi: 'π', propto: ' ∝ ', times: ' × ', Rightarrow: ' ⇒ ', to: ' → ', implies: ' ⇒ ', bar: '', Omega: 'Ω',
+    lambda: 'λ', theta: 'θ', mu: 'μ', Delta: 'Δ', delta: 'δ', ell: 'ℓ', pi: 'π', propto: ' ∝ ', times: ' × ', div: ' ÷ ', Rightarrow: ' ⇒ ', to: ' → ', implies: ' ⇒ ', bar: '', Omega: 'Ω', alpha: 'α', beta: 'β', gamma: 'γ', rho: 'ρ', nu: 'ν', phi: 'φ', omega: 'ω', sigma: 'σ', tau: 'τ', varepsilon: 'ε', epsilon: 'ε', eta: 'η', Sigma: 'Σ', sum: 'Σ', infty: '∞', neq: ' ≠ ', ll: ' ≪ ', gg: ' ≫ ', ldots: '…', cdots: '⋯', hbar: 'ħ',
     ge: ' ≥ ', geq: ' ≥ ', le: ' ≤ ', leq: ' ≤ ', approx: ' ≈ ', cdot: '·', dots: '…', circ: '°', sin: 'sin ', cos: 'cos ', tan: 'tan ', quad: '  ', pm: ' ± ', ne: ' ≠ ',
   };
   function texInner(src) {
@@ -80,7 +80,7 @@
     reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
   };
   /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
-  WL.stars = L => { const s = WL.store.level(L.id); return [s.learn >= WL.teach[L.id].steps.length, !!s.op, !!s.quiz]; };
+  WL.stars = L => { const s = WL.store.level(L.id); return [s.learn >= WL.teach[L.id].steps.length - (WL.teach[L.id].added || 0), !!s.op, !!s.quiz]; };
 
   // ---------- 作答紀錄：沿用原站的題目雜湊鍵與 Apps Script 後端 ----------
   WL.recordAnswer = async (q, letters) => {

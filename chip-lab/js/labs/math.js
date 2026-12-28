@@ -7,7 +7,7 @@
   WL.labs.adder = () => {
     let el; const f = () => { const a = +!!lab.p.a, b = +!!lab.p.b, c = lab.p.full ? +!!lab.p.c : 0, s1 = a ^ b, g1 = a & b, g2 = s1 & c; return { a, b, c, s1, g1, g2, s: s1 ^ c, co: g1 | g2 }; };
     const lab = WL.dlab({
-      note: '左邊的燈代表 2，右邊的燈代表 1。兩盞燈合起來，就是加出來的答案。', hasView: true, p: { a: 0, b: 0, c: 0, full: true, view: 'gate' }, f, sum: () => { const q = f(); return q.a + q.b + q.c; },
+      note: '一盞燈代表 2，一盞燈代表 1。亮著的加起來，就是答案。', hasView: true, p: { a: 0, b: 0, c: 0, full: true, view: 'gate' }, f, sum: () => { const q = f(); return q.a + q.b + q.c; },
       controls: [{ key: 'full', type: 'seg', label: '哪一種加法器', options: [[false, '只加兩個數'], [true, '再加上進位']] }, { key: 'a', type: 'toggle', label: '第一個數 A' }, { key: 'b', type: 'toggle', label: '第二個數 B' }, { key: 'c', type: 'toggle', label: '右邊送來的進位（要選再加上進位）' }],
       mount(n) { el = n; flipper(lab)(n); },
       render() {

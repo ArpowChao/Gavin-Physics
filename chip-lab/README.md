@@ -2,7 +2,7 @@
 
 用瀏覽器打開 `index.html` 就能用，不需要網路，也不用登入。要帶到別台電腦時，整個 `chip-lab` 資料夾一起複製。
 
-- 15 關，四章。每關：猜猜看 → 一步步學 → 帶你解題 → 自己挑戰。最後是六位數的密碼任務（答案在 `js/lessons.js` 每一關的 `vault.ans`）。
+- 16 關，四章。每關：猜猜看 → 一步步學 → 帶你解題 → 自己挑戰。最後是六位數的密碼任務（答案在 `js/lessons.js` 每一關的 `vault.ans`）。
 - 學習進度只存在這台裝置的瀏覽器（localStorage：`gp_chiplab_v1`），不含姓名，不會上傳。
 
 ## 想改內容
@@ -14,6 +14,8 @@
 | 首頁文字、章節名稱 | `js/course.js` |
 | 公車、微波爐、冰箱、樓梯、汽車的圖和電路 | `js/scenes.js`、`js/labs/town.js` |
 | 其他實驗台 | `js/labs/` |
+| 名詞小卡的說明 | `js/helper.js` |
+| 要先學過哪些關 | `js/lessons.js` 每一關的 `need` |
 | 卡片插圖、晶片鎮夜景 | `js/art.js` |
 
 `js/framework/` 和 `css/app.css` 取自 Gavin-Physics 的 `wave-lab`（只改了幾處文字），水宮鳥在 `js/framework/mascot.js`。`js/domstage.js` 是新加的，讓 SVG 物件也能當實驗台。

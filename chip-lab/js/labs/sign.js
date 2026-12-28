@@ -1,5 +1,5 @@
 /*
- * 字母燈箱。八個開關 → 一個號碼 → 一個英文字母（ASCII）。AND／OR／XOR 對整排開關一次動作，改大小寫。
+ * 字母燈箱。八個開關 → 一個號碼 → 一個英文字母（ASCII）。三個按鈕其實就是 AND、OR、XOR，但是這一關還沒教，所以不寫出來。
  */
 WL.labs.sign = () => {
   const { C } = WL, W = [128, 64, 32, 16, 8, 4, 2, 1], isL = () => /[A-Za-z]/.test(String.fromCharCode(lab.p.code)); let el;
@@ -9,7 +9,7 @@ WL.labs.sign = () => {
     p: { code: 65 }, used: 0, last: '', ch: () => (lab.p.code >= 33 && lab.p.code < 127 ? String.fromCharCode(lab.p.code) : ''), letter: isL,
     controls: [
       { key: 'let', type: 'seg', label: '直接選一個字母', options: [['A', 'A'], ['a', 'a'], ['H', 'H'], ['z', 'z']] },
-      { key: 'up', type: 'button', label: 'AND：關掉 32', act: op(c => c & 223) }, { key: 'low', type: 'button', label: 'OR：打開 32', act: op(c => c | 32) }, { key: 'swap', type: 'button', label: 'XOR：把 32 撥到另一邊', act: op(c => c ^ 32) },
+      { key: 'up', type: 'button', label: '變大寫：把 32 關掉', act: op(c => c & 223) }, { key: 'low', type: 'button', label: '變小寫：把 32 打開', act: op(c => c | 32) }, { key: 'swap', type: 'button', label: '大小寫互換：撥一下 32', act: op(c => c ^ 32) },
     ],
     onParam(k) { if (k.includes('let')) { lab.p.code = lab.p.let.charCodeAt(0); lab.p.let = null; } }, reset() { lab.used = 0; },
     mount(n) { el = n; WL.tap(n, '[data-w]', b => { lab.p.code ^= +b.dataset.w; WL.beep(lab.p.code & +b.dataset.w ? 620 : 420); lab.S.changed(); }); },

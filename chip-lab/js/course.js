@@ -5,7 +5,7 @@
   const web = /github\.io$/.test(location.hostname);      // 放在網站上時，舊版檔案不在旁邊，改連到其他實驗室
   WL.COURSE = {
     name: '晶片邏輯實驗室', dir: 'chip-lab', store: 'gp_chiplab_v1',
-    h1: '動手修，搞懂晶片怎麼想', chapters: ['0 和 1 的世界', '會做決定的邏輯閘', '打開晶片看一看', '讓晶片做大事'],
+    h1: '動手修，搞懂晶片怎麼想', chapters: ['0 和 1 的世界', '會做決定的邏輯閘', '打開晶片看一看', '讓晶片學會加法'],
     lead: '昨晚一道雷，把全鎮的晶片都燒壞了。跟著水宮鳥一站一站修，最後把整座鎮點亮。',
     heroTip: '撥開關，叫水宮鳥飛過來！', heroAlt: '兩條電線和四個開關。每個開關會叫來固定數量的水宮鳥，分別是 8、4、2、1 隻',
     textbook: () => web ? 'core-lab/' : 'digital_logic_lab_v2.html', textLabel: web ? '去高一物理實驗室' : '看前一版教材',
