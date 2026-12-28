@@ -1,0 +1,72 @@
+/* 晶片實驗室專用：真實物件場景與各實驗台 */
+.sc .va, .sc .vna, .sc .vb, .sc .vnb, .sc .vo, .sc .vno, .sc .vbad { transition: opacity .3s; }
+.sc.a0 .va, .sc.a1 .vna, .sc.b0 .vb, .sc.b1 .vnb, .sc.o0 .vo, .sc.o1 .vno, .sc:not(.bad) .vbad { opacity: 0; pointer-events: none; }
+@keyframes twCity { to { transform: translateX(-400px); } }
+@keyframes twSpin { to { transform: rotate(360deg); } }
+@keyframes twBob { 50% { transform: translateY(-3px); } }
+@keyframes twSteam { from { transform: translateY(8px); opacity: 0; } 40% { opacity: .85; } to { transform: translateY(-22px); opacity: 0; } }
+@keyframes twBlink { 50% { opacity: .25; } }
+@keyframes twWave { from { transform: translateX(-12px); opacity: 0; } 50% { opacity: 1; } to { transform: translateX(26px); opacity: 0; } }
+@keyframes twPlate { 0%,100% { transform: translateX(-26px) scaleX(.92); } 50% { transform: translateX(26px) scaleX(.92); } 25% { transform: translateX(0) scaleX(1.06); } 75% { transform: translateX(0) scaleX(.78); } }
+.sc .city { animation: twCity 7s linear infinite; }
+.sc .rim { animation: twSpin .9s linear infinite; transform-box: fill-box; transform-origin: center; }
+.sc.o1 .city, .sc.o1 .rim { animation-play-state: paused; }
+.sc .bob { animation: twBob .5s ease-in-out infinite; } .sc.o1 .bob { animation: none; }
+.sc .steam { animation: twSteam 1.6s ease-out infinite; }
+.sc .wave { animation: twWave 1s linear infinite; }
+.sc .blink { animation: twBlink .6s steps(2) infinite; }
+.sc.o1 .plate { animation: twPlate 3.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+.sc .leak { opacity: 0; transition: opacity .2s; } .sc.o1.a0 .leak { opacity: 1; }
+.sc .door { transition: transform .45s cubic-bezier(.3,.8,.3,1); }
+.is-micro .door { transform-origin: 200px 0; } .is-micro.a0 .door { transform: scaleX(-.42); }
+.is-fridge .door { transform-origin: 262px 0; } .is-fridge.a0 .door { transform: scaleX(-.5); }
+.is-stair .rockA, .is-stair .rockB { transition: transform .15s; }
+.is-stair.a1 .rockA, .is-stair.b1 .rockB { transform: translateY(-15px); }
+@keyframes cflow { to { stroke-dashoffset: -22; } }
+.cflow { stroke-dasharray: 3 19; animation: cflow .8s linear infinite; }
+.sc .inner { pointer-events: none; }
+.hint { fill: none; stroke: #fde047; stroke-width: 5; opacity: 0; pointer-events: none; }
+.sc.fresh .hint { animation: twHint 1.3s ease-in-out infinite; }
+@keyframes twHint { 50% { opacity: 1; } }
+.sc .walker, .sc .steps { cursor: pointer; }
+.sc .vno, .sc .vo { pointer-events: none; }
+
+/* ── 舞台裡的物件 ── */
+.stage .dom{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:68px 14px 8px}
+.stage .dom>svg,.stage .mach>svg{width:100%;height:100%;display:block;border-radius:18px}
+.stage .dom{container-type:size}
+.stage .dom>svg.sc{width:min(100cqw,173.9cqh);height:auto;aspect-ratio:800/460;border-radius:20px}
+.stage .dom iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.stage text{user-select:none;-webkit-user-select:none}
+.stage [data-k],.stage [data-w],.stage [data-b],.stage [data-cut]{cursor:pointer;outline:none}
+.stage [data-k]:focus-visible,.stage [data-w]:focus-visible,.stage [data-b]:focus-visible,.stage [data-cut]:focus-visible,.stage .walker:focus-visible{filter:drop-shadow(0 0 5px #FF793F) drop-shadow(0 0 2px #FF793F)}
+.stage [data-w]:hover rect:first-child{filter:brightness(.97)}
+.stage-tools .tl{display:flex;gap:8px;flex-wrap:wrap}
+.cap{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 16px;background:#fff;border-top:1px solid #D9DEF4;font-weight:700;text-align:center;line-height:1.45}
+.cap.bad{background:#FFF3ED;color:#8A2F0B}.cap svg{width:38px;height:38px;flex:none;animation:shake .4s}
+.sc.still *,.sc.still .city,.sc.still .bob{animation:none!important}
+.pic>.sc.still{pointer-events:none;aspect-ratio:320/200}
+.stage.scene>svg.sc{border-radius:20px;max-height:80%}
+.sc .vo,.sc .va,.sc .vb,.sc .vbad{transition:opacity .3s}
+
+/* ── 收銀機 ── */
+.stage .dom:has(.goods){flex-direction:column;gap:8px;padding-bottom:10px;padding-top:66px}
+.goods{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
+.goods button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4px;min-height:54px;padding:4px 8px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px #DFE2EF;text-align:left;line-height:1.25;transition:transform .15s,box-shadow .15s}
+.goods button:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 2px #A9A1F2}.goods button.on{background:#FFF6DD;box-shadow:inset 0 0 0 2.5px var(--ye)}
+.goods svg{grid-row:1/3;width:40px;height:34px}.goods b{font-size:.92rem}.goods span{font-size:.85rem;color:var(--or-d);font-weight:800}
+.mach{flex:1;min-height:0;width:100%}
+
+/* ── 點亮晶片鎮 ── */
+.town .hw{fill:#241E57;transition:fill .8s}.town .hs{fill:#1F1A4C;transition:fill .8s}.town .spot text{font-family:inherit}
+.town .bolt{fill:#6B61BD;transition:fill .5s}.town .pw,.town .onn{opacity:0;transition:opacity .6s}
+.lit .town .hw{fill:#FFE27A}.lit .town .hs{fill:#3A3180}.lit .town .bolt{fill:#FFC83D}.lit .town .pw,.lit .town .onn{opacity:1}.lit .town .off{opacity:0}
+.lit .town .wall{fill:#4A3FA8}.lit .town .floor{fill:#6358C4}.stage.lit{border-color:#4A3FA8}
+.town .spot.has .hs{stroke:#FFC83D;stroke-width:3}
+
+/* 首頁與捲動 */
+.rope canvas{cursor:pointer!important;touch-action:manipulation!important}
+.grab{left:20px!important;top:auto!important;bottom:15%}.grab svg{transform:scaleX(-1);order:2;margin-top:0}.grab span{max-width:6em;line-height:1.4}
+.stage.scene.is-dark{background:#0b1928}
+@media(max-width:899px){.stage:has(.goods) .spd{display:none}.stage .dom{padding:58px 6px 4px}.stage .dom:has(.goods){padding-top:58px;gap:4px}.goods{gap:4px}.goods button{grid-template-columns:1fr;justify-items:center;text-align:center;min-height:46px;padding:3px 2px}.goods svg{display:none}.goods b{font-size:.78rem}.goods span{font-size:.75rem}.cap{min-height:38px;padding:5px 10px;font-size:.9rem}.cap svg{width:28px;height:28px}.stage{height:min(47vh,440px)}}
+@media(max-width:560px){.grab{bottom:auto;top:3%!important}.grab span{max-width:none!important}.grab svg{transform:none;order:0}.grab svg{width:48px}.grab span{font-size:.95rem}.stage-tools .tl{gap:4px}}
