@@ -495,7 +495,7 @@
                     <div>
                         <strong>經典生活尺度估算（費米估算）：</strong>
                         <br>• <strong>頭髮生長速度</strong>：每月長約 $1\\text{ cm} = 10^{-2}\\text{ m}$，一個月時間 $T \\approx 2.6 \\times 10^6\\text{ s}$。生長速度 $v = 10^{-2} / 2.6 \\times 10^6 \\approx 3.8 \\times 10^{-9}\\text{ m/s}$。因係數 $3.8 \\ge 3.16$，數量級進位為 <strong>$10^{-8}\\text{ m/s}$</strong>（相當於每秒生長數十個原子大小）。
-                        <br>• <strong>人體細胞總數</strong>：體重 $60\\text{ kg}$ 的成人體積 $V \\approx 0.06\\text{ m}^3 = 6 \\times 10^{-2}\\text{ m}^3$；細胞平均直徑 $10\\ \\mu\\text{m} = 10^{-5}\\text{ m}$，體積 $v \\approx 10^{-15}\\text{ m}^3$。細胞總數 $N = V/v \\approx 6 \\times 10^{12}$ 個。因 $6 \\ge 3.16$，數量級進位為 <strong>$10^{13}$ 個</strong>。
+                        <br>• <strong>人體細胞總數</strong>：體重 $60\\text{ kg}$ 的成人體積 $V \\approx 0.06\\text{ m}^3 = 6 \\times 10^{-2}\\text{ m}^3$；細胞平均直徑 $10\\ \\mu\\text{m} = 10^{-5}\\text{ m}$，體積 $v \\approx 10^{-15}\\text{ m}^3$。細胞總數 $N = V/v \\approx 6 \\times 10^{13}$ 個。因 $6 \\ge 3.16$，數量級進位為 <strong>$10^{14}$ 個</strong>。
                     </div>
                 </div>
             `;
