@@ -48,3 +48,6 @@
 WL.sup = n => String(n).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
 /** 實驗台共用的外殼：補上 see／on／seen，並允許程式觸發的按鈕 */
 WL.lab = o => Object.assign({ see: null, on(k) { return !this.see || this.see.includes(k); }, seen: {}, onParam() {}, update() {}, readouts: () => [] }, o);
+
+/** 高一課本用「波程差」，和波光實驗室的「光程差」不同 */
+WL.WORD_PATH = '波程差';

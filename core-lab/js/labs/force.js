@@ -5,9 +5,9 @@
 WL.labs.force = () => {
   const { C, pen, clamp } = WL, TM = 4, FR = 2, PF = 6, PT = .5; let t = 0, x = 0, v = 0, rec = [], hold = 0;
   const lab = {
-    note: '每次實驗跑 4 秒，下面的長條是每一秒的速率。摩擦力打開時固定是 2 N。',
+    note: '每次實驗跑 4 秒，下面的長條是每一秒的速率。摩擦力打開時固定是 2 N。為了好算，只算箱子的質量，車和水宮鳥當作沒有重量。',
     see: null, on: k => !lab.see || lab.see.includes(k),
-    p: { R: 4, L: 0, m: 2, v0: 0, fric: false, mode: 'cart', m1: 1, m2: 2 }, seen: {},
+    p: { R: 4, L: 0, m: 2, v0: 0, fric: false, mode: 'cart', m1: 1, m2: 2, hold: false }, seen: {},
     controls: [
       { key: 'R', type: 'range', label: '向右的力', min: 0, max: 20, step: 1, unit: 'N', color: C.orange },
       { key: 'L', type: 'range', label: '向左的力', min: 0, max: 20, step: 1, unit: 'N', color: C.blue },
@@ -24,7 +24,7 @@ WL.labs.force = () => {
     speed: () => v, over: () => t >= (lab.p.mode === 'pair' ? 2.2 : TM) - 1e-6,   // 留一點餘裕，避免浮點誤差讓時間永遠差一點點
     update(dt) {
       // 互推：推的那一刻放慢 4 倍，滑開後停一下再重播，讓人看清楚力出現的時間
-      if (lab.p.mode === 'pair') { if (t >= 2.4 - 1e-6) { hold += dt; if (hold > 1.2) lab.go(); return; } if (t < PT) dt *= .25; }
+      if (lab.p.mode === 'pair') { if (t >= 2.4 - 1e-6) { hold += dt; if (hold > 1.2) lab.go(); return; } if (lab.p.hold && t >= PT * .5) return; if (t < PT) dt *= .25; }
       const end = lab.p.mode === 'pair' ? 2.4 : TM; if (t >= end - 1e-6) return; const n = 4, h = Math.min(dt, end - t) / n;
       for (let i = 0; i < n; i++) { const a = lab.acc(), v1 = v + a * h; if (lab.p.fric && v && Math.sign(v1) !== Math.sign(v) && Math.abs(lab.net()) <= FR) v = 0; else v = v1; x += v * h; t += h; }
       if (lab.p.mode === 'cart' && Math.floor(t + 1e-6) >= rec.length) rec.push(v - lab.acc() * (t - rec.length) * (v ? 1 : 0));

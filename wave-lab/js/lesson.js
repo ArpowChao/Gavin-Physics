@@ -76,11 +76,11 @@
       const st = T[at], sec = T.slice(0, at + 1).filter(x => x.sec).pop().sec, was = save().learn > at; let ok = false;
       let b = at; while (T[b].keep && b > 0) b--;                       // keep：接著上一步的狀態；直接跳來時，把前面幾步的設定疊起來
       if (seq && st.keep) { const d = Object.entries(st.set || {}).filter(([k, v]) => lab.p[k] !== v); if (d.length) S.set(Object.fromEntries(d)); }
-      else S.preset(Object.assign({}, ...T.slice(b, at + 1).map(x => x.set || {}))); S.pause(false); S.slow(!!st.slow); lab.see = (st.see || []).slice(); if (st.init) st.init(lab);
+      else S.preset(Object.assign({}, ...T.slice(b, at + 1).map(x => x.set || {}))); S.pause(false); S.slow(!!st.slow); lab.see = (st.see || []).slice(); lab.seen = {}; if (st.init) st.init(lab);
       if (lab.warm && !(seq && st.keep) && !lab.on('front')) for (let i = 0; i < lab.warm * 60; i++) lab.update(1 / 60);   // 一開始就有波可以看
       pb.innerHTML = `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>
-        <h2 class="st-t">${esc(st.t)}</h2>${say('teach', tex(st.say))}${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), tabs[st.tab] || recOf(st.tab).rows.map(r => r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="fb" aria-live="polite"></div>`;
-      const act = $('.act', pb), fb = $('.fb', pb);
+        <h2 class="st-t">${esc(st.t)}</h2>${say('teach', tex(st.say))}${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), recOf(st.tab).rows.map((r, i) => (tabs[st.tab] || [])[i] || r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="act2"></div><div class="fb" aria-live="polite"></div>`;
+      const act = $('.act', pb), act2 = $('.act2', pb), fb = $('.fb', pb);
       if (st.ctl && st.ctl.length) WL.controls($('.ctls', pb), S, st.ctl, true); else { S.inputs = []; $('.ctls', pb).remove(); } S.changed(); S.was(st.was);
       $$('.track button', pb).forEach((n, i) => { n.onclick = () => learn(i); });
       const bar = () => {
@@ -89,11 +89,16 @@
         if (at) $('[data-b]', more).onclick = () => learn(at - 1); $('[data-r]', more).onclick = () => learn(at); const k = $('[data-k]', more); if (k) k.onclick = () => learn(at + 1);
       };
       const done = () => {
-        if (ok) return; ok = true; if (save().learn < at + 1) WL.store.set(id, { learn: at + 1 }); if (st.after) lab.see.push(...st.after); S.changed(); mark();
+        if (ok) return; ok = true; if (save().learn < at + 1) WL.store.set(id, { learn: at + 1 }); if (st.after) lab.see.push(...st.after); if (st.run) st.run(lab, S); S.changed(); mark();
         fb.innerHTML = praise(st.got) + (st.cmp ? compare() : ''); $$('.track button', pb)[at].classList.add('ok'); bar(); setTimeout(() => fb.isConnected && reveal(fb), 60);
       };
       bar();
-      if (st.ask) choose(act, st.ask, done);
+      if (st.ask && !st.wait) choose(act, st.ask, done);
+      if (st.wait) {                                                    // wait：要先看到現象才能作答，免得用猜的
+        act.innerHTML = `<div class="task"><i>${icon('check')}</i><p>${esc(st.wait.text)}</p></div>`; choose(act2, st.ask, done);
+        const lock = v => { act2.classList.toggle('lock', v); $$('.opt', act2).forEach(b => { b.disabled = v; }); }; let open = was; lock(!open); if (open) $('.task', act).classList.add('ok');
+        off.push(S.onTick(l => { if (!open && st.wait.test(l)) { open = true; lock(false); $('.task', act).classList.add('ok'); reveal(act2); } }));
+      }
       if (st.build) derive(act, st.build, done);
       if (st.do) {
         act.innerHTML = `<div class="task"><i>${icon('check')}</i><p>${esc(st.do.text)}</p></div><button type="button" class="link tipb">${icon('bulb')}給我提示</button><p class="tip" hidden>${esc(st.do.tip)}</p>`;
@@ -103,10 +108,10 @@
       if (st.rec) {
         const r = st.rec, got = tabs[r.id] = r.rows.map(() => null);
         const paint = () => {
-          const n = got.findIndex(x => !x); act.innerHTML = tableOf(r, got) + (n < 0 ? '' : `<div class="task"><i>${n + 1}</i><p>${esc(r.rows[n].name)}</p></div><button type="button" class="btn soft wide" disabled>記下來</button>`);
-          if (n < 0) return done(); $('.btn', act).onclick = () => { got[n] = r.rows[n].vals(lab); paint(); };
+          const n = got.findIndex(x => !x); act.innerHTML = tableOf(r, got) + (n < 0 ? '' : `<div class="task"><i>${n + 1}</i><p>${esc(r.rows[n].name)}</p></div>`); act2.innerHTML = n < 0 ? '' : '<button type="button" class="btn soft wide rec" disabled>記下來</button>';
+          if (n < 0) return done(); $('.btn', act2).onclick = () => { got[n] = r.rows[n].vals(lab); paint(); };
         };
-        off.push(S.onTick(l => { const n = got.findIndex(x => !x), k = $('.btn', act); if (n >= 0 && k) { const t = r.rows[n].test(l); if (k.disabled === t) { k.disabled = !t; $('.task', act).classList.toggle('ok', t); } } })); paint();
+        off.push(S.onTick(l => { const n = got.findIndex(x => !x), k = $('.btn', act2); if (n >= 0 && k) { const t = r.rows[n].test(l); if (k.disabled === t) { k.disabled = !t; $('.task', act).classList.toggle('ok', t); } } })); paint();
       }
       toBench();
     }

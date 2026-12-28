@@ -7,7 +7,7 @@ WL.labs.coulomb = () => {
   const lab = {
     note: '電量和距離都用「份」和「格」表示，力也用相對單位，方便看出倍數關係。箭頭越長，代表力越大。',
     see: null, on: k => !lab.see || lab.see.includes(k),
-    p: { q1: 1, q2: 1, r: 2 }, seen: {},
+    p: { q1: 1, q2: 1, r: 2, o: null }, seen: {},
     controls: [
       { key: 'r', type: 'range', label: '兩球的距離 r', min: 1, max: 6, step: .5, unit: '格', color: C.blue },
       { key: 'q1', type: 'range', label: '甲球的電量', min: -4, max: 4, step: 1, color: C.orange, fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' 份' },
@@ -17,8 +17,13 @@ WL.labs.coulomb = () => {
     kind: () => { const s = lab.p.q1 * lab.p.q2; return s > 0 ? 'push' : s < 0 ? 'pull' : 'none'; },
     update(dt) { t += dt; },
     draw(g, W, H) {
-      const s = W < 520, cy = H * (s ? .52 : .47), u = W * (s ? .1 : .095), x1 = W * (s ? .31 : .24), x2 = x1 + lab.p.r * u, F = lab.F(), k = lab.kind();
+      const s = W < 520, cy = H * (s ? .52 : .47), u = W * (s ? .1 : .095), x1 = lab.see && !lab.on('dist') ? W / 2 - lab.p.r * u / 2 : W * (s ? .31 : .24), x2 = x1 + lab.p.r * u, F = lab.F(), k = lab.kind();
       geo = { x1, x2, cy, u };
+      if (lab.see && lab.on('orig') && lab.p.o) {       // 上方淡淡的一排：改變以前的樣子，拿來對照
+        const [a, b, r] = lab.p.o, yo = s ? Math.max(H * .27, 98) : H * .19 + 22, X1 = x1, X2 = x1 + r * u, f0 = 36 * Math.abs(a * b) / r ** 2, d = a * b > 0 ? 1 : -1, l = Math.max(10, Math.min(f0 * (s ? 2.1 : 3), X1 - 30)); g.globalAlpha = .55; pen.line(g, X1, yo, X2, yo, C.line, 2, [4, 6]);
+        [[X1, a, -1, '#B23F12'], [X2, b, 1, '#1F3AA8']].forEach(([X, q, k, c]) => { pen.arrow(g, X + k * d * 13, yo, X + k * d * (13 + l), yo, c, 4); pen.dot(g, X, yo, 13, q > 0 ? '#FF9A6B' : '#7D9BF2', '#fff'); pen.text(g, q > 0 ? '+' : '−', X, yo, { align: 'center', size: 15, w: 800, color: '#fff', halo: false }); }); g.globalAlpha = 1;
+        pen.text(g, `原本：${Math.abs(a)} 份和 ${Math.abs(b)} 份，隔 ${r} 格，力 ${f0}`, (X1 + X2) / 2, yo - (s ? 23 : 26), { align: 'center', size: s ? 12 : 14, w: 700, color: C.muted });
+      }
       pen.line(g, x1, cy, x2, cy, C.line, 2, [4, 6]);
       const ball = (x, q, name) => {
         const R = s ? 15 + Math.abs(q) * 2 : 24 + Math.abs(q) * 2.5, nx = x2 - x1 < 76 ? (x === x1 ? -14 : 14) : 0, j = k === 'none' ? 0 : Math.sin(t * 9 + x) * Math.min(1.6, F / 20);
@@ -37,7 +42,7 @@ WL.labs.coulomb = () => {
         if (lab.on('Fv')) { const v = F.toFixed(F < 10 && F % 1 ? 1 : 0), near = x2 - x1 < 76; pen.text(g, `甲受力 ${v}`, x1 - (near ? 16 : 0), cy + 60, { align: 'center', size: 14, w: 700, color: '#B23F12' }); pen.text(g, `乙受力 ${v}`, x2 + (near ? 16 : 0), cy + 60, { align: 'center', size: 14, w: 700, color: '#1F3AA8' }); }
       }
       if (lab.on('dist')) { const y = H - 34; pen.dim(g, x1, y, x2, y, `r = ${lab.p.r} 格`, C.muted, { side: -14 }); for (let i = 0; i <= 6; i++) { const X = x1 + i * u; if (X < W - 8) pen.line(g, X, y + 8, X, y + 15, '#A9B2CC', 2); } }
-      if (lab.on('kind') && k !== 'none') pen.pill(g, k === 'push' ? '互相排斥' : '互相吸引', W / 2, s ? 74 : 92, k === 'push' ? C.orange : C.blue, k === 'push' ? C.ink : '#fff', 16);
+      if (lab.on('kind') && k !== 'none') pen.pill(g, k === 'push' ? '互相排斥' : '互相吸引', lab.on('orig') && lab.see ? (x1 + x2) / 2 : W / 2, lab.on('orig') && lab.see ? cy + 84 : s ? 74 : 92, k === 'push' ? C.orange : C.blue, k === 'push' ? C.ink : '#fff', 16);
     },
     hover: (x, y) => geo && Math.hypot(x - geo.x2, y - geo.cy) < 46 && (!lab.see || lab.on('drag')),
     down(x, y) { return lab.hover(x, y); },

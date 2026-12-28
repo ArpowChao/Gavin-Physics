@@ -29,7 +29,7 @@ WL.labs.doppler = () => {
     pitch: () => pitch, passed: () => x > W0 * .75,
     /** 畫面一開始就有已經發出的波：往回推算前幾圈的位置 */
     seed() { const u = lab.p.mode === 'pass' ? .4 : lab.p.mode === 'walk' ? 0 : lab.p.u; rings = []; for (let j = 7; j > 0; j--) rings.push({ x: x - u * c * P * j, t: t - P * j }); next = 0; },
-    reset() { if (lab.p.mode === 'walk') { trials = {}; return lab.trial(); } t = 0; x = lab.p.mode === 'pass' || lab.p.u > 0 ? W0 * .14 : lab.p.u < 0 ? W0 * .86 : W0 / 2; if (lab.p.z == null) lab.p.z = 0; lab.seed(); },
+    reset() { if (lab.p.mode === 'walk') { trials = {}; return lab.trial(); } t = 0; x = lab.p.mode === 'pass' ? W0 * .14 : lab.p.u > 0 ? W0 * .42 : lab.p.u < 0 ? W0 * .58 : W0 / 2; if (lab.p.z == null) lab.p.z = 0; lab.seed(); },
     onParam(k) { if (k.includes('sound')) lab.p.sound ? lab.play() : lab.stop(); if (k.includes('u') || k.includes('mode')) lab.reset(); else if (k.includes('walk') && lab.p.mode === 'walk') lab.trial(); },
     play() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); osc = ac.createOscillator(); vol = ac.createGain(); vol.gain.value = 0; osc.type = 'triangle'; osc.frequency.value = 520; osc.connect(vol).connect(ac.destination); osc.start(); vol.gain.setTargetAtTime(.07, ac.currentTime, .05); } catch (e) { lab.p.sound = false; } },
     stop() { try { if (osc) { const o = osc; vol.gain.setTargetAtTime(0, ac.currentTime, .03); setTimeout(() => o.stop(), 160); } } catch (e) {} osc = null; lab.p.sound = false; },
@@ -38,7 +38,7 @@ WL.labs.doppler = () => {
       if (wk) { const w1 = Math.min(TW, wt + dt), v = 1 - WK[lab.p.walk][0], T = trials[lab.p.walk]; while (T.length < HIT[lab.p.walk] && (T.length + .5) * P / v <= w1 + 1e-6) T.push((T.length + .5) * P / v); wt = w1; }
       x += u * c * dt; next -= dt;
       if (next <= 0) { next += P; rings.push({ x, t }); } rings = rings.filter(r => (t - r.t) * c < W0 * 1.1);
-      const lo = lab.p.mode === 'pass' ? -W0 * .05 : W0 * .13, hi = lab.p.mode === 'pass' ? W0 * 1.1 : W0 * .87; if (u > 0 && x > hi || u < 0 && x < lo) { if (lab.p.mode === 'pass') lab.seen.pass = true; x = u > 0 ? lo : hi; lab.seed(); }
+      const lo = lab.p.mode === 'pass' ? -W0 * .05 : W0 * (u > 0 ? .42 : .26), hi = lab.p.mode === 'pass' ? W0 * 1.1 : W0 * (u > 0 ? .74 : .58); if (u > 0 && x > hi || u < 0 && x < lo) { if (lab.p.mode === 'pass') lab.seen.pass = true; x = u > 0 ? lo : hi; lab.seed(); }
       if (lab.p.mode === 'pass') { const dx = W0 / 2 - x, d = Math.hypot(dx, 90); pitch = 1 / (1 - u * dx / d); } else pitch = wk ? 1 - (wt < TW ? WK[lab.p.walk][0] : 0) : lab.heard();
       if (osc) osc.frequency.setTargetAtTime(520 * pitch, ac.currentTime, .04);
     },

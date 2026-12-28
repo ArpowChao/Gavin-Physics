@@ -43,7 +43,7 @@ WL.labs.slit = () => {
       const a = Math.abs(del); wave(cy - sp, N + (del < 0 ? a : 0), del < 0 ? a : 0); if (!lab.p.cover) wave(cy + sp, N + (del > 0 ? a : 0), del > 0 ? a : 0);
       // 屏幕：真實毫米刻度
       const sw = s ? W * .2 : W * .17; g.save(); g.beginPath(); g.roundRect(x1, top, sw, by - top, 10); g.fillStyle = '#12152A'; g.fill(); g.clip();
-      for (let q = top; q < by; q += 1.5) { const v = lab.I((cy - q) / sc); g.fillStyle = css(v.toFixed(3)); g.fillRect(x1, q, sw, 2); } g.restore();
+      for (let q = top; q < by; q += 1.5) { const v = lab.p.cover ? .8 : lab.I((cy - q) / sc); g.fillStyle = css(v.toFixed(3)); g.fillRect(x1, q, sw, 2); } g.restore();
       for (let m = -8; m <= 8; m += 2) { const q = cy - m * sc; pen.line(g, x1 + sw + 3, q, x1 + sw + 9, q, C.muted, 1.6); if (m % 4 === 0) pen.text(g, m + '', x1 + sw + 13, q, { size: 13, color: C.muted }); }
       pen.text(g, 'mm', x1 + sw + 13, top - 12, { size: 13, color: C.muted }); pen.text(g, '屏幕', x1 + sw / 2, top - 12, { size: 13, w: 700, align: 'center' });
       // P 點
@@ -54,14 +54,14 @@ WL.labs.slit = () => {
       const row = (i, name, fn, c, amp) => { const yy = y2 + h * (i + .5); pen.text(g, name, 12, yy, { size: 13, w: 700, color: c }); pen.line(g, tx, yy, tx + tw, yy, C.line, 1.2); g.beginPath(); for (let k = 0; k <= 120; k++) { const u = k / 120, q = yy - amp * fn(u * 4 * Math.PI - ph); k ? g.lineTo(tx + u * tw, q) : g.moveTo(tx, q); } g.strokeStyle = c; g.lineWidth = 3; g.stroke(); };
       const f1 = z => Math.sin(z), f2 = z => lab.p.cover ? 0 : Math.sin(z - 2 * Math.PI * a);
       row(0, '光 1', del < 0 && !lab.p.cover ? f2 : f1, C.blue, am); row(1, '光 2', lab.p.cover ? () => 0 : del < 0 ? f1 : f2, '#C2491A', am); row(2, '相加', z => (f1(z) + f2(z)) / 2, C.brand, am * 1.25);
-      const I = lab.I(lab.p.y), bx = W - (s ? 38 : 62), yy = y2 + h * 1.35; pen.dot(g, bx, yy, s ? 20 : 25, '#12152A'); pen.dot(g, bx, yy, s ? 20 : 25, css(I)); pen.text(g, 'P 的亮度', bx, y2 + h * .28, { align: 'center', size: 13, color: C.muted });
+      const I = lab.p.cover ? .8 : lab.I(lab.p.y), bx = W - (s ? 38 : 62), yy = y2 + h * 1.35; pen.dot(g, bx, yy, s ? 20 : 25, '#12152A'); pen.dot(g, bx, yy, s ? 20 : 25, css(I)); pen.text(g, 'P 的亮度', bx, y2 + h * .28, { align: 'center', size: 13, color: C.muted });
       }
       if (lab.on('label')) pen.pill(g, lab.label(), (x0 + x1) / 2, by - 16, lab.dark() && !lab.p.cover ? C.ink : C.yellow, lab.dark() && !lab.p.cover ? '#fff' : C.ink, 15);
     },
     hover: (x, y) => geo && x > geo.x1 - 14 && y > geo.top && y < geo.by,
     down(x, y) { if (!lab.hover(x, y)) return false; lab.move(x, y); return true; },
     move(x, y) { lab.p.y = clamp(Math.round((geo.cy - y) / geo.sc * 10) / 10, -9, 9); },
-    readouts: () => [['光程差', (Math.abs(lab.path())).toFixed(2) + ' λ', '#C2491A', 'path'], ['相鄰亮紋間距', lab.dy().toFixed(2) + ' mm', C.blue, 'dy'], ['P 點是', lab.label(), C.brand, 'label']],
+    readouts: () => [[WL.WORD_PATH || '光程差', (Math.abs(lab.path())).toFixed(2) + ' λ', '#C2491A', 'path'], ['相鄰亮紋間距', lab.dy().toFixed(2) + ' mm', C.blue, 'dy'], ['P 點是', lab.label(), C.brand, 'label']],
     describe: () => `雙狹縫干涉，P 點在 ${lab.p.y.toFixed(1)} 毫米處，光程差 ${Math.abs(lab.path()).toFixed(2)} 個波長，${lab.label()}。`,
   };
   return lab;

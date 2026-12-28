@@ -28,7 +28,7 @@ WL.labs.scale = () => {
     near: () => OBJ.find(o => o[0] === lab.p.n),
     update(dt) { t += dt; z += clamp(lab.p.n - z, -dt * 7, dt * 7); if (Math.abs(lab.p.n - z) < .01) z = lab.p.n; },
     draw(g, W, H) {
-      if (lab.p.mode === 'order') return lab.order(g, W, H); if (lab.p.mode === 'unit') return lab.unit(g, W, H);
+      if (lab.p.mode === 'order') return lab.order(g, W, H); if (lab.p.mode === 'unit') return lab.unit(g, W, H); if (lab.p.mode === 'cmp') return lab.cmp(g, W, H);
       const s = W < 520, cx = W / 2, cy = H * (s ? .57 : .53), R = Math.min(W * .3, H * (s ? .26 : .3));
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
       [...OBJ].reverse().forEach(([e, name, f]) => { const r = R * Math.pow(10, e - z) * .95; if (r < 2 || r > W * 6) return; g.save(); g.translate(cx, cy); g.globalAlpha = clamp(1.5 - Math.log10(r / R) * 1.8, 0, 1); f(g, r); g.restore(); });
@@ -37,6 +37,15 @@ WL.labs.scale = () => {
       pen.dim(g, cx - R, cy + R + 20, cx + R, cy + R + 20, `框的寬度 10${sup(Math.round(z))} 公尺`, C.brand, { side: 18 });
       const o = lab.near(); if (o && lab.on('name') && z === lab.p.n) pen.pill(g, o[1], cx, cy - R - 20, C.orange, C.ink, 16);
       if (!s) { const x = W - 46, y0 = H * .2, y1 = H * .88; pen.line(g, x, y0, x, y1, '#C9D2EE', 4); for (let e = -15; e <= 21; e += 6) pen.text(g, '10' + sup(e), x - 12, y1 - (e + 15) / 36 * (y1 - y0), { align: 'right', size: 13, color: C.muted }); pen.dot(g, x, y1 - (z + 15) / 36 * (y1 - y0), 8, C.brand, '#fff'); }
+    },
+    /** 原子和原子核並排，中間一次一次除以 10 */
+    cmp(g, W, H) {
+      const s = W < 520, y = H * .36, r = Math.min(W * .15, H * .2), xa = W * .2, xb = W * .8, y2 = H * .76, x0 = W * .09, x1 = W * .91, u = (x1 - x0) / 5;
+      const at = (i, x, q) => { g.save(); g.translate(x, y); OBJ[i][2](g, q); g.restore(); }; at(1, xa, r); at(0, xb, r * .8);
+      pen.text(g, '原子', xa, y - r - 18, { align: 'center', size: 17, w: 800 }); pen.text(g, '原子核（放大來看）', xb, y - r - 18, { align: 'center', size: s ? 13 : 17, w: 800 });
+      const d = lab.on('done'); pen.text(g, d ? '差 100000 倍' : '差幾倍？', W / 2, y, { align: 'center', size: s ? 16 : 22, w: 800, color: '#B23F12' });
+      for (let i = 0; i <= 5; i++) { const x = x0 + i * u; pen.dot(g, x, y2, 8, i === 0 || i === 5 ? C.orange : C.brand, '#fff'); pen.text(g, '10' + sup(-10 - i), x, y2 + 26, { align: 'center', size: s ? 13 : 16, w: 700 }); if (i < 5) { pen.arrow(g, x + 12, y2, x + u - 12, y2, '#A9A1F2', 4); pen.text(g, '÷10', x + u / 2, y2 - 18, { align: 'center', size: s ? 13 : 15, w: 700, color: C.brand }); } }
+      pen.text(g, '原子', x0, y2 + 48, { align: 'center', size: 13, color: C.muted }); pen.text(g, '原子核', x1, y2 + 48, { align: 'center', size: 13, color: C.muted });
     },
     order(g, W, H) {
       const x0 = W * .1, x1 = W * .9, y = H * .56, X = v => x0 + Math.log10(v) * (x1 - x0), a = lab.p.a, up = a >= Math.sqrt(10);
@@ -50,7 +59,9 @@ WL.labs.scale = () => {
     unit(g, W, H) {
       const s = W < 520, n = s ? 4 : 7, w = Math.min(92, (W - 40) / n - 8), h = 74, x0 = (W - n * (w + 8) + 8) / 2, y0 = s ? 78 : H * .24;
       pen.text(g, '七個基本單位', W / 2, y0 - 18, { align: 'center', size: 15, w: 700, color: C.muted });
-      BASE.forEach(([a, b], i) => { const x = x0 + (i % n) * (w + 8), y = y0 + Math.floor(i / n) * (h + 8), hot = i < 3 && lab.on('hot'); g.beginPath(); g.roundRect(x, y, w, h, 14); g.fillStyle = hot ? '#FFF1E8' : '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = hot ? C.orange : C.line; g.stroke(); pen.text(g, b, x + w / 2, y + 28, { align: 'center', size: 21, w: 800, halo: false, color: hot ? '#B23F12' : C.brand }); pen.text(g, a, x + w / 2, y + 55, { align: 'center', size: 13, halo: false, color: C.muted }); });
+      BASE.forEach(([a, b], i) => { const x = x0 + (i % n) * (w + 8), y = y0 + Math.floor(i / n) * (h + 8), hot = i < 3 && lab.on('hot') || i === 1 && lab.on('kg'); g.beginPath(); g.roundRect(x, y, w, h, 14); g.fillStyle = hot ? '#FFF1E8' : '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = hot ? C.orange : C.line; g.stroke(); pen.text(g, b, x + w / 2, y + 28, { align: 'center', size: 21, w: 800, halo: false, color: hot ? '#B23F12' : C.brand }); pen.text(g, a, x + w / 2, y + 55, { align: 'center', size: 13, halo: false, color: C.muted }); });
+      if (lab.see && lab.on('kg')) { const y = H * (s ? .76 : .7), x = W * .28, w2 = s ? 54 : 74, h2 = s ? 60 : 78, nw = lab.on('h'); const M = g.createLinearGradient(x - w2 / 2, 0, x + w2 / 2, 0); M.addColorStop(0, '#8993B0'); M.addColorStop(.4, '#F3F5FA'); M.addColorStop(1, '#7E88A8'); g.fillStyle = M; g.beginPath(); g.roundRect(x - w2 / 2, y - h2 / 2, w2, h2, 6); g.fill(); g.lineWidth = 2; g.strokeStyle = '#5B6685'; g.stroke();
+        pen.text(g, '以前：一塊金屬', x, y + h2 / 2 + 20, { align: 'center', size: 14, w: 700, color: C.muted }); pen.arrow(g, W * .42, y, W * .56, y, C.brand, 6); g.beginPath(); g.roundRect(W * .72 - 62, y - h2 / 2, 124, h2, 16); g.fillStyle = nw ? '#FFF1E8' : '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = nw ? C.orange : C.line; g.stroke(); pen.text(g, nw ? 'h' : '？', W * .72, y, { align: 'center', size: 34, w: 800, color: '#B23F12', halo: false }); pen.text(g, nw ? '現在：普朗克常數' : '現在', W * .72, y + h2 / 2 + 20, { align: 'center', size: 14, w: 700, color: C.muted }); }
       if (lab.on('der')) { const y = s ? H * .74 : H * .68; pen.text(g, '1 牛頓（N）', W / 2, y - 26, { align: 'center', size: 17, w: 700 }); pen.pill(g, 'kg × m ÷ s²', W / 2, y + 12, C.orange, C.ink, 20); }
     },
     readouts: () => lab.p.mode === 'zoom' ? [['框的寬度', '10' + sup(lab.p.n) + ' m', C.brand, 'nR'], ['差不多大的東西', (lab.near() || [0, '—'])[1], '#C2491A', 'oR']] : [],

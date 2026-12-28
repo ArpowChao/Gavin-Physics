@@ -43,7 +43,7 @@ WL.lessons = [
     id: 'graph', ch: 3, lab: 'graph', chapter: '3-1 物體運動的描述', title: '會說話的圖', question: '車子停下的那一瞬間，加速度也是零嗎？', goal: '從 v–t 圖讀出速度、加速度和位移。', origin: 'node-N03',
     predict: { story: '水宮鳥往前衝，每秒慢一點，停了一下，然後開始倒退。', q: '速度剛好是零的那一瞬間，加速度是？', setup: {}, opts: ['也是零，因為停住了', '不是零', '不一定，要看車子多重'], truth: 1, reveal: '速度是零，但加速度一直都在，所以車子才會接著倒退。' },
     tries: ['加速度設成 0，看圖線的樣子', '起始速度 8、加速度 −2，看車子怎麼跑', '拖曳圖上的時間，對照車子的位置'],
-    op: { text: '起始速度固定 2 m/s。調整加速度，讓車子第 4 秒時離起點 24 m。', setup: { v0: 2, a: 0, t: 4, still: true }, controls: ['a'], test: l => Math.abs(l.x(4) - 24) < .05 && Math.abs(l.p.t - 4) < .05, prog: l => `第 4 秒離起點 ${l.x(4).toFixed(0)} m`, hint: '看圖線下方的面積：底是 4 秒，要讓梯形面積等於 24。', done: '加速度 2 m/s²。梯形面積（2 + 10）× 4 ÷ 2 = 24。' },
+    op: { text: '起始速度固定 2 m/s。調整加速度，讓車子第 4 秒時離起點 24 m。', setup: { xm: 40, v0: 2, a: 0, t: 4, still: true }, controls: ['a'], test: l => Math.abs(l.x(4) - 24) < .05 && Math.abs(l.p.t - 4) < .05, prog: l => `第 4 秒離起點 ${l.x(4).toFixed(0)} m`, hint: '看圖線下方的面積：底是 4 秒，要讓梯形面積等於 24。', done: '加速度 2 m/s²。梯形面積（2 + 10）× 4 ÷ 2 = 24。' },
     bank: [{ stem: '在 $v-t$ 圖（縱軸速度', back: 'slope', hint: '斜率 = 縱軸的變化 ÷ 橫軸的變化。' }, { stem: '將球鉛直上拋', back: 'top', hint: '把它想成剛才那台會倒退的車。圖線穿過橫軸時，斜率有變嗎？' }],
     vault: { spot: '測速儀表', text: '一台車從靜止出發，每秒加速 2 m/s，共跑了 3 秒。', ask: '離起點幾公尺？', ans: 9, preset: { v0: 0, a: 1, t: 0, still: true }, back: '3 秒時速度是 6 m/s。圖線下方是三角形，面積 = 底 × 高 ÷ 2。' },
   },
@@ -57,7 +57,7 @@ WL.lessons = [
   },
   {
     id: 'spring', ch: 3, lab: 'spring', chapter: '3-2 彈力與摩擦力', title: '會調整的摩擦力', question: '推不動的箱子，摩擦力有多大？', goal: '用虎克定律算彈力，並分清靜摩擦和動摩擦。', origin: 'node-N05',
-    predict: { story: '你用 5 N 推一個重 50 N 的箱子，它沒有動。', q: '摩擦力是多少？', setup: {}, opts: ['0，因為沒有動', '5 N', '50 N'], truth: 1, reveal: '5 N，剛好抵消你的推力。' },
+    predict: { story: '你用 5 N 拉一個重 50 N 的箱子，它沒有動。', q: '摩擦力是多少？', setup: {}, opts: ['0，因為沒有動', '5 N', '50 N'], truth: 1, reveal: '5 N，剛好抵消你的推力。' },
     tries: ['換硬的彈簧，掛一樣的重量', '慢慢加大拉力，看摩擦力', '疊上第二個箱子'],
     op: { text: '換成硬彈簧（200 N/m）了。讓它剛好伸長 3 公分。', setup: { mode: 'spring', k: 200, F: 0 }, controls: ['F'], test: l => l.p.k === 200 && l.p.F === 6, prog: l => '現在伸長 ' + l.cm().toFixed(1) + ' 公分', hint: 'F = kx，x 要用公尺：200 × 0.03。', done: '200 × 0.03 = 6 N。' },
     bank: [{ stem: '在彈性限度內，關於彈簧彈力', back: 'hooke', hint: '回想表格：重量 2 倍，伸長 2 倍。彈力的方向呢？' }, { stem: '重 $50$ N 的木箱靜置', back: 'static', hint: '還沒動的時候，合力是多少？' }, { stem: '水平地面上的木塊受「由零漸增」', back: 'kin', hint: '把過程分成「還沒動」和「滑動後」兩段來看。', bonus: true }],

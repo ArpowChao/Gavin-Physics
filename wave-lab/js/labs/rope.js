@@ -62,7 +62,7 @@ WL.labs.rope = () => {
       one(me, lab.v(), cy[1], C.brand, '你的繩子', lab.p.f, true);
       // 橘色珠子與它走過的範圍
       const bx = x0 + bead * sx, by = cy[1] - A * lab.y(me, lab.v(), bead);
-      if (lab.on('bead')) { pen.line(g, bx, cy[1] - A - 4, bx, cy[1] + A + 4, 'rgba(255,121,63,.4)', 3, [2, 7]); pen.dot(g, bx, by, 9, C.orange, '#fff'); } if (lab.on('beadTag') && W > 560) pen.tag(g, bx, cy[1] - A - 4, bx + 40, cy[1] - A - 24, '質點', '', '#C2491A');
+      if (lab.on('bead') || lab.see && lab.on('tap') && beadT) { pen.line(g, bx, cy[1] - A - 4, bx, cy[1] + A + 4, 'rgba(255,121,63,.4)', 3, [2, 7]); pen.dot(g, bx, by, 9, C.orange, '#fff'); } if (lab.on('beadTag') && W > 560) pen.tag(g, bx, cy[1] - A - 4, bx + 40, cy[1] - A - 24, '質點', '', '#C2491A');
       // 教學用：公尺尺規與碼表
       if (lab.see && lab.on('ruler')) { const Y = cy[1] + A + 60; pen.line(g, x0, Y, x1, Y, '#7C86A3', 2); for (let m = 0; m <= L; m++) { pen.line(g, x0 + m * sx, Y, x0 + m * sx, Y - 8, '#7C86A3', 2); pen.text(g, m + (m === L ? ' m' : ''), x0 + m * sx, Y + 14, { align: 'center', size: 13, color: C.muted }); } }
       if (lab.see && lab.on('clock')) pen.pill(g, `經過 ${me.t.toFixed(2)} 秒`, W / 2, 84, C.ink, '#fff', 16);
