@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>波光實驗室</title>
+<meta name="claude:search" content="高中選修物理Ⅲ（波動、聲音與光）的互動學習網站。學生先猜，再拖曳與調整六個即時模擬實驗：繩波、駐波、共鳴空氣柱、全反射、透鏡成像、雙狹縫干涉，然後回答題庫題、解開六位數密碼鎖。淺藍紫底、白色圓角卡片，有一隻紫色圓球吉祥物。Interactive high school physics wave and optics lab.">
+<meta name="description" content="動手玩，看懂波與光：選修物理Ⅲ 的六個互動實驗、題庫挑戰與密碼任務。">
+<meta name="theme-color" content="#F7F8FC">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="top">
+  <a class="logo" href="#home" aria-label="波光實驗室首頁"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#5547DC"/><path d="M7 25c3.500-11 7-11 10 0s6 9 8.500 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M27 21L37 13M28 25h10M27 29l9 6" stroke="#FFC83D" stroke-width="3.500" stroke-linecap="round"/></svg><span><b>波光實驗室</b><small>Gavin Physics</small></span></a>
+  <nav class="tabs" aria-label="主要功能">
+    <a href="#home" data-p="home"><i data-ic="map"></i><span>學習路線</span></a>
+    <a href="#free-rope" data-p="free"><i data-ic="flask"></i><span>自由實驗</span></a>
+    <a href="#vault" data-p="vault"><i data-ic="lock"></i><span>密碼任務</span></a>
+    <a href="#results" data-p="results"><i data-ic="star"></i><span>我的成果</span></a>
+  </nav>
+  <div class="tools">
+    <a class="ib" id="user" href="../practice/" hidden><i data-ic="user"></i><span></span></a>
+    <button type="button" class="ib" id="big" aria-pressed="false" title="投影模式：放大字體"><i data-ic="big"></i><span>投影</span></button>
+    <button type="button" class="ib" id="open-guide"><i data-ic="book"></i><span>使用說明</span></button>
+  </div>
+</header>
+<main id="main"></main>
+<footer class="foot"><div class="wrap"><p>選修物理Ⅲ 波動、光及聲音。教材與題目沿用 Gavin Physics 原網站。</p><p>水波干涉與單狹縫探究工具的原始設計者為新竹市立成德高中陳家騏老師，請由原網站開啟。</p></div></footer>
+<dialog id="guide" aria-labelledby="g-t">
+  <div class="g-head"><h2 id="g-t">使用說明</h2><button type="button" id="close-guide" class="ib" aria-label="關閉"><i data-ic="x"></i></button></div>
+  <div class="seg" role="tablist"><button type="button" role="tab" data-g="stu" aria-selected="true">我是學生</button><button type="button" role="tab" data-g="tea" aria-selected="false">我是老師</button></div>
+  <div data-pane="stu"><div class="say"><span data-bobo="happy"></span><p>每一關都是四步：先猜、動手玩、找規律、挑戰。</p></div>
+    <ul><li><b>先猜</b>沒有對錯，記下直覺就好。</li><li><b>動手玩</b>：左邊的實驗台可以直接用手拖，右邊的滑桿也能調。太快就按「慢動作」。</li><li><b>答錯不扣分</b>，會先給提示，再試一次。</li><li><b>三顆星</b>：完成小任務、達成實驗台挑戰、答對題庫題，各一顆。</li><li>進度存在這台裝置的瀏覽器，換裝置不會跟著走。</li></ul></div>
+  <div data-pane="tea" hidden><div class="say"><span data-bobo="think"></span><p>投影時先停在「猜猜看」，讓全班舉手，再一起動手驗證。</p></div>
+    <ul><li><b>投影模式</b>（右上角）會放大字體；實驗台上的<b>全螢幕</b>會連控制面板一起放大。</li><li><b>空白鍵</b>可以暫停或播放。</li><li>四個步驟可以直接點，不必等任務完成；想只做示範，用「自由實驗」。</li><li>學生登入練習帳號後，題庫題的作答會送到原本的線上練習後台，和 IRT 分析共用。小任務和密碼任務不上傳。</li><li>「我的成果」可以複製成文字，讓學生貼到 Google Classroom，內容不含姓名。</li></ul></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<!-- 沿用原網站的題庫、導讀與練習帳號（唯讀取用，不修改） -->
+<script src="../wave-optics/data/questionBank.js"></script>
+<script src="../wave-optics/data/learningGuide.js"></script>
+<script src="../practice/config.js"></script>
+<script src="../practice/api.js"></script>
+<script src="../practice/item-key.js"></script>
+<!-- 本頁程式 -->
+<script src="js/core.js"></script>
+<script>WL.ORIGIN = '../';</script>
+<script src="js/mascot.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/art.js"></script>
+<script src="js/labs/rope.js"></script>
+<script src="js/labs/string.js"></script>
+<script src="js/labs/tube.js"></script>
+<script src="js/labs/light.js"></script>
+<script src="js/labs/lens.js"></script>
+<script src="js/labs/slit.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/lesson.js"></script>
+<script src="js/vault.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
