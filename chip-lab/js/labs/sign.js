@@ -1,5 +1,5 @@
 /*
- * 第 2 關：字母燈箱。八個開關 → 一個號碼 → 一個英文字母（ASCII）。AND／OR／XOR 對整排開關一次動作，改大小寫。
+ * 字母燈箱。八個開關 → 一個號碼 → 一個英文字母（ASCII）。AND／OR／XOR 對整排開關一次動作，改大小寫。
  */
 WL.labs.sign = () => {
   const { C } = WL, W = [128, 64, 32, 16, 8, 4, 2, 1], isL = () => /[A-Za-z]/.test(String.fromCharCode(lab.p.code)); let el;

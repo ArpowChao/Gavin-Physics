@@ -1,5 +1,5 @@
 /*
- * 第 8～10 關：電晶體、NAND 積木、七種邏輯閘。電路畫在打開的晶片裡，開關可以直接點。
+ * 電晶體、NAND 積木、七種邏輯閘。電路畫在打開的晶片裡，開關可以直接點。
  */
 (function () {
   const { C, G, kit } = WL, { CC, cw, cdot, ctext, cgnd, cres, cresH, gateSym, npn, nandCell } = kit;

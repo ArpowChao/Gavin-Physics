@@ -1,5 +1,5 @@
 /*
- * 第 13、14 關：加法器與收銀機。全加器的內部接線在 scenes.js 的 faInside。
+ * 加法器與收銀機。全加器的內部接線在 scenes.js 的 faInside。
  */
 (function () {
   const { C, kit, GOODS } = WL, { CC, cw, cdot, ctext, gateSym } = kit, { sw, lamp, chipBox, flipper } = WL.chipKit;

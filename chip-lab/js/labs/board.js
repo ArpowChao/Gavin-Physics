@@ -1,5 +1,5 @@
 /*
- * 第 11 關：3D 麵包板。模擬器是 breadboard3d.html（電壓、電流真的有算），用訊息溝通。
+ * 3D 麵包板。模擬器是 breadboard3d.html（電壓、電流真的有算），用訊息溝通。
  */
 WL.labs.board = () => {
   let fr, ready = false, queue = [], small = null; const { C } = WL;
