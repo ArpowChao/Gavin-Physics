@@ -43,3 +43,7 @@
 | `js/mascot.js`、`js/art.js` | 吉祥物波波、圖示、插圖（原創 SVG） |
 | `css/app.css` | 樣式，色彩集中在 `:root` |
 | `fonts/` | Noto Sans TC 子集（SIL OFL）。改了文字後執行 `tools/build_font.py` 重做，否則新字會改用系統字型 |
+
+## 共用框架
+
+`css/`、`fonts/` 和 `js/` 裡的 core、mascot、stage、art（圖示）、lesson、vault、app 也給 `../core-lab/`（高一物理實驗室）使用。每一科的名稱、題庫、首頁文字寫在各自的 `js/course.js`。改這些檔案時，兩邊都要測。

@@ -109,12 +109,3 @@ WL.lessons = [
     vault: { spot: '雷射筆和狹縫片', text: '波長 500 nm 的光，通過間距 0.25 mm 的雙狹縫，屏幕在 1.5 m 外。', ask: '相鄰亮紋相距幾 mm？', ans: 3, preset: { nm: 600, d: .3, L: 1, y: 0, cover: false }, back: '用 Δy = Lλ/d，先把單位都換成公尺。' },
   },
 ];
-
-/** 從原站題庫取題；找不到（例如題幹改寫過）就跳過，不自行補題 */
-WL.questionsOf = L => {
-  const bank = typeof questionBank !== 'undefined' ? questionBank : [], guide = typeof learningGuide !== 'undefined' ? learningGuide : {};
-  return L.bank.map(b => {
-    if (b.guide) { const c = guide[b.guide] && guide[b.guide].check; return c && { back: b.back, key: 'guide:' + b.guide, q: { q: c.q, type: 'single', opts: c.opts.map((t, i) => ({ t: `(${'ABCDE'[i]}) ${t}`, c: i === c.answer ? 1 : 0, why: i === c.answer ? '' : '這個說法和本課的符號約定不合。' })), exp: c.explanation }, hint: b.hint, record: false }; }
-    const q = bank.find(x => x.q.startsWith(b.stem)); return q && { back: b.back, key: b.stem, q, hint: b.hint, bonus: b.bonus, record: true };
-  }).filter(Boolean);
-};

@@ -117,8 +117,8 @@
 
     // ③ 帶你解題：原教材的例題，一行一行帶著做
     function example() {
-      needLab(); const E = WL.teach[id].ex, G = typeof learningGuide !== 'undefined' && learningGuide[E.node]; if (!G || !G.example) return go(3);
-      S.inputs = []; S.preset(E.set || {}); S.lab.see = E.see || []; S.pause(false); S.slow(false); S.changed(); toBench(); const X = G.example;
+      needLab(); const E = WL.teach[id].ex, X = WL.exampleOf(E); if (!X) return go(3);
+      S.inputs = []; S.preset(E.set || {}); S.lab.see = E.see || []; S.pause(false); S.slow(false); S.changed(); toBench();
       pb.innerHTML = `<h2>${esc(X.title)}</h2><div class="given"><b>題目</b><p>${tex(X.given)}</p></div><div class="act"></div><div class="fb" aria-live="polite"></div>`;
       foot('一行一行做完', false, () => go(3), true);
       derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); $('.fb', pb).innerHTML = `<div class="good">${WL.bobo('joy')}<p><b>完成！</b><br>${tex(X.result)}</p></div>`; foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); });
@@ -143,9 +143,9 @@
         const st = WL.stars(L), all = st.every(Boolean), nx = WL.lessons[no]; if (all) WL.confetti();
         pb.innerHTML = `<div class="fin">${WL.bobo(all ? 'joy' : 'happy')}${WL.starRow(st)}<h2>${all ? '這一關全部完成' : '差一點就全拿到了'}</h2><p>${all ? '你已經可以回答：' + esc(L.question) : ''}</p>
           <ul>${[['學完每一步', 1], ['達成實驗台挑戰', 3], ['答對題庫題', 3]].map((t, i) => `<li class="${st[i] ? 'ok' : ''}">${icon(st[i] ? 'check' : 'star')}${t[0]}${st[i] ? '' : `<button type="button" class="link" data-g="${t[1]}">回去補</button>`}</li>`).join('')}</ul>
-          <button type="button" class="btn soft wide" data-g="3">${icon('retry')}重新挑戰</button><a class="btn soft wide" target="_blank" rel="noopener" href="${WL.ORIGIN}wave-optics/wave_optics_review.html#${L.origin}">讀完整教材（原網站）</a></div>`;
+          <button type="button" class="btn soft wide" data-g="3">${icon('retry')}重新挑戰</button><a class="btn soft wide" target="_blank" rel="noopener" href="${WL.ORIGIN}${WL.COURSE.textbook(L)}">讀完整教材（原網站）</a></div>`;
         $$('[data-g]', pb).forEach(b => { b.onclick = () => go(+b.dataset.g); });
-        foot(nx ? `下一關：${esc(nx.title)}` : '去解開實驗室密碼', true, () => { location.hash = nx ? 'level-' + nx.id : 'vault'; });
+        foot(nx ? `下一關：${esc(nx.title)}` : '去解開密碼任務', true, () => { location.hash = nx ? 'level-' + nx.id : 'vault'; });
       };
       save().op && resume >= 0 ? ask(resume) : doOp();
     }

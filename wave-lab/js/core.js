@@ -24,7 +24,7 @@
 
   // ---------- 公式排版：只處理本站題庫用到的 TeX 語法，不依賴外部程式庫 ----------
   const SYM = {
-    lambda: 'λ', theta: 'θ', mu: 'μ', Delta: 'Δ', delta: 'δ', ell: 'ℓ', pi: 'π', propto: ' ∝ ', times: ' × ', Rightarrow: ' ⇒ ', to: ' → ',
+    lambda: 'λ', theta: 'θ', mu: 'μ', Delta: 'Δ', delta: 'δ', ell: 'ℓ', pi: 'π', propto: ' ∝ ', times: ' × ', Rightarrow: ' ⇒ ', to: ' → ', implies: ' ⇒ ', bar: '', Omega: 'Ω',
     ge: ' ≥ ', geq: ' ≥ ', le: ' ≤ ', leq: ' ≤ ', approx: ' ≈ ', cdot: '·', dots: '…', circ: '°', sin: 'sin ', cos: 'cos ', tan: 'tan ', quad: '  ', pm: ' ± ', ne: ' ≠ ',
   };
   function texInner(src) {
@@ -41,7 +41,7 @@
         if (c === 'frac' || c === 'dfrac') { const a = group(), b = group(); return `<span class="fr"><span>${a}</span><span>${b}</span></span>`; }
         if (c === 'sqrt') return `<span class="sq">√<span>${group()}</span></span>`;
         if (c === 'overline') return `<span class="ov">${group()}</span>`;
-        if (c === 'text' || c === 'mathrm') { const end = src.indexOf('}', i), t = src.slice(i + 1, end); i = end + 1; return `<span class="up">${WL.esc(t.replace(/\\,/g, ' '))}</span>`; }
+        if (c === 'text' || c === 'mathrm') { const end = src.indexOf('}', i), t = src.slice(i + 1, end); i = end + 1; return `<span class="up">${WL.esc(t.replace(/\\,/g, ' ')).replace(/\^\{?(\w+)\}?/g, '<sup>$1</sup>')}</span>`; }
         if (c === ',' || c === ';' || c === ' ') return ' ';
         if (c === '%') return '%';
         return SYM[c] != null ? SYM[c] : c;
@@ -66,15 +66,15 @@
     return run('');
   }
   /** 將含 $…$ 的文字轉成 HTML（文字部分會跳脫） */
-  WL.tex = s => String(s).split('$').map((p, k) => k % 2 ? `<span class="tx">${texInner(p)}</span>` : WL.esc(p)).join('');
+  WL.tex = s => String(s).replace(/<br\s*\/?>/g, '　').replace(/<\/?b>/g, '').split('$').map((p, k) => k % 2 ? `<span class="tx">${texInner(p)}</span>` : WL.esc(p)).join('');
 
   // ---------- 學習紀錄：只存在這台裝置的瀏覽器 ----------
-  const KEY = 'gp_wavelab_v1';
+  const KEY = () => WL.COURSE.store;
   let data = null;
   const blank = () => ({ v: 1, levels: {}, quiz: {}, vault: { solved: false, tries: 0 }, big: false });
   WL.store = {
-    get() { if (!data) { try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { data = blank(); } } return data; },
-    save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 無痕模式存不了也能玩 */ } },
+    get() { if (!data) { try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY()) || '{}')); } catch (e) { data = blank(); } } return data; },
+    save() { try { localStorage.setItem(KEY(), JSON.stringify(data)); } catch (e) { /* 無痕模式存不了也能玩 */ } },
     level(id) { const d = this.get(); return d.levels[id] = Object.assign({ predict: null, learn: 0, ex: false, op: false, quiz: false }, d.levels[id]); },
     set(id, patch) { Object.assign(this.level(id), patch); this.save(); },
     reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
@@ -87,11 +87,26 @@
     try {
       if (WL.PREVIEW || !window.PhyAPI || !PhyAPI.ready() || !window.PhyItemKey) return;
       const u = PhyAPI.user(); if (!u) return;
-      const r = await PhyAPI.call('logResponse', u.token, PhyItemKey.itemKey('wave', q.node, q.q), letters, '', 'wave-lab ' + q.node);
+      const r = await PhyAPI.call('logResponse', u.token, PhyItemKey.itemKey(WL.COURSE.bank, q.node, q.q), letters, '', WL.COURSE.dir + ' ' + q.node);
       if (r && r.recorded) WL.toast(r.first ? '已記錄到線上練習（第一次作答會算進能力估計）' : '已記錄到線上練習');
     } catch (e) {
       WL.toast(String(e.message).includes('逾時') ? '登入已逾時，重新登入後作答才會記錄' : '這題沒有送到線上練習，學習進度仍留在這台裝置');
     }
+  };
+
+  /** 從原站題庫取題；找不到（例如題幹改寫過）就跳過，不自行補題 */
+  WL.questionsOf = L => {
+    const bank = typeof questionBank !== 'undefined' ? questionBank : [], guide = typeof learningGuide !== 'undefined' ? learningGuide : {};
+    return L.bank.map(b => {
+      if (b.guide) { const c = guide[b.guide] && guide[b.guide].check; return c && { back: b.back, key: 'guide:' + b.guide, q: { q: c.q, type: 'single', opts: c.opts.map((t, i) => ({ t: `(${'ABCDE'[i]}) ${t}`, c: i === c.answer ? 1 : 0, why: i === c.answer ? '' : '這個說法和本課的符號約定不合。' })), exp: c.explanation }, hint: b.hint, record: false }; }
+      const q = bank.find(x => x.q.startsWith(b.stem)); return q && { back: b.back, key: b.stem, q, hint: b.hint, bonus: b.bonus, record: true };
+    }).filter(Boolean);
+  };
+
+  /** 「帶你解題」的題目：取自原教材 learningGuide 的例題，或題庫裡的應用題 */
+  WL.exampleOf = E => {
+    if (E.node) { const G = typeof learningGuide !== 'undefined' && learningGuide[E.node]; return G && G.example; }
+    const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: q.q, result: q.exp };
   };
 
   let tt;

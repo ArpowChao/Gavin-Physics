@@ -8,7 +8,9 @@
 import re, subprocess, sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
 files = [root / 'index.html', *sorted((root / 'js').rglob('*.js')),
-         root.parent / 'wave-optics/data/questionBank.js', root.parent / 'wave-optics/data/learningGuide.js']
+         root.parent / 'wave-optics/data/questionBank.js', root.parent / 'wave-optics/data/learningGuide.js',
+         # 高一物理實驗室共用同一份字型
+         root.parent / 'core-lab/index.html', *sorted((root.parent / 'core-lab/js').rglob('*.js')), root.parent / 'gsat/data/questionBank.js']
 text = ''.join(f.read_text('utf-8') for f in files)
 chars = set(re.findall(r'[^\x00-\x1f]', text)) | {chr(c) for c in range(32, 127)} | set('λθμΔδℓπ∝×⇒→≥≤≈·…°±≠−√—“”「」『』')
 out = root / 'fonts/wl-sans.woff2'

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高一物理實驗室</title>
+<meta name="claude:search" content="高中高一必修物理的互動學習網站。八關依課本順序：靜電力、v–t 圖、牛頓運動定律、行星軌道、電磁感應、都卜勒效應、能量守恆、光電效應。學生先猜，再一步一步操作即時模擬、記錄數據、推出規律，最後解開火箭發射密碼。淺藍紫底、白色圓角卡片，有一隻紫色圓球吉祥物。Interactive high school introductory physics lab.">
+<meta name="description" content="高一必修物理：八個互動實驗、逐步教學、題庫挑戰與火箭發射任務。">
+<meta name="theme-color" content="#F7F8FC">
+<link rel="stylesheet" href="../wave-lab/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="top">
+  <a class="logo" href="#home" aria-label="高一物理實驗室首頁"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#5547DC"/><ellipse cx="22" cy="22" rx="15" ry="7" fill="none" stroke="#fff" stroke-width="3" transform="rotate(-28 22 22)"/><circle cx="22" cy="22" r="5" fill="#FFC83D"/><circle cx="34.500" cy="14" r="3.600" fill="#FF793F"/></svg><span><b>高一物理實驗室</b><small>Gavin Physics</small></span></a>
+  <nav class="tabs" aria-label="主要功能">
+    <a href="#home" data-p="home"><i data-ic="map"></i><span>學習路線</span></a>
+    <a href="#free-coulomb" data-p="free"><i data-ic="flask"></i><span>自由實驗</span></a>
+    <a href="#vault" data-p="vault"><i data-ic="lock"></i><span>密碼任務</span></a>
+    <a href="#results" data-p="results"><i data-ic="star"></i><span>我的成果</span></a>
+  </nav>
+  <div class="tools">
+    <a class="ib" id="user" href="../practice/" hidden><i data-ic="user"></i><span></span></a>
+    <button type="button" class="ib" id="big" aria-pressed="false" title="投影模式：放大字體"><i data-ic="big"></i><span>投影</span></button>
+    <button type="button" class="ib" id="open-guide"><i data-ic="book"></i><span>使用說明</span></button>
+  </div>
+</header>
+<main id="main"></main>
+<footer class="foot"><div class="wrap"><p>高一必修物理，依課本第 2 到第 6 章安排。題目沿用 Gavin Physics 必修題庫。</p><p>第 1 章與未收錄的小節（原子結構、熱、核能、原子光譜等）請看原網站的必修教材。</p></div></footer>
+<dialog id="guide" aria-labelledby="g-t">
+  <div class="g-head"><h2 id="g-t">使用說明</h2><button type="button" id="close-guide" class="ib" aria-label="關閉"><i data-ic="x"></i></button></div>
+  <div class="seg" role="tablist"><button type="button" role="tab" data-g="stu" aria-selected="true">我是學生</button><button type="button" role="tab" data-g="tea" aria-selected="false">我是老師</button></div>
+  <div data-pane="stu"><div class="say"><span data-bobo="happy"></span><p>每一關分四段：先猜、一步步學、帶你解題，最後自己挑戰。</p></div>
+    <ul><li><b>先猜</b>沒有對錯，記下直覺就好。</li><li><b>一步步學</b>：一步只學一件事，照著做、看一看、選一選。看不清楚就按「慢動作」，想再看一次就按「這一步重來」。</li><li><b>帶你解題</b>：老師陪你把一題拆成一行一行算完。</li><li><b>答錯不扣分</b>，會告訴你哪裡再看一次，也能回到教那個觀念的步驟。</li><li><b>三顆星</b>：學完每一步、達成實驗台挑戰、答對題庫題，各一顆。</li><li>進度存在這台裝置的瀏覽器，換裝置不會跟著走。</li></ul></div>
+  <div data-pane="tea" hidden><div class="say"><span data-bobo="think"></span><p>投影時先停在「猜猜看」，讓全班舉手，再一步一步帶著做。</p></div>
+    <ul><li><b>投影模式</b>（右上角）會放大字體；實驗台上的<b>全螢幕</b>會連控制面板一起放大。</li><li><b>空白鍵</b>可以暫停或播放。</li><li>「一步步學」上方的小格子可以直接點，跳到任何一步；每一步畫面上只會出現已經教過的標示。</li><li>想只做示範、不照步驟，用「自由實驗」。</li><li>學生登入練習帳號後，題庫題的作答會送到原本的線上練習後台，和 IRT 分析共用。學習步驟和密碼任務不上傳。</li><li>「我的成果」可以複製成文字，讓學生貼到 Google Classroom，內容不含姓名。</li></ul></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<!-- 沿用原網站的題庫與練習帳號（唯讀取用，不修改） -->
+<script src="../gsat/data/questionBank.js"></script>
+<script src="../practice/config.js"></script>
+<script src="../practice/api.js"></script>
+<script src="../practice/item-key.js"></script>
+<!-- 共用框架在 wave-lab，本科內容在 js/ -->
+<script src="../wave-lab/js/core.js"></script>
+<script>WL.ORIGIN = '../';</script>
+<script src="../wave-lab/js/mascot.js"></script>
+<script src="../wave-lab/js/stage.js"></script>
+<script src="../wave-lab/js/art.js"></script>
+<script src="js/course.js"></script>
+<script src="js/art.js"></script>
+<script src="js/labs/coulomb.js"></script>
+<script src="js/labs/graph.js"></script>
+<script src="js/labs/force.js"></script>
+<script src="js/labs/orbit.js"></script>
+<script src="js/labs/induct.js"></script>
+<script src="js/labs/doppler.js"></script>
+<script src="js/labs/energy.js"></script>
+<script src="js/labs/photo.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/teach.js"></script>
+<script src="../wave-lab/js/lesson.js"></script>
+<script src="../wave-lab/js/vault.js"></script>
+<script src="../wave-lab/js/app.js"></script>
+</body>
+</html>
