@@ -75,14 +75,12 @@
   WL.store = {
     get() { if (!data) { try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { data = blank(); } } return data; },
     save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 無痕模式存不了也能玩 */ } },
-    level(id) { const d = this.get(); return d.levels[id] || (d.levels[id] = { predict: null, missions: {}, concept: 0, op: false, quiz: false }); },
+    level(id) { const d = this.get(); return d.levels[id] = Object.assign({ predict: null, learn: 0, ex: false, op: false, quiz: false }, d.levels[id]); },
     set(id, patch) { Object.assign(this.level(id), patch); this.save(); },
     reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
   };
-  WL.stars = L => {
-    const s = WL.store.level(L.id), need = L.missions.length;
-    return [Object.keys(s.missions).filter(k => L.missions.some(m => m.id === k)).length >= need, !!s.op, !!s.quiz];
-  };
+  /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
+  WL.stars = L => { const s = WL.store.level(L.id); return [s.learn >= WL.teach[L.id].steps.length, !!s.op, !!s.quiz]; };
 
   // ---------- 作答紀錄：沿用原站的題目雜湊鍵與 Apps Script 後端 ----------
   WL.recordAnswer = async (q, letters) => {

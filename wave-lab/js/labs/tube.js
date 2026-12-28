@@ -8,6 +8,8 @@ WL.labs.tube = () => {
   const lab = {
     note: '聲速以 342 m/s 計算，忽略管口修正。小圓點代表空氣，振動幅度和快慢都是示意。',
     p: { f: 342, l: .06, sound: false, wave: true },
+    /** see：教學時只顯示已經教到的標示；null 代表全部顯示 */
+    see: null, on: k => !lab.see || lab.see.includes(k),
     marks: { 342: [], 456: [], 684: [] }, seen: {},
     controls: [
       { key: 'l', type: 'range', label: '空氣柱長度 ℓ', min: .02, max: 1, step: .005, color: C.blue, fmt: v => (v * 100).toFixed(1) + ' cm' },
@@ -60,18 +62,19 @@ WL.labs.tube = () => {
       for (let i = 0; i < 4; i++) { const on = A > [.1, .35, .55, .75][i]; g.beginPath(); g.arc(cx + tw * .3, top - 26, 46 + i * 13, -.5, -1.2, true); g.strokeStyle = on ? C.orange : 'rgba(255,121,63,.14)'; g.lineWidth = 5; if (!s || i < 3) g.stroke(); }
       WL.drawBobo(g, big ? 'wow' : 'think', mx + (big ? Math.sin(ph * 9) * 2 : 0), my + 44, s ? 76 : 116);
       const bw = s ? 100 : 160; g.beginPath(); g.roundRect(mx - bw / 2, my + 60, bw, 14, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.roundRect(mx - bw / 2, my + 60, Math.max(14, bw * Math.min(1, A * 1.04)), 14, 7); g.fillStyle = big ? C.orange : C.brandSoft; g.fill();
-      pen.text(g, big ? '共鳴！好大聲' : '聲音很小', mx, my + 92, { align: 'center', w: 700, size: 15, color: big ? '#B23F12' : C.muted });
+      pen.text(g, big ? (lab.see && !lab.on('marks') ? '好大聲！' : '共鳴！好大聲') : '聲音很小', mx, my + 92, { align: 'center', w: 700, size: 15, color: big ? '#B23F12' : C.muted });
+      if (lab.see && lab.on('ends')) { pen.tag(g, xr - 4, top + 4, xr + (s ? 30 : 44), top + 2, '管口', '', '#C2491A'); pen.tag(g, xr - 4, wy, xr + (s ? 34 : 62), wy + (s ? 32 : -30), '水面', '', C.blue); }
       // 水面把手
       pen.line(g, xl - 4, wy, xr + 6, wy, '#2F5BD8', 3); pen.dot(g, xr + 18, wy, 13, C.blue, '#fff'); pen.arrow(g, xr + 18, wy, xr + 18, wy - 7, '#fff', 1.6); pen.arrow(g, xr + 18, wy, xr + 18, wy + 7, '#fff', 1.6);
       // 找到的位置
-      const M = lab.marks[lab.p.f]; M.forEach((v, i) => { const y = top + v * sc; pen.line(g, xl + 2, y, xr - 2, y, C.orange, 2.5, [5, 5]); g.beginPath(); g.moveTo(xl - 3, y); g.lineTo(xl - 13, y - 6); g.lineTo(xl - 13, y + 6); g.fillStyle = C.orange; g.fill(); if (Math.abs(y - wy) > 20 || true) pen.text(g, (v * 100).toFixed(1), xr + 38, y, { size: 14, w: 700, color: '#B23F12' }); });
+      const M = lab.on('marks') ? lab.marks[lab.p.f] : []; M.forEach((v, i) => { const y = top + v * sc; pen.line(g, xl + 2, y, xr - 2, y, C.orange, 2.5, [5, 5]); g.beginPath(); g.moveTo(xl - 3, y); g.lineTo(xl - 13, y - 6); g.lineTo(xl - 13, y + 6); g.fillStyle = C.orange; g.fill(); if (lab.on('num')) pen.text(g, (v * 100).toFixed(1), xr + 38, y, { size: 14, w: 700, color: '#B23F12' }); });
       const adj = M.findIndex((v, i) => i && Math.abs(v - M[i - 1] - lab.lam() / 2) < .001);
-      if (adj > 0 && !s) pen.dim(g, xr + 84, top + M[adj - 1] * sc, xr + 84, top + M[adj] * sc, `差 ${((M[adj] - M[adj - 1]) * 100).toFixed(1)} cm`, C.blue);
+      if (adj > 0 && !s && lab.on('gap')) pen.dim(g, xr + 84, top + M[adj - 1] * sc, xr + 84, top + M[adj] * sc, `差 ${((M[adj] - M[adj - 1]) * 100).toFixed(1)} cm`, C.blue);
     },
     hover: (x, y) => geo && Math.abs(y - geo.wy) < 30 && Math.abs(x - geo.cx) < geo.tw / 2 + 40,
     down(x, y) { if (Math.abs(x - geo.cx) > geo.tw / 2 + 40 || y < geo.top - 12) return false; lab.move(x, y); return true; },
     move(x, y) { lab.p.l = clamp(Math.round((y - geo.top) / geo.sc / .005) * .005, .02, 1); hold = 0; },
-    readouts: () => [['空氣柱長度 ℓ', (lab.p.l * 100).toFixed(1) + ' cm', C.blue], ['這支音叉的波長 λ', (lab.lam() * 100).toFixed(1) + ' cm', C.brand], ['找到的大聲位置', lab.count(lab.p.f) + ' 個', '#C2491A']],
+    readouts: () => [['空氣柱長度 ℓ', (lab.p.l * 100).toFixed(1) + ' cm', C.blue, 'l'], ['這支音叉的波長 λ', (lab.lam() * 100).toFixed(1) + ' cm', C.brand, 'lamV'], ['找到的大聲位置', lab.count(lab.p.f) + ' 個', '#C2491A', 'cnt']],
     describe: () => `共鳴管，音叉 ${lab.p.f} 赫茲，空氣柱長 ${(lab.p.l * 100).toFixed(1)} 公分，${lab.which(lab.p.l) ? '正在共鳴，聲音很大' : '聲音很小'}。`,
   };
   return lab;

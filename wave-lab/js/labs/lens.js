@@ -7,7 +7,10 @@ WL.labs.lens = () => {
   let t = 0, geo, dx = 0;
   const lab = {
     note: '薄透鏡與近軸光線的理想情形。上下和左右的比例不同，光線的交點仍然正確。',
-    p: { type: 'convex', f: 20, p: 35 }, seen: {},
+    p: { type: 'convex', f: 20, p: 35 }, seen: {}, pick: null,
+    /** see：教學時只顯示已經教到的標示；null 代表全部顯示 */
+    see: null, on: k => !lab.see || lab.see.includes(k),
+    reset() { lab.pick = null; },
     controls: [
       { key: 'p', type: 'range', label: '物距 p（波波到透鏡）', min: 5, max: 70, step: 1, unit: 'cm', color: C.orange },
       { key: 'f', type: 'range', label: '焦距大小 f', min: 10, max: 30, step: 1, unit: 'cm', color: C.brand },
@@ -34,24 +37,26 @@ WL.labs.lens = () => {
         if (fin && c.q < 0) pen.line(g, cx, hy, ix, iy, col, 2, [6, 7]);
         const l1 = Math.hypot(cx - ox, hy - ty), l2 = Math.hypot(ex - cx, ey - hy); for (let d = (t * 90) % 70; d < l1 + l2; d += 70) { const u = d < l1 ? [ox + (cx - ox) * d / l1, ty + (hy - ty) * d / l1] : [cx + (ex - cx) * (d - l1) / l2, hy + (ey - hy) * (d - l1) / l2]; pen.dot(g, u[0], u[1], 3.6, col, '#fff'); }
       };
-      ray(ty, C.orange); ray(cy, C.blue);
+      if (lab.on('ray1')) ray(ty, C.orange); if (lab.on('ray2')) ray(cy, C.blue); geo.tip = fin ? [ix, iy] : null;
       // 物體與像
       const put = (x, h, alpha, mood) => { g.save(); g.globalAlpha = alpha; g.translate(x, cy); g.scale(Math.abs(h) / 100, h / 100); const im = WL.boboImg(mood); if (im.complete && im.naturalWidth) g.drawImage(im, -53, -108 * .93 - 1, 108, 108); g.restore(); };
       put(ox, oh, 1, 'happy'); pen.dot(g, ox, ty, 4, C.ink, '#fff');
-      if (fin && Math.abs(c.q) < 400) {
+      if (lab.pick) { pen.dot(g, lab.pick[0], lab.pick[1], 9, C.yellow, C.ink); }
+      if (!lab.on('img')) { /* 還沒教到像 */ } else if (fin && Math.abs(c.q) < 400) {
         const vis = ix > -40 && ix < W + 40;
         if (vis) { put(ix, c.m * oh, c.q > 0 ? .95 : .5, 'happy'); pen.dot(g, ix, iy, 4, c.q > 0 ? '#B23F12' : C.muted, '#fff'); }
-        const lbl = c.q > 0 ? '實像' : '虛像'; if (vis) pen.pill(g, lbl, clamp(ix, 34, W - 34), c.m < 0 ? cy - 22 : clamp(iy - 18, 66, H), c.q > 0 ? '#B23F12' : C.muted); else pen.pill(g, c.q > 0 ? '像在畫面右邊更遠處' : '像在畫面左邊更遠處', c.q > 0 ? W - 92 : 92, H * .16, C.ink);
+        const lbl = c.q > 0 ? '實像' : '虛像'; if (vis) { if (lab.on('tagI')) pen.pill(g, lbl, clamp(ix, 34, W - 34), c.m < 0 ? cy - 22 : clamp(iy - 18, 66, H), c.q > 0 ? '#B23F12' : C.muted); } else pen.pill(g, c.q > 0 ? '像在畫面右邊更遠處' : '像在畫面左邊更遠處', c.q > 0 ? W - 92 : 92, H * .16, C.ink);
       } else pen.pill(g, '折射後的光互相平行，不成像', cx, H * .16, C.ink);
       const dy = Math.min(cy + H * .33, H - 74);
-      pen.dim(g, ox, dy, cx, dy, `p = ${lab.p.p} cm`, '#B23F12', { side: 15 });
-      if (fin && ix > 0 && ix < W) pen.dim(g, cx, c.q > 0 ? dy : cy + 46, ix, c.q > 0 ? dy : cy + 46, `|q| = ${Math.abs(c.q).toFixed(1)} cm`, C.blue, { side: W < 520 ? -13 : 15 });
-      pen.pill(g, lab.kind(), cx, H - 26, C.yellow, C.ink, 16);
+      if (lab.on('dims')) pen.dim(g, ox, dy, cx, dy, `p = ${lab.p.p} cm`, '#B23F12', { side: 15 });
+      if (lab.on('dims') && lab.on('img') && fin && ix > 0 && ix < W) pen.dim(g, cx, c.q > 0 ? dy : cy + 46, ix, c.q > 0 ? dy : cy + 46, `|q| = ${Math.abs(c.q).toFixed(1)} cm`, C.blue, { side: W < 520 ? -13 : 15 });
+      if (lab.on('kind')) pen.pill(g, lab.kind(), cx, H - 26, C.yellow, C.ink, 16);
     },
     hover: (x, y) => geo && Math.abs(x - geo.ox) < 40 && y < geo.cy + 30 && y > geo.cy - geo.oh - 30,
-    down(x, y) { if (!lab.hover(x, y)) return false; dx = x - geo.ox; return true; },
-    move(x) { lab.p.p = clamp(Math.round((geo.cx - x + dx) / geo.sx), 5, 70); },
-    readouts: () => { const c = lab.calc(), F = isFinite(c.q); return [['物距 p', lab.p.p + ' cm', '#C2491A'], ['像距 q', F ? c.q.toFixed(1) + ' cm' : '無', C.blue], ['放大率 m', F ? c.m.toFixed(2) + ' 倍' : '無', C.brand]]; },
+    hit: () => !!(lab.pick && geo && geo.tip && Math.hypot(lab.pick[0] - geo.tip[0], lab.pick[1] - geo.tip[1]) < 34),
+    down(x, y) { if (lab.see && lab.on('pick')) { lab.pick = [x, y]; return true; } if (!lab.hover(x, y)) return false; dx = x - geo.ox; return true; },
+    move(x) { if (lab.see && lab.on('pick')) return; lab.p.p = clamp(Math.round((geo.cx - x + dx) / geo.sx), 5, 70); },
+    readouts: () => { const c = lab.calc(), F = isFinite(c.q); return [['物距 p', lab.p.p + ' cm', '#C2491A', 'p'], ['像距 q', F ? c.q.toFixed(1) + ' cm' : '無', C.blue, 'qR'], ['放大率 m', F ? c.m.toFixed(2) + ' 倍' : '無', C.brand, 'm']]; },
     describe: () => `${lab.p.type === 'convex' ? '凸' : '凹'}透鏡，焦距 ${lab.p.f} 公分，物距 ${lab.p.p} 公分，${lab.kind()}。`,
   };
   return lab;

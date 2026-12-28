@@ -27,7 +27,7 @@
     };
     const paint = () => { if (!W) return; g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; lab.draw(g, W, H); };
     const showReadouts = () => {
-      ro.innerHTML = lab.readouts().map(r => `<div><span>${esc(r[0])}</span><b style="color:${r[2] || C.ink}">${r[1]}</b></div>`).join('');
+      const R = lab.readouts().filter(r => lab.on(r[3])); ro.hidden = !R.length; ro.style.setProperty('--n', R.length); ro.innerHTML = R.map(r => `<div><span>${esc(r[0])}</span><b style="color:${r[2] || C.ink}">${r[1]}</b></div>`).join('');
       cv.setAttribute('aria-label', lab.describe());
     };
     const frame = t => {
@@ -61,6 +61,7 @@
     const S = live = {
       lab, host, inputs: [],
       onTick(f) { subs.push(f); return () => { subs = subs.filter(x => x !== f); }; },
+      slow: v => setSlow(v), pause: v => setPause(v),
       changed() { S.inputs.forEach(f => f()); showReadouts(); },
       set(p) { Object.assign(lab.p, p); lab.onParam && lab.onParam(Object.keys(p)); S.changed(); },
       reset() { Object.assign(lab.p, S.base); lab.reset && lab.reset(); setPause(false); S.changed(); },
@@ -86,11 +87,11 @@
   addEventListener('keydown', e => { if (e.key === 'Escape') { const el = $('.fake-full'); if (el) WL.fullscreen(el); } });
 
   // ---------- 控制面板 ----------
-  WL.controls = function (host, S, only) {
+  WL.controls = function (host, S, only, plain) {
     const lab = S.lab; S.inputs = [];
     const head = WL.node(`<div class="row"><h2>${WL.icon('sliders')}實驗控制</h2><button type="button" class="secondary">${WL.icon('reset')}重設</button></div>`);
-    $('button', head).onclick = () => S.reset(); host.appendChild(head);
-    lab.controls.filter(c => !only || only.includes(c.key)).forEach(c => {
+    $('button', head).onclick = () => S.reset(); if (!plain) host.appendChild(head);
+    lab.controls.filter(c => only ? only.includes(c.key) : !c.teach).forEach(c => {
       let n;
       if (c.type === 'range') {
         n = WL.node(`<div class="ctl"><label for="c-${c.key}">${esc(c.label)}</label><output></output>
