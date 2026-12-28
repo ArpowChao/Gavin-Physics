@@ -1450,7 +1450,7 @@ THREE.ColorManagement.legacyMode = false; // 顏色照網頁色碼顯示，不�
 const $ = id => document.getElementById(id), view = $('view'), T3 = THREE;
 const S = { parts:[], wires:[], id:1, res:null, power:true, sel:null, place:null, from:null, wcol:RED, flow:false, mis:null, undo:[] };
 let renderer;
-try { renderer = new T3.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true }); } catch (e) { view.innerHTML = '<p style="padding:30px;font-size:17px;">這台電腦的瀏覽器沒有開啟 3D 功能（WebGL），請改用另一個瀏覽器，或回到平面版麵包板。</p>'; throw e; }
+try { renderer = new T3.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true }); } catch (e) { view.innerHTML = '<p style="padding:30px;font-size:17px;">這台電腦的瀏覽器沒有開啟 3D 功能（WebGL），請改用另一個瀏覽器。也可以按「先跳過」，繼續下一步。</p>'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputEncoding = T3.sRGBEncoding; renderer.toneMapping = T3.ACESFilmicToneMapping; renderer.toneMappingExposure = .9; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 view.prepend(renderer.domElement); const cv = renderer.domElement; cv.tabIndex = 0; cv.setAttribute('aria-label', '3D 麵包板');
 const scene = new T3.Scene(), camera = new T3.PerspectiveCamera(32, 1, .5, 400);
