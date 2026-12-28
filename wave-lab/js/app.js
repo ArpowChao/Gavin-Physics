@@ -9,11 +9,12 @@
     root.innerHTML = `<section class="hero wrap"><div class="ht"><div><h1 tabindex="-1">${esc(K.h1)}${WL.spark}</h1><p>${esc(K.lead)}</p></div>
         <div class="cta"><a class="btn big" href="#${nx ? 'level-' + nx.id : 'vault'}">${begun ? (nx ? '繼續：' + esc(nx.title) : '挑戰最後任務') : '從第 1 關開始'}${icon('next')}</a><a class="btn soft big" href="#free-${Ls[0].id}">直接玩實驗</a></div></div>
         <div class="rope sheet"><canvas role="img" aria-label="${esc(K.heroAlt)}"></canvas><div class="grab${K.dark ? ' dk' : ''}" aria-hidden="true"><svg viewBox="0 0 120 70"><path d="M104 8C70 2 34 14 22 50M10 38l11 14 14-10"/></svg><span>${esc(K.heroTip)}</span></div></div></section>
-      <section class="wrap route"><div class="sec"><h2>學習路線</h2><p>完成 ${done} / ${Ls.length} 關。可以照順序，也可以挑想知道的問題先玩。</p></div>
-        <div class="cards ${Ls.length > 6 ? 'four' : ''}">${Ls.map((L, i) => `<a class="lcard" href="#level-${L.id}"><div class="pic">${WL.art[L.id]}</div><div class="tx-b"><p><b>${i + 1}</b>${esc(L.chapter)}</p><h3>${WL.clause(L.question)}</h3>${WL.starRow(WL.stars(L))}</div></a>`).join('')}</div></section>
+      <section class="wrap route"><div class="sec"><h2>學習路線</h2><p>完成 ${done} / ${Ls.length} 關。可以照順序，也可以挑想知道的問題先玩。</p></div>${K.chapters ? `<nav class="chnav" aria-label="章節">${K.chapters.map((c, k) => `<button type="button" data-ch="${k + 1}">第 ${k + 1} 章</button>`).join('')}</nav>` : ''}
+        ${(K.chapters || [null]).map((c, k) => { const own = Ls.filter(L => !c || L.ch === k + 1), ok = own.filter(L => WL.stars(L).every(Boolean)).length; return (c ? `<h3 class="chap" id="ch${k + 1}"><i>第 ${k + 1} 章</i>${esc(c)}<small>${ok} / ${own.length} 關</small></h3>` : '') + `<div class="cards ${Ls.length > 6 ? 'four' : ''}">` + own.map(L => { const i = Ls.indexOf(L); return `<a class="lcard" href="#level-${L.id}"><div class="pic">${WL.art[L.id]}</div><div class="tx-b"><p><b>${i + 1}</b>${esc(L.chapter)}</p><h3>${WL.clause(L.question)}</h3>${WL.starRow(WL.stars(L))}</div></a>`; }).join('') + '</div>'; }).join('')}</section>
       <section class="wrap"><a class="vbanner" href="#vault"><div><h2>${store.get().vault.solved ? '密碼已解開' : '最後任務：' + esc(K.vault.title)}</h2><p>${esc(K.vault.banner)}</p><span class="btn light">${store.get().vault.solved ? '再看一次' : esc(K.vault.enter)}${icon('next')}</span></div>${WL.room()}</a></section>
       <section class="wrap origin"><div class="sec"><h2>原本的教材都還在</h2><p>這裡是新版的試作，原網站完全沒有更動。想讀完整說明、例題和歷屆試題，從這裡過去。</p></div>
         <div class="links">${K.links.map(l => `<a href="${O + l[0]}" ${WL.PREVIEW ? 'target="_blank" rel="noopener"' : ''}><b>${l[1]}</b><span>${l[2]}</span></a>`).join('')}</div></section>`;
+    $$('[data-ch]', root).forEach(b => { b.onclick = () => $('#ch' + b.dataset.ch).scrollIntoView({ behavior: WL.reduced() ? 'auto' : 'smooth' }); });
     return K.hero($('.rope canvas', root));
   }
 

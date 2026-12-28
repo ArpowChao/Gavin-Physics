@@ -1,10 +1,31 @@
 /*
- * lessons.js：高一必修八關的外框。逐步教學的內容在 teach.js；欄位說明見 wave-lab/js/lessons.js。
- * 題目取自 gsat/data/questionBank.js（以題幹開頭比對）。
+ * lessons.js：高一必修 24 關的外框，依課本六章排列（ch 是第幾章）。逐步教學在 teach/；欄位說明見 wave-lab/js/lessons.js。
+ * 題目取自 gsat/data/questionBank.js（以題幹開頭比對）。有 vault 的八關會出現在最後的發射密碼任務。
  */
 WL.lessons = [
   {
-    id: 'coulomb', lab: 'coulomb', chapter: '2-3 靜電力', title: '電荷的推與拉', question: '兩個電荷離遠一倍，力會剩一半嗎？', goal: '看出靜電力和電量、距離的關係。', origin: 'node-N19',
+    id: 'scale', ch: 1, lab: 'scale', chapter: '1-2 單位與數量級', title: '從原子核到銀河', question: '原子核和原子，大小差幾倍？', goal: '用 10 的次方比較大小，並認識基本單位。', origin: 'node-N02',
+    predict: { story: '把一個原子放大到像 100 公尺寬的操場。', q: '這時候原子核有多大？', setup: {}, opts: ['像一輛車', '像一顆籃球', '像一粒小珠子'], truth: 2, reveal: '只有 1 毫米左右，原子核比原子小十萬倍。' },
+    tries: ['從水宮鳥一路縮小到原子核', '一路放大到銀河系', '切到「數量級」，找出 3.16 這個分界'],
+    op: { text: '調整前面的數字，找出「剛好會進位成 10⁹」的最小值。', setup: { mode: 'order', a: 6 }, controls: ['a'], test: l => Math.abs(l.p.a - 3.2) < .01, hint: '分界是 √10，大約 3.16。這把滑桿每格是 0.1。', done: '3.2 剛好超過 3.16，數量級進位成 10⁹。' },
+    bank: [{ stem: '原子直徑的數量級約為', back: 'ratio', hint: '你縮小到幾次方的時候看到原子？' }, { stem: '下列何者屬於 SI', back: 'base', hint: '基本單位只有七個，牛頓、庫侖都不在裡面。' }, { stem: '原子核的直徑約', back: 'ratio', hint: '原子核比原子小 10⁵ 倍，把 100 公尺也除以 10⁵。' }, { stem: '關於現行 SI 單位制', back: 'si', hint: '現在的定義都改用固定不變的常數。', bonus: true }],
+  },
+  {
+    id: 'atom', ch: 2, lab: 'atom', chapter: '2-1・2-2 原子的結構', title: '打進原子裡面', question: '看不見的原子，怎麼知道裡面有什麼？', goal: '從實驗證據推出電子和原子核。', origin: 'node-N06',
+    predict: { story: '拿很小很快的粒子，去射一片很薄的金箔。', q: '粒子大部分會怎樣？', setup: {}, opts: ['被彈回來', '卡在金箔裡', '直接穿過去'], truth: 2, reveal: '大部分直接穿過去，因為原子裡面幾乎是空的。' },
+    tries: ['比較兩種原子模型的結果', '換不同的金屬當陰極', '一層一層放大到夸克'],
+    op: { text: '自己瞄準！讓 α 粒子幾乎沿原路彈回來（偏轉超過 150 度）。', setup: { mode: 'shot', model: 'core', aim: .6 }, controls: ['aim'], test: l => l.ang() > 150, prog: l => l.ang() == null ? '發射中' : '上一顆偏轉 ' + l.ang().toFixed(0) + ' 度', hint: '原子核在正中心。瞄得越準，推力越大。', done: '要正面對準原子核才會彈回來，差一點點就穿過去了，可見原子核很小。' },
+    bank: [{ stem: '關於物質組成的層次', back: 'quark', hint: '照著「物質、原子、原子核、質子中子、夸克」的順序想。' }, { stem: '拉塞福金箔散射實驗中，大多數', back: 'empty', hint: '大多數穿過去、極少數彈回來，要同時解釋兩件事。' }, { stem: '比較陰極射線與拉塞福', back: 'core', hint: '一個實驗找到電子，另一個找到原子核，不要混在一起。', bonus: true }],
+  },
+  {
+    id: 'forces', ch: 2, lab: 'forces', chapter: '2-3 基本交互作用', title: '世界上的四種力', question: '原子核裡都是正電，怎麼不會炸開？', goal: '分清楚四種基本作用力各管什麼。', origin: 'node-N27',
+    predict: { story: '你用手推桌子。', q: '桌子推你的力，骨子裡是哪一種力？', setup: {}, opts: ['重力', '電磁力', '一種特別的「推力」'], truth: 1, reveal: '是電磁力：手和桌子的電子互相排斥。' },
+    tries: ['關掉強力，看原子核會怎樣', '把兩個質子慢慢拉近', '讓中子衰變'],
+    op: { text: '調整距離，讓兩個質子不再互相推開，而是互相拉住。', setup: { mode: 'pair', r: 7 }, controls: ['r'], test: l => l.net() > 0, hint: '強力只有在很近的距離才會出現。', done: '靠近到約 2 × 10⁻¹⁵ 公尺以內，強力贏過靜電力。' },
+    bank: [{ stem: '自然界四種基本交互作用中', back: 'order', hint: '能把質子硬黏在一起的，和兩顆質子之間小到可以不管的，各是哪一種？' }, { stem: '日常生活中的摩擦力', back: 'touch', hint: '想想手壓桌子時，是誰和誰在互相排斥。' }, { stem: '關於四大基本交互作用的特性', back: 'grav', hint: '先分長程、短程，再看各自管什麼。', bonus: true }],
+  },
+  {
+    id: 'coulomb', ch: 2, lab: 'coulomb', chapter: '2-3 靜電力', title: '電荷的推與拉', question: '兩個電荷離遠一倍，力會剩一半嗎？', goal: '看出靜電力和電量、距離的關係。', origin: 'node-N19',
     predict: { story: '兩顆帶電的球互相推來推去。現在把它們的距離拉開成 2 倍。', q: '推力會變成原來的多少？', setup: {}, opts: ['剩一半', '剩四分之一', '沒有變'], truth: 1, reveal: '距離變 2 倍，力只剩四分之一。' },
     tries: ['把乙球換成負電，看箭頭方向', '甲、乙電量差很多時，比較兩邊受的力', '距離從 1 格拉到 6 格，看力掉得多快'],
     op: { text: '兩球各帶 1 份電，現在相距 6 格。只能動距離，讓力變成原來的 4 倍。', setup: { q1: 1, q2: 1, r: 6 }, controls: ['r'], test: l => Math.abs(l.F() - 4) < .01, prog: l => `現在的力是原來的 ${l.F().toFixed(1)} 倍`, hint: '力和距離的平方成反比。要變 4 倍，距離要變成原來的幾分之一？', done: '6 格變 3 格，距離剩一半，力就變成 4 倍。' },
@@ -12,7 +33,14 @@ WL.lessons = [
     vault: { spot: '兩顆帶電球', text: '兩顆帶電球互相吸引。後來一顆的電量變 4 倍，另一顆變 2 倍，距離也變成 2 倍。', ask: '力變成原來的幾倍？', ans: 2, preset: { q1: 1, q2: -1, r: 2 }, back: '電量的部分是 4 × 2，距離的部分要除以 2 的平方。' },
   },
   {
-    id: 'graph', lab: 'graph', chapter: '3-1 物體運動的描述', title: '會說話的圖', question: '車子停下的那一瞬間，加速度也是零嗎？', goal: '從 v–t 圖讀出速度、加速度和位移。', origin: 'node-N03',
+    id: 'decay', ch: 2, lab: 'decay', chapter: '2-3・5-4 放射性', title: '會自己變身的原子', question: '考古學家怎麼知道木頭有幾歲？', goal: '認識三種射線，並用半衰期算時間。', origin: 'node-N26',
+    predict: { story: '有 64 個不穩定的原子核，過了一段時間剩 32 個。', q: '再過一樣長的時間，會剩幾個？', setup: {}, opts: ['0 個，全部衰變完', '16 個', '32 個，不會再變'], truth: 1, reveal: '每次都剩下「剩下的一半」，所以是 16 個。' },
+    tries: ['用不同的東西擋三種射線', '按半衰期按到只剩 2 個', '從鈾開始，自己做一條衰變鏈'],
+    op: { text: '從鈾-238 開始，讓它變成鏷-234（原子序 91）。', setup: { mode: 'chain' }, controls: ['alpha', 'beta'], test: l => l.Z() === 91 && l.A() === 234, prog: l => '現在：質量數 ' + l.A() + '、原子序 ' + l.Z(), hint: '質量數要少 4，只有一種衰變做得到。之後原子序再加 1。', done: '先 α（92 → 90），再 β（90 → 91）。做錯了可以按重設。' },
+    bank: [{ stem: '關於 $\\alpha$、$\\beta$、$\\gamma$ 三種射線', back: 'pen', hint: '一個是原子核、一個是電子、一個是電磁波。' }, { stem: '關於放射性同位素的「半衰期」', back: 'half', hint: '加熱會改變半衰期嗎？兩個半衰期之後還剩多少？' }, { stem: '關於核反應方程式與衰變規則', back: 'beta', hint: '分別檢查質量數和原子序的變化。', bonus: true }],
+  },
+  {
+    id: 'graph', ch: 3, lab: 'graph', chapter: '3-1 物體運動的描述', title: '會說話的圖', question: '車子停下的那一瞬間，加速度也是零嗎？', goal: '從 v–t 圖讀出速度、加速度和位移。', origin: 'node-N03',
     predict: { story: '水宮鳥往前衝，每秒慢一點，停了一下，然後開始倒退。', q: '速度剛好是零的那一瞬間，加速度是？', setup: {}, opts: ['也是零，因為停住了', '不是零', '不一定，要看車子多重'], truth: 1, reveal: '速度是零，但加速度一直都在，所以車子才會接著倒退。' },
     tries: ['加速度設成 0，看圖線的樣子', '起始速度 8、加速度 −2，看車子怎麼跑', '拖曳圖上的時間，對照車子的位置'],
     op: { text: '起始速度固定 2 m/s。調整加速度，讓車子第 4 秒時離起點 24 m。', setup: { v0: 2, a: 0, t: 4, still: true }, controls: ['a'], test: l => Math.abs(l.x(4) - 24) < .05 && Math.abs(l.p.t - 4) < .05, prog: l => `第 4 秒離起點 ${l.x(4).toFixed(0)} m`, hint: '看圖線下方的面積：底是 4 秒，要讓梯形面積等於 24。', done: '加速度 2 m/s²。梯形面積（2 + 10）× 4 ÷ 2 = 24。' },
@@ -20,7 +48,7 @@ WL.lessons = [
     vault: { spot: '測速儀表', text: '一台車從靜止出發，每秒加速 2 m/s，共跑了 3 秒。', ask: '離起點幾公尺？', ans: 9, preset: { v0: 0, a: 1, t: 0, still: true }, back: '3 秒時速度是 6 m/s。圖線下方是三角形，面積 = 底 × 高 ÷ 2。' },
   },
   {
-    id: 'force', lab: 'force', chapter: '3-2 牛頓運動定律', title: '推車大挑戰', question: '推力和阻力一樣大，車子會停下來嗎？', goal: '用合力判斷物體會加速、減速還是維持原樣。', origin: 'node-N04',
+    id: 'force', ch: 3, lab: 'force', chapter: '3-2 牛頓運動定律', title: '推車大挑戰', question: '推力和阻力一樣大，車子會停下來嗎？', goal: '用合力判斷物體會加速、減速還是維持原樣。', origin: 'node-N04',
     predict: { story: '車子正在往前跑。推它的力和擋它的力剛好一樣大。', q: '接下來車子會？', setup: {}, opts: ['慢慢停下來', '馬上停住', '用同樣的速率一直跑'], truth: 2, reveal: '合力是零，速率不變，車子一直用原來的速率前進。' },
     tries: ['不推也不擋，給它一個起始速度', '同樣的力，換不同質量的車', '打開摩擦，看車子多久停下來'],
     op: { text: '車子 4 kg，左邊有 6 N 的力擋著。調整向右的力，讓加速度剛好是 2 m/s²，方向向右。', setup: { m: 4, L: 6, R: 0, v0: 0, fric: false, mode: 'cart' }, controls: ['R'], test: l => l.p.m === 4 && l.p.L === 6 && l.net() === 8, hint: '先算需要多少合力：F = 4 × 2。再加上要抵消的 6 N。', done: '合力要 8 N，加上抵消的 6 N，所以要推 14 N。' },
@@ -28,7 +56,14 @@ WL.lessons = [
     vault: { spot: '推進器', text: '2 kg 的物體在光滑平面上，同時受到向右 12 N 和向左 2 N 的力。', ask: '加速度是幾 m/s²？', ans: 5, preset: { R: 4, L: 0, m: 2, mode: 'cart' }, back: '方向相反要相減，先求合力，再除以質量。' },
   },
   {
-    id: 'orbit', lab: 'orbit', chapter: '3-3 天體運動', title: '繞著太陽跑', question: '行星靠近太陽時，會跑得比較快嗎？', goal: '用克卜勒三定律描述行星怎麼繞太陽。', origin: 'node-N07',
+    id: 'spring', ch: 3, lab: 'spring', chapter: '3-2 彈力與摩擦力', title: '會調整的摩擦力', question: '推不動的箱子，摩擦力有多大？', goal: '用虎克定律算彈力，並分清靜摩擦和動摩擦。', origin: 'node-N05',
+    predict: { story: '你用 5 N 推一個重 50 N 的箱子，它沒有動。', q: '摩擦力是多少？', setup: {}, opts: ['0，因為沒有動', '5 N', '50 N'], truth: 1, reveal: '5 N，剛好抵消你的推力。' },
+    tries: ['換硬的彈簧，掛一樣的重量', '慢慢加大拉力，看摩擦力', '疊上第二個箱子'],
+    op: { text: '換成硬彈簧（200 N/m）了。讓它剛好伸長 3 公分。', setup: { mode: 'spring', k: 200, F: 0 }, controls: ['F'], test: l => l.p.k === 200 && l.p.F === 6, prog: l => '現在伸長 ' + l.cm().toFixed(1) + ' 公分', hint: 'F = kx，x 要用公尺：200 × 0.03。', done: '200 × 0.03 = 6 N。' },
+    bank: [{ stem: '在彈性限度內，關於彈簧彈力', back: 'hooke', hint: '回想表格：重量 2 倍，伸長 2 倍。彈力的方向呢？' }, { stem: '重 $50$ N 的木箱靜置', back: 'static', hint: '還沒動的時候，合力是多少？' }, { stem: '水平地面上的木塊受「由零漸增」', back: 'kin', hint: '把過程分成「還沒動」和「滑動後」兩段來看。', bonus: true }],
+  },
+  {
+    id: 'orbit', ch: 3, lab: 'orbit', chapter: '3-3 天體運動', title: '繞著太陽跑', question: '行星靠近太陽時，會跑得比較快嗎？', goal: '用克卜勒三定律描述行星怎麼繞太陽。', origin: 'node-N07',
     predict: { story: '行星的軌道不是正圓，有時離太陽近，有時離太陽遠。', q: '離太陽比較近的時候，行星跑得？', setup: {}, opts: ['比較快', '比較慢', '一樣快'], truth: 0, reveal: '離太陽越近，跑得越快。' },
     tries: ['把軌道調到最扁，看行星的快慢', '關掉太陽的引力', '半徑 1 格和 4 格，比較繞一圈的時間'],
     op: { text: '調整軌道的形狀，讓行星在近日點的速率剛好是遠日點的 3 倍。', setup: { a: 2.5, e: 0, sect: false, grav: true }, controls: ['e'], test: l => Math.abs(l.ratio() - 3) < .05, hint: '軌道越扁，近日點越近、遠日點越遠，速率差越多。看著下面的倍數調。', done: '這時遠日點的距離剛好也是近日點的 3 倍：遠 3 倍，慢 3 倍。' },
@@ -36,7 +71,7 @@ WL.lessons = [
     vault: { spot: '星圖', text: '有一顆行星繞太陽一圈要 8 年。地球離太陽的距離當作 1。', ask: '它離太陽的距離是多少？', ans: 4, preset: { a: 1, e: 0 }, back: 'T² = 8 × 8 = 64，什麼數的三次方是 64？' },
   },
   {
-    id: 'induct', lab: 'induct', chapter: '4-1・4-2 電與磁', title: '電和磁變魔術', question: '沒有電池，線圈怎麼會有電？', goal: '知道什麼時候會有感應電流，以及電流的方向。', origin: 'node-N21',
+    id: 'induct', ch: 4, lab: 'induct', chapter: '4-1・4-2 電與磁', title: '電和磁變魔術', question: '沒有電池，線圈怎麼會有電？', goal: '知道什麼時候會有感應電流，以及電流的方向。', origin: 'node-N21',
     predict: { story: '把一根很強的磁鐵放進線圈裡，然後放著不動。線圈沒有接電池。', q: '線圈裡會有電流嗎？', setup: {}, opts: ['會，磁鐵越強電流越大', '不會，磁鐵要動才會有', '不管怎樣都不會有'], truth: 1, reveal: '磁鐵不動就沒有電流；推進去或拉出來的時候才有。' },
     tries: ['慢慢推和快速推，比較指針', '換成 S 極再推一次', '用手拖著磁鐵來回動'],
     op: { text: '現在 S 極朝著線圈。想辦法讓指針往「右」偏。', setup: { mode: 'coil', pole: 'S', x: -2.9, spd: 'fast' }, controls: ['in', 'out', 'spd'], test: l => !!(l.act && l.act.done && l.act.sign > 0 && l.act.pole === 'S'), hint: 'N 極推進去時是往右偏。換成 S 極，方向會相反；推改成拉，方向也會相反。', done: 'S 極拉出來，兩次相反剛好轉回來，指針就往右了。' },
@@ -44,7 +79,42 @@ WL.lessons = [
     vault: { spot: '線圈和磁鐵', text: '① 磁鐵放在線圈裡不動　② 磁鐵推進線圈　③ 磁鐵從線圈拉出來　④ 磁鐵不動，線圈自己靠過去。', ask: '有幾種情況會產生感應電流？', ans: 3, preset: { mode: 'coil', pole: 'N', x: -2.9 }, back: '只要穿過線圈的磁場有「改變」就算，誰在動不重要。' },
   },
   {
-    id: 'doppler', lab: 'doppler', chapter: '4-5 都卜勒效應', title: '救護車的歌', question: '救護車開過去之後，聲音怎麼變低了？', goal: '用波長的變化，說明聽到的音調為什麼會變。', origin: 'node-N15',
+    id: 'home', ch: 4, lab: 'home', chapter: '4-2 家庭用電', title: '別再跳電了', question: '為什麼同時開吹風機和微波爐會跳電？', goal: '用總電流判斷用電安不安全。', origin: 'node-N22',
+    predict: { story: '廚房同時開了好幾台大功率的電器，突然跳電。', q: '是因為什麼太大？', setup: {}, opts: ['電壓', '總電流', '某一台壞掉了'], truth: 1, reveal: '是總電流超過開關的上限，電壓一直都是 110 V。' },
+    tries: ['比較串聯和並聯，關掉一顆燈泡', '一台一台打開，看總電流', '找出最多能同時開哪些電器'],
+    op: { text: '同時開「三台」電器，而且不能跳電。', setup: { mode: 'house', a: false, b: false, c: false, d: false }, controls: ['a', 'b', 'c', 'd'], test: l => l.count() === 3 && !l.over(), prog: l => '開了 ' + l.count() + ' 台，' + l.I().toFixed(1) + ' A' + (l.over() ? '，跳電了' : ''), hint: '20 A × 110 V = 2200 W，總功率不能超過這個數字。', done: '總功率在 2200 W 以內就安全。' },
+    bank: [{ stem: '家庭中各電器', back: 'par', hint: '關掉電視，冰箱會不會停？' }, { stem: '廚房同時開啟多個大功率電器', back: 'why', hint: '電壓有變嗎？主線上的電流呢？' }, { stem: '關於家庭用電與安全', back: 'cord', hint: '開關要裝在主線上，才量得到總電流。', bonus: true }],
+  },
+  {
+    id: 'em', ch: 4, lab: 'em', chapter: '4-3 電磁波', title: '看不見的光', question: '手機訊號和 X 光，竟然是同一種東西？', goal: '知道電磁波怎麼產生，以及頻率和波長的關係。', origin: 'node-N18',
+    predict: { story: 'X 射線可以穿過身體，無線電波不行。', q: '在真空中，誰跑得比較快？', setup: {}, opts: ['X 射線', '無線電波', '一樣快'], truth: 2, reveal: '一樣快，都是光速，差別在頻率和波長。' },
+    tries: ['讓電荷來回振動', '拉動頻率，看波長怎麼變', '改變開口的大小，看波怎麼散開'],
+    op: { text: '找出波長大約是 10⁻² 公尺（1 公分）的電磁波。', setup: { mode: 'spec', f: 17, air: false }, controls: ['f'], test: l => Math.round(Math.log10(l.lam())) === -2, prog: l => '現在是' + l.band()[2], hint: '用 v = fλ：3 × 10⁸ ÷ 0.01 是多少？', done: '頻率約 3 × 10¹⁰ Hz，是微波。' },
+    bank: [{ stem: '下列電磁波依「頻率由低到高」', back: 'spec', hint: '從左到右：無線電波在最左邊，γ 射線在最右邊。' }, { stem: '無線電波與 X 射線在「真空中」', back: 'speed', hint: '拉動頻率時，速率的數字有變嗎？' }, { stem: '關於電磁波的性質與應用', back: 'use', hint: '電磁波需要介質嗎？每個光子的能量和頻率有關。', bonus: true }],
+  },
+  {
+    id: 'wave', ch: 4, lab: 'rope', chapter: '4-4 波的基本性質', title: '繩子上的波', question: '波往右跑，繩子有跟著跑嗎？', goal: '認識波長、頻率、波速，會用 v = fλ。', origin: 'node-N14',
+    predict: { story: '你抖一下繩子，一個波往右跑過去。', q: '繩子上的一小段會怎麼動？', setup: {}, opts: ['跟著波往右跑', '只在原地上下動', '完全不動'], truth: 1, reveal: '只在原地上下動，跑過去的是波形和能量。' },
+    tries: ['點一下繩子，盯著橘色珠子', '改變頻率，看波長', '換成粗繩，看波速'],
+    op: { text: '繩子不准換。把波長調成 0.80 公尺。', setup: { f: 1, F: 4, mu: 'thin', race: false }, controls: ['f'], test: l => Math.abs(l.lam() - .8) < .01, hint: '這條繩子的波速是 4 m/s。f = v ÷ λ。', done: '4 ÷ 0.8 = 5 Hz。' },
+    bank: [{ stem: '波速 $v$、頻率 $f$ 與波長', back: 'v', hint: '每秒跑出 f 個波長。' }, { stem: '繩波沿水平繩子向右傳播時', back: 'bead', hint: '回想那顆橘色珠子。' }, { stem: '繩波由細繩傳入粗繩後', back: 'thick', hint: '頻率由誰決定？波速由誰決定？', bonus: true }],
+  },
+  {
+    id: 'refract', ch: 4, lab: 'light', chapter: '4-4 反射與折射', title: '轉彎的光', question: '筷子插進水裡，為什麼看起來斷了？', goal: '用快慢解釋光的折射。', origin: 'node-N16',
+    predict: { story: '光從空氣斜斜地射進水裡，轉了一個彎。', q: '為什麼會轉彎？', setup: {}, opts: ['水把光推開', '光在水裡跑得比較慢', '光在水裡變了顏色'], truth: 1, reveal: '因為光在水裡跑得比較慢。' },
+    tries: ['比較入射角和反射角', '改從水裡往上照，慢慢加大角度', '換成玻璃或鑽石'],
+    op: { text: '光從空氣射進水裡。調整入射角，讓折射角大約是 40°。', setup: { a: 20, from: 'top', top: 'air', bot: 'water' }, controls: ['a'], test: l => { const c = l.calc(); return !c.tir && Math.abs(c.b - 40) < .5; }, hint: '進到水裡會偏向法線，所以入射角要比 40° 大。', done: '入射角大約 58.5°，比 40° 大，因為光在水裡變慢。' },
+    bank: [{ stem: '光的反射定律內容', back: 'reflect', hint: '兩個角度一樣大。粗糙的表面也遵守嗎？' }, { stem: '光從空氣斜射進入水中時折射線', back: 'slow', hint: '回想走進沙灘的隊伍。' }, { stem: '波（含光波）跨越介質界面折射時', back: 'f', hint: '波速、波長、頻率，哪一個不變？', bonus: true }],
+  },
+  {
+    id: 'fringe', ch: 4, lab: 'slit', chapter: '4-4 光的干涉', title: '光加光變暗', question: '兩道光疊在一起，怎麼反而變暗？', goal: '用波的疊加解釋亮紋和暗紋。', origin: 'node-N17',
+    predict: { story: '屏幕上已經有一道光，再加一道一樣的光。', q: '屏幕上每個地方都會變亮嗎？', setup: {}, opts: ['會，每個地方都變亮', '不會，有些地方反而變暗'], truth: 1, reveal: '有些地方變成全暗，因為兩個波互相抵消。' },
+    tries: ['遮住、打開下面的縫', '拖動 P 點，看兩個波的步調', '換不同顏色的光'],
+    op: { text: '把 P 點移到第 2 亮紋（多走剛好 2 個波長）。', setup: { y: 0, nm: 600, d: .2, L: 1, cover: false }, controls: ['y'], test: l => Math.abs(l.path() - 2) < .04, hint: '相鄰亮紋間距 3.0 mm，第 2 亮紋在哪裡？', done: '3.0 × 2 = 6.0 mm。' },
+    bank: [{ stem: '楊氏雙狹縫實驗中', back: 'rule', hint: '亮紋是步調相同，差的是整數個波長。' }, { stem: '為什麼雙狹縫干涉實驗被視為', back: 'wave', hint: '粒子越加越多，會變少嗎？' }],
+  },
+  {
+    id: 'doppler', ch: 4, lab: 'doppler', chapter: '4-5 都卜勒效應', title: '救護車的歌', question: '救護車開過去之後，聲音怎麼變低了？', goal: '用波長的變化，說明聽到的音調為什麼會變。', origin: 'node-N15',
     predict: { story: '救護車從你面前開過去，警報聲突然變低。', q: '為什麼會變低？', setup: {}, opts: ['警報器自己換了聲音', '警報器沒變，是傳到耳朵的波變了', '因為離得比較遠，聲音比較小'], truth: 1, reveal: '警報器一直發出同樣的聲音，是傳到你這裡的波被拉長了。' },
     tries: ['車子不動，看兩邊的圈圈', '讓車子向右開，比較左右兩邊', '打開聲音，換站到另一邊聽'],
     op: { text: '你站在右邊。讓你聽到的警報聲變「低」。', setup: { mode: 'wave', u: 0, ear: 'R' }, controls: ['u', 'sound'], test: l => l.p.ear === 'R' && l.p.u <= -.2, hint: '要變低，波就要被拉長。車子應該靠近你，還是離開你？', done: '車子往左開，離你越來越遠，波長變長，音調就變低。' },
@@ -52,7 +122,7 @@ WL.lessons = [
     vault: { spot: '通訊天線', text: '① 救護車朝你開來　② 救護車離你而去　③ 車子不動，你跑向它　④ 你和車子都不動　⑤ 你坐在救護車上。', ask: '有幾種情況，聽到的音調會變高？', ans: 2, preset: { mode: 'wave', u: .4, ear: 'R' }, back: '只看你和車子是不是「互相接近」。' },
   },
   {
-    id: 'energy', lab: 'energy', chapter: '5-1・5-3 能量的形式與守恆', title: '滑板與能量', question: '比較重的人滑下來，會比較快嗎？', goal: '用能量守恆算出滑到底的速率。', origin: 'node-N09',
+    id: 'energy', ch: 5, lab: 'energy', chapter: '5-1・5-3 能量的形式與守恆', title: '滑板與能量', question: '比較重的人滑下來，會比較快嗎？', goal: '用能量守恆算出滑到底的速率。', origin: 'node-N09',
     predict: { story: '兩個人從一樣高的光滑坡道滑下來，一個輕、一個重。', q: '滑到最低點時，誰比較快？', setup: {}, opts: ['重的比較快', '輕的比較快', '一樣快'], truth: 2, reveal: '同樣的高度，滑到底的速率一樣，跟質量沒有關係。' },
     tries: ['出發高度調高，看底部的速率', '打開摩擦，看能量變成什麼', '換不同質量再滑一次'],
     op: { text: '光滑的軌道。調整出發高度，讓滑到最低點的速率剛好是 6 m/s。', setup: { mode: 'skate', h: 4, m: 2, fric: false, stop: 'low' }, controls: ['h'], test: l => Math.abs(Math.sqrt(20 * l.p.h) - 6) < .05, prog: l => `最低點速率 ${Math.sqrt(20 * l.p.h).toFixed(1)} m/s`, hint: '用 v² = 2gh：36 = 2 × 10 × h。', done: 'h = 36 ÷ 20 = 1.8 m。' },
@@ -60,11 +130,53 @@ WL.lessons = [
     vault: { spot: '燃料槽', text: '從 0.8 m 高的光滑坡道由靜止滑下，g = 10 m/s²。', ask: '滑到最低點的速率是幾 m/s？', ans: 4, preset: { mode: 'skate', h: 2, m: 2, stop: 'low' }, back: 'v² = 2 × 10 × 0.8 = 16。' },
   },
   {
-    id: 'photo', lab: 'photo', chapter: '6-1 光電效應', title: '把電子打出來', question: '光夠亮，就一定打得出電子嗎？', goal: '說明光的顏色和亮度，各自決定了什麼。', origin: 'node-N23',
+    id: 'heat', ch: 5, lab: 'heat', chapter: '5-2 熱與溫度', title: '分子在跳舞', question: '27 °C 變成 54 °C，算是兩倍熱嗎？', goal: '分清楚熱和溫度，會用絕對溫度。', origin: 'node-N10',
+    predict: { story: '100 公克的水和 100 公克的鐵，給一樣多的熱。', q: '誰會變得比較燙？', setup: {}, opts: ['水', '鐵', '一樣'], truth: 1, reveal: '鐵。水的比熱大，很難升溫。' },
+    tries: ['給水和鐵一樣多的熱', '把熱鐵塊放進冷水', '把氣體加熱到 500 °C'],
+    op: { text: '氣體現在是 27 °C。讓分子的平均動能剛好變成 2 倍。', setup: { mode: 'gas', c: 27 }, controls: ['c'], test: l => l.K() === 600, prog: l => '現在是 ' + (l.K() / 300).toFixed(2) + ' 倍', hint: '先換成絕對溫度：27 °C 是 300 K，2 倍是 600 K，再換回攝氏。', done: '600 − 273 = 327 °C，不是 54 °C。' },
+    bank: [{ stem: '「比熱」的物理意義', back: 's', hint: '是「溫度升高 1 度需要多少熱」。' }, { stem: '將高溫鐵塊投入低溫水中', back: 'eq', hint: '熱往哪邊流？什麼時候停？' }, { stem: '從微觀角度來看，「絕對溫度」', back: 'gas', hint: '溫度升高時，分子的什麼變大了？' }, { stem: '密閉容器內的理想氣體由', back: 'ke', hint: '先把兩個溫度都換成 K，再相除。' }, { stem: '質量相同的水塊與鐵塊', back: 's', hint: '比熱大代表難升溫，和傳熱快慢無關。', bonus: true }],
+  },
+  {
+    id: 'eff', ch: 5, lab: 'eff', chapter: '5-3 能量轉換與效率', title: '不見的能量', question: '能量明明守恆，為什麼還要省電？', goal: '會算效率，並知道能量為什麼會「退化」。', origin: 'node-N12',
+    predict: { story: '一台機器輸入 100 J，有用的輸出只有 40 J。', q: '另外 60 J 去哪了？', setup: {}, opts: ['消失了', '變成熱散掉了', '存在機器裡'], truth: 1, reveal: '變成廢熱散到四周，總量還是 100 J。' },
+    tries: ['改變效率，看廢熱', '轉換兩次，看剩多少', '讓熱從冷的地方流到熱的地方'],
+    op: { text: '第一次轉換的效率固定 50%。調整第二次，讓總效率是 40%。', setup: { mode: 'two', e1: 50, e2: 30 }, controls: ['e2'], test: l => l.p.e1 === 50 && Math.abs(l.out() - 40) < .1, prog: l => '現在總效率 ' + l.out().toFixed(0) + '%', hint: '總效率是相乘：0.5 × ？ = 0.4。', done: '0.5 × 0.8 = 0.4。' },
+    bank: [{ stem: '下列何者是熱力學第二定律', back: 'law2', hint: '熱會自己從冷的流到熱的嗎？' }, { stem: '「能量退化」指的是', back: 'degrade', hint: '總量有變少嗎？變成了什麼？' }, { stem: '抽蓄水力發電廠在離峰時', back: 'pump', hint: '放進去 100，拿回來會超過 100 嗎？', bonus: true }],
+  },
+  {
+    id: 'nuke', ch: 5, lab: 'nuke', chapter: '5-4 質能互換與核能', title: '一公克的力量', question: '太陽為什麼可以燒這麼久？', goal: '用質量虧損說明核能從哪裡來。', origin: 'node-N13',
+    predict: { story: '一個鈾原子核分裂成好幾塊。把所有碎片都收集起來秤重。', q: '總質量和分裂前比？', setup: {}, opts: ['一樣重', '輕一點點', '重一點點'], truth: 1, reveal: '輕了一點點，少掉的質量變成能量。' },
+    tries: ['讓連鎖反應擴散，再插入控制棒', '比較核分裂和核融合', '讓 0.1 公克的質量消失'],
+    op: { text: '調整消失的質量，讓放出的能量剛好是 4.5 × 10¹³ J。', setup: { mode: 'mass', dm: 0 }, controls: ['dm'], test: l => Math.abs(l.p.dm - .5) < .01, hint: '1 公克是 9 × 10¹³ J，一半的能量要多少質量？', done: '0.5 公克就有這麼多能量。' },
+    bank: [{ stem: '質能互換關係式', back: 'emc', hint: 'Δm 是「消失的」質量，不是全部的質量。' }, { stem: '核能發電廠釋放巨大能量', back: 'mass', hint: '跟燃燒有關嗎？天平往哪邊歪？' }, { stem: '關於核分裂與核聚變', back: 'cmp', hint: '太陽用哪一種？現在的電廠用哪一種？（核聚變就是核融合）', bonus: true }],
+  },
+  {
+    id: 'photo', ch: 6, lab: 'photo', chapter: '6-1 光電效應', title: '把電子打出來', question: '光夠亮，就一定打得出電子嗎？', goal: '說明光的顏色和亮度，各自決定了什麼。', origin: 'node-N23',
     predict: { story: '用紅光照一塊金屬板，沒有電子跑出來。', q: '怎麼做才能讓電子跑出來？', setup: {}, opts: ['把紅光開到最亮', '照久一點，讓能量累積', '再亮、再久都沒用，要換顏色'], truth: 2, reveal: '紅光再亮、照再久都沒用，換成頻率比較高的光就可以。' },
     tries: ['紅光開到最強', '慢慢換顏色，找到剛好有電子的地方', '同一種光，換三種金屬'],
     op: { text: '金屬乙的電子脫離需要 3 eV。讓電子的最大動能是 1.5 eV，而且每秒跑出 8 個。', setup: { W: 'b', E: 2, I: 1 }, controls: ['E', 'I'], test: l => l.p.W === 'b' && Math.abs(l.Ek() - 1.5) < .01 && l.p.I === 8, prog: l => l.can() ? `最大動能 ${l.Ek().toFixed(1)} eV，每秒 ${l.p.I} 個` : '還沒有電子跑出來', hint: '光子能量 = 脫離需要的 + 剩下的動能。個數由光的強度決定。', done: '3 + 1.5 = 4.5 eV 決定動能，強度 8 決定個數，兩件事分開管。' },
     bank: [{ stem: '愛因斯坦光電效應方程', back: 'W', hint: '光子的能量先付了一筆錢，剩下的才變成動能。' }, { stem: '光電效應實驗中，增強入射光的「強度」', back: 'int', hint: '強度變大，是光子變多，還是每顆光子的能量變大？' }, { stem: '關於光電效應實驗及其意義', back: 'why', hint: '先看頻率夠不夠，再看強度。', bonus: true }],
     vault: { spot: '太陽能板', text: '每顆光子的能量是 10 eV，照在功函數 3 eV 的金屬上。', ask: '跑出來的電子，最大動能是幾 eV？', ans: 7, preset: { W: 'b', E: 5, I: 3 }, back: '光子的能量減掉脫離需要的能量。' },
+  },
+  {
+    id: 'black', ch: 6, lab: 'black', chapter: '6-1 黑體輻射', title: '星星的顏色', question: '藍色的星和紅色的星，哪一顆比較熱？', goal: '用溫度解釋發光的顏色，認識能量量子化。', origin: 'node-N28',
+    predict: { story: '夜空裡有紅色的星，也有藍白色的星。', q: '哪一種表面比較熱？', setup: {}, opts: ['紅色的', '藍白色的', '顏色和溫度無關'], truth: 1, reveal: '藍白色的比較熱，因為溫度越高，最強的波長越短。' },
+    tries: ['從 3000 K 加到 7000 K', '打開古典物理的預測', '增加地球的溫室氣體'],
+    op: { text: '調整溫度，讓最強的波長剛好是 500 nm。', setup: { mode: 'star', T: 3000, old: false }, controls: ['T'], test: l => l.p.T === 6000, hint: '3000 K 時是 1000 nm。波長要變一半，溫度要變幾倍？', done: '6000 K，差不多就是太陽表面的溫度。' },
+    bank: [{ stem: '根據普朗克黑體輻射理論', back: 'T4', hint: '溫度 2 倍，總輻射是 16 倍。16 是 2 的幾次方？' }, { stem: '在十九世紀末，古典物理', back: 'hf', hint: '普朗克假設能量不是連續的。' }, { stem: '關於地球的能量平衡', back: 'gh', hint: '溫室氣體擋的是可見光還是紅外線？', bonus: true }],
+  },
+  {
+    id: 'matter', ch: 6, lab: 'matter', chapter: '6-2・6-3 物質波', title: '電子的波紋', question: '電子是一顆一顆的，怎麼會有波？', goal: '用雙狹縫實驗說明波粒二象性。', origin: 'node-N25',
+    predict: { story: '把電子一顆一顆射向兩條細縫，累積幾千顆。', q: '屏幕上會看到什麼？', setup: {}, opts: ['兩堆點', '平均散開的點', '一條一條的條紋'], truth: 2, reveal: '出現條紋，表示電子也有波動性。' },
+    tries: ['一顆一顆慢慢射', '改變電子的速率', '一次射 1000 顆'],
+    op: { text: '電子的速率是 4 倍，條紋太密了。讓條紋間距變成現在的 2 倍寬，再射至少 500 顆確認。', setup: { v: 4, what: 'e' }, controls: ['v', 'many'], test: l => l.p.v === 2 && l.n() >= 500, hint: '間距和波長成正比，波長和速率成反比。', done: '速率從 4 倍降到 2 倍，波長變 2 倍，條紋就變 2 倍寬。' },
+    bank: [{ stem: '德布羅意提出的「物質波」', back: 'lam', hint: '波長和質量、速率有什麼關係？' }, { stem: '為什麼日常生活中的棒球', back: 'ball', hint: '不是沒有波，是波長怎樣？' }, { stem: '關於電子雙狹縫干涉實驗', back: 'stripe', hint: '一顆一顆射，條紋還在嗎？', bonus: true }],
+  },
+  {
+    id: 'spectrum', ch: 6, lab: 'spectrum', chapter: '6-4 原子光譜', title: '原子的指紋', question: '沒去過太陽，怎麼知道上面有什麼？', goal: '用能階解釋原子光譜。', origin: 'node-N24',
+    predict: { story: '讓氫氣發光，再用三稜鏡把光分開。', q: '會看到什麼？', setup: {}, opts: ['完整的彩虹', '只有幾條細細的線', '一片白色'], truth: 1, reveal: '只有幾條線，因為電子只能待在特定的能階。' },
+    tries: ['讓電子從不同樓層跳下來', '換成鈉，比較譜線', '用不對的能量射入光子'],
+    op: { text: '讓氫原子放出 486 nm 的藍綠光。', setup: { mode: 'emit', el: 'H', up: 3, lo: 2 }, controls: ['up', 'lo', 'go'], test: l => !!l.last() && Math.abs(l.last().l - 486) < 2, hint: '能階差 = 1240 ÷ 486 ≈ 2.55 eV。哪兩層差這麼多？', done: '從第 4 層跳到第 2 層，差 2.55 eV。' },
+    bank: [{ stem: '依波耳的原子模型', back: 'step', hint: '電子可以停在兩層中間嗎？' }, { stem: '為什麼每種元素的原子光譜', back: 'finger', hint: '兩個重點：為什麼是線、為什麼位置不同。' }, { stem: '關於原子能階與光子的吸收', back: 'abs', hint: '能量差一點點，原子會吸收嗎？', bonus: true }],
   },
 ];

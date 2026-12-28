@@ -97,16 +97,16 @@
   /** 從原站題庫取題；找不到（例如題幹改寫過）就跳過，不自行補題 */
   WL.questionsOf = L => {
     const bank = typeof questionBank !== 'undefined' ? questionBank : [], guide = typeof learningGuide !== 'undefined' ? learningGuide : {};
-    return L.bank.map(b => {
-      if (b.guide) { const c = guide[b.guide] && guide[b.guide].check; return c && { back: b.back, key: 'guide:' + b.guide, q: { q: c.q, type: 'single', opts: c.opts.map((t, i) => ({ t: `(${'ABCDE'[i]}) ${t}`, c: i === c.answer ? 1 : 0, why: i === c.answer ? '' : '這個說法和本課的符號約定不合。' })), exp: c.explanation }, hint: b.hint, record: false }; }
-      const q = bank.find(x => x.q.startsWith(b.stem)); return q && { back: b.back, key: b.stem, q, hint: b.hint, bonus: b.bonus, record: true };
+    return L.bank.map((b, no) => {
+      if (b.guide) { const c = guide[b.guide] && guide[b.guide].check; return c && { no, back: b.back, key: 'guide:' + b.guide, q: { q: c.q, type: 'single', opts: c.opts.map((t, i) => ({ t: `(${'ABCDE'[i]}) ${t}`, c: i === c.answer ? 1 : 0, why: i === c.answer ? '' : '這個說法和本課的符號約定不合。' })), exp: c.explanation }, hint: b.hint, record: false }; }
+      const q = bank.find(x => x.q.startsWith(b.stem)); return q && { no, back: b.back, key: b.stem, q, hint: b.hint, bonus: b.bonus, record: true };
     }).filter(Boolean);
   };
 
   /** 「帶你解題」的題目：取自原教材 learningGuide 的例題，或題庫裡的應用題 */
   WL.exampleOf = E => {
     if (E.node) { const G = typeof learningGuide !== 'undefined' && learningGuide[E.node]; return G && G.example; }
-    const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: q.q, result: q.exp };
+    const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: q.q, result: E.result || q.exp };
   };
 
   let tt;

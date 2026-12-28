@@ -2,7 +2,7 @@
  * vault.js：密碼任務。場景裡每個物件藏一位數字，每一位都要用一關的規律算出來，也可以到實驗台驗證。
  */
 WL.viewVault = root => {
-  const { $, $$, esc, icon, store } = WL, Ls = WL.lessons, V = store.get().vault, N = Ls.length, K = WL.COURSE.vault;
+  const { $, $$, esc, icon, store } = WL, Ls = WL.lessons.filter(l => l.vault), V = store.get().vault, N = Ls.length, K = WL.COURSE.vault;
   let cur = 0, S = null, bad = [], digits = V.solved ? Ls.map(l => l.vault.ans) : (V.digits && V.digits.length === N ? V.digits : Array(N).fill(null));
   root.innerHTML = `<div class="wrap level"><header class="lv-head"><div><h1 tabindex="-1">${esc(K.title)}${WL.spark}</h1><p>${esc(K.story)}</p></div></header>
     <section class="bench vault"><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section></div>`;

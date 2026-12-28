@@ -16,8 +16,10 @@
         <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
       <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section><p class="foot-note"></p></div>`;
     const stage = $('.stage', root), pb = $('.pb', root), pf = $('.pf', root);
-    const clean = () => { off.forEach(f => f()); off = []; };
-    const needLab = () => { if (S) return; const l = WL.labs[L.lab](); $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(l.note)}</span>`; stage.classList.remove('scene'); S = WL.Stage(stage, l); S.base = Object.assign({}, S.lab.p, L.predict.setup); S.reset(); };
+    const NOTE = '這張圖畫的是這一題的情況，大小沒有按比例。', noteOf = t => { $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(t)}</span>`; };
+    const clean = () => { off.forEach(f => f()); off = []; if ($('.fig', stage)) { WL.figOff(stage); if (S) { S.pause(false); noteOf(S.lab.note); } } };
+    const fig = key => { if (WL.figOn(stage, id + '.' + key)) { S.pause(true); noteOf(NOTE); } };
+    const needLab = () => { if (S) return; const l = WL.labs[L.lab](); noteOf(l.note); stage.classList.remove('scene'); S = WL.Stage(stage, l); S.base = Object.assign({}, S.lab.p, L.predict.setup); S.reset(); };
     const foot = (label, ok, fn, skip) => {
       pf.innerHTML = `<button type="button" class="btn next" ${ok ? '' : 'disabled'}>${label}${icon('next')}</button>${!ok && skip ? '<button type="button" class="link">先看下一步</button>' : ''}`;
       $('.next', pf).onclick = fn; const k = $('.link', pf); if (k) k.onclick = fn;
@@ -58,8 +60,8 @@
       }; });
     };
     /** 一行一行推導：答對一行，黑板才多一行 */
-    const derive = (box, lines, ok) => {
-      let n = 0; const next = () => {
+    const derive = (box, lines, ok, tick) => {
+      let n = 0; const next = () => { if (tick) tick(n);
         box.innerHTML = boardOf(lines.slice(0, n).map(l => l.add)) + '<div class="cur"></div>';
         if (n >= lines.length) return ok(); choose($('.cur', box), lines[n], () => setTimeout(() => { n++; if (box.isConnected) next(); }, 650));
       }; next();
@@ -118,10 +120,10 @@
     // ③ 帶你解題：原教材的例題，一行一行帶著做
     function example() {
       needLab(); const E = WL.teach[id].ex, X = WL.exampleOf(E); if (!X) return go(3);
-      S.inputs = []; S.preset(E.set || {}); S.lab.see = E.see || []; S.pause(false); S.slow(false); S.changed(); toBench();
+      S.inputs = []; S.preset(E.set || {}); S.lab.see = E.see || []; S.pause(false); S.slow(false); S.changed(); fig('ex'); toBench();
       pb.innerHTML = `<h2>${esc(X.title)}</h2><div class="given"><b>題目</b><p>${tex(X.given)}</p></div><div class="act"></div><div class="fb" aria-live="polite"></div>`;
       foot('一行一行做完', false, () => go(3), true);
-      derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p><b>完成！</b><br>${tex(X.result)}</p></div>`; foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); });
+      derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); WL.figDone(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p><b>完成！</b><br>${tex(X.result)}</p></div>`; foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); }, WL.figStep);
     }
 
     // ④ 挑戰：先在實驗台做到，再回答題庫題
@@ -138,7 +140,7 @@
           done = true; WL.store.set(id, { op: true }); WL.confetti(); mark(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p>${esc(op.done)}</p></div>`; foot('換你回答問題', true, () => ask(0));
         }));
       };
-      const ask = i => { clean(); lab.targets = null; if (i >= Q.length) return finish(); resume = i; WL.quiz(pb, foot, Q[i], i, Q.length, id, () => { const need = Q.filter(x => !x.bonus); if (need.every(x => (WL.store.get().quiz[x.key] || {}).ok) && !save().quiz) { WL.store.set(id, { quiz: true }); } mark(); ask(i + 1); }, k => { const n = T.findIndex(x => x.key === k); $$('.steps button', root).forEach((b, q) => b.setAttribute('aria-current', q === 1 ? 'step' : 'false')); step = 1; learn(n); const f = $('.mini', pf); if (f) { const r = node('<button type="button" class="link">回到題目</button>'); r.onclick = () => go(3); f.prepend(r); } }); };
+      const ask = i => { clean(); lab.targets = null; if (i >= Q.length) return finish(); resume = i; fig(Q[i].no); setTimeout(toBench, 0); WL.quiz(pb, foot, Q[i], i, Q.length, id, () => { const need = Q.filter(x => !x.bonus); if (need.every(x => (WL.store.get().quiz[x.key] || {}).ok) && !save().quiz) { WL.store.set(id, { quiz: true }); } mark(); ask(i + 1); }, k => { const n = T.findIndex(x => x.key === k); $$('.steps button', root).forEach((b, q) => b.setAttribute('aria-current', q === 1 ? 'step' : 'false')); step = 1; learn(n); const f = $('.mini', pf); if (f) { const r = node('<button type="button" class="link">回到題目</button>'); r.onclick = () => go(3); f.prepend(r); } }); };
       const finish = () => { resume = -1;
         const st = WL.stars(L), all = st.every(Boolean), nx = WL.lessons[no]; if (all) WL.confetti();
         pb.innerHTML = `<div class="fin">${WL.bird(all ? 'joy' : 'happy')}${WL.starRow(st)}<h2>${all ? '這一關全部完成' : '差一點就全拿到了'}</h2><p>${all ? '你已經可以回答：' + esc(L.question) : ''}</p>
@@ -157,7 +159,7 @@
 
   // ---------- 題庫題 ----------
   WL.quiz = (pb, foot, item, i, total, lid, next, review) => {
-    const q = item.q, multi = q.type === 'multi', D = WL.store.get().quiz; let tries = 0, over = false; const pick = new Set();
+    const q = item.q, multi = q.type === 'multi', D = WL.store.get().quiz; let tries = 0, over = false; WL.figDone(false); const pick = new Set();
     pb.innerHTML = `<div class="qh"><span>${item.bonus ? '加分題' : `第 ${i + 1} 題`}</span><span class="dots">${Array.from({ length: total }, (_, k) => `<i class="${k < i ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</span></div>
       <h3 class="q">${tex(q.q)}</h3><div class="opts">${q.opts.map((o, k) => `<div><button type="button" class="opt" aria-pressed="false">${tex(o.t)}</button><p class="why" hidden></p></div>`).join('')}</div>
       <details class="hint"><summary>${icon('bulb')}給我提示</summary><p>${tex(item.hint)}</p></details><div class="fb" aria-live="polite"></div>`;
@@ -165,7 +167,7 @@
     const ready = () => foot('送出答案', pick.size > 0, send, false);
     B.forEach((b, k) => { b.onclick = () => { if (over) return; B.forEach(x => x.classList.remove('wrong')); if (!multi) pick.clear(); pick.has(k) ? pick.delete(k) : pick.add(k); B.forEach((x, j) => x.setAttribute('aria-pressed', pick.has(j))); ready(); }; });
     const end = ok => {
-      over = true; B.forEach((b, k) => { b.disabled = true; b.classList.toggle('right', !!q.opts[k].c); if (q.opts[k].why) { W[k].innerHTML = tex(q.opts[k].why); W[k].hidden = false; } });
+      over = true; WL.figDone(); B.forEach((b, k) => { b.disabled = true; b.classList.toggle('right', !!q.opts[k].c); if (q.opts[k].why) { W[k].innerHTML = tex(q.opts[k].why); W[k].hidden = false; } });
       fb.innerHTML = `<div class="${ok ? 'good' : 'soso'}">${WL.bird(ok ? 'joy' : 'think')}<p><b>${ok ? (tries === 1 ? '一次就答對！' : '想通了，答對！') : '看看每個選項的理由，再往下走。'}</b><br>${tex(q.exp)}</p></div>`;
       foot(i + 1 < total ? '下一題' : '看成果', true, next); if (!ok) { const again = node(`<button type="button" class="link">${icon('retry')}重做這題</button>`); again.onclick = () => WL.quiz(pb, foot, item, i, total, lid, next, review); pf().prepend(again); }
       fb.scrollIntoView({ block: 'nearest', behavior: WL.reduced() ? 'auto' : 'smooth' });
@@ -184,9 +186,9 @@
 
   // ---------- 自由實驗：給老師投影、學生隨手玩 ----------
   WL.viewFree = (root, id) => {
-    const L = WL.lessons.find(x => x.id === id) || WL.lessons[0];
+    const L = WL.lessons.find(x => x.id === id) || WL.lessons[0], CH = WL.COURSE.chapters;
     root.innerHTML = `<div class="wrap level"><header class="lv-head"><div><h1 tabindex="-1">自由實驗${WL.spark}</h1><p>${esc(L.question)}直接拖、直接調，自己找答案。</p></div></header>
-      <nav class="picker" aria-label="選擇實驗台">${WL.lessons.map(x => `<a href="#free-${x.id}" ${x === L ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
+      ${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x === L ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
       <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${L.tries.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
       <div class="pf flat"><a class="btn next" href="#level-${L.id}">照步驟學這一關${icon('next')}</a></div></aside></section><p class="foot-note"></p></div>`;
     const on = $('.picker [aria-current]', root); on.parentElement.scrollLeft = on.offsetLeft - 40;

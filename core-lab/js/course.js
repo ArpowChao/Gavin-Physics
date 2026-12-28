@@ -5,7 +5,8 @@
   const { $, C } = WL;
   WL.COURSE = {
     name: '高一物理實驗室', dir: 'core-lab', store: 'gp_corelab_v1', bank: 'gsat',
-    h1: '動手玩，搞懂高一物理', lead: '八個實驗台，一步只學一件事。先猜，再一步步找答案，最後解開火箭的發射密碼。',
+    h1: '動手玩，搞懂高一物理', chapters: ['測量與單位', '物質的組成與交互作用', '物體的運動', '電與磁的統一', '能量', '量子現象'],
+    lead: '二十四個實驗台，一步只學一件事。先猜，再一步步找答案，最後解開火箭的發射密碼。',
     dark: true, heroTip: '按住、拉開、放手，把星球丟出去！', heroAlt: '太空中的太陽。按住畫面拖曳再放開，可以把星球丟進軌道',
     textbook: L => 'gsat/gsat_physics_review.html#' + L.origin,
     vault: { title: '火箭等你發射', story: '水宮鳥坐在火箭裡，發射密碼卻不見了。八塊儀表板各藏著一位數字，算出來就能升空。', banner: '水宮鳥坐在火箭裡，等你算出八位數的發射密碼。每一位都要用一關學到的規律。', enter: '前往發射台', back: '回到發射台', open: '發射', done: '點火，升空！' },
@@ -42,3 +43,8 @@
     raf = requestAnimationFrame(f); return () => { cancelAnimationFrame(raf); ob.disconnect(); };
   };
 })();
+
+/** 畫布上寫次方用：sup(-10) → ⁻¹⁰ */
+WL.sup = n => String(n).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+/** 實驗台共用的外殼：補上 see／on／seen，並允許程式觸發的按鈕 */
+WL.lab = o => Object.assign({ see: null, on(k) { return !this.see || this.see.includes(k); }, seen: {}, onParam() {}, update() {}, readouts: () => [] }, o);

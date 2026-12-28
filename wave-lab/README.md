@@ -38,6 +38,7 @@
 | `js/teach.js` | **逐步教學的腳本**。一個物件就是一步，檔頭有每個欄位的說明。改教學內容改這裡 |
 | `js/lessons.js` | 每關的外框：情境、挑戰、題庫題、密碼線索 |
 | `js/labs/*.js` | 六個實驗的物理模型與繪圖，檔頭寫明公式與簡化假設 |
+| `js/figs.js`、`js/figs-wave.js` | **每一題自己的情境圖**（工具／六關的圖）。鍵是「關卡.ex」和「關卡.0、關卡.1…」，照 `bank` 的順序；`ans()` 裡的東西答完才出現 |
 | `js/stage.js` | 舞台框架：畫布、暫停、慢動作、全螢幕、觸控、控制面板 |
 | `js/lesson.js`、`js/vault.js`、`js/app.js` | 關卡流程、密碼任務、首頁與成果 |
 | `js/mascot.js`、`js/art.js` | 吉祥物水宮鳥、圖示、插圖（原創 SVG） |
@@ -46,6 +47,6 @@
 
 ## 共用框架
 
-`css/`、`fonts/` 和 `js/` 裡的 core、mascot、stage、art（圖示）、lesson、vault、app 也給 `../core-lab/`（高一物理實驗室）使用。每一科的名稱、題庫、首頁文字寫在各自的 `js/course.js`。改這些檔案時，兩邊都要測。
+`css/`、`fonts/` 和 `js/` 裡的 core、mascot、stage、art（圖示）、lesson、vault、app 也給 `../core-lab/`（高一物理實驗室）使用；`js/figs.js` 和 rope、light、slit 三個實驗台也共用。每一科的名稱、題庫、首頁文字寫在各自的 `js/course.js`。改這些檔案時，兩邊都要測。
 
 改過 js 或 css 之後，執行 `python3 wave-lab/tools/stamp.py` 更新版本號，學生才不會看到舊的快取。
