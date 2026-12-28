@@ -46,7 +46,7 @@ WL.labs.induct = () => {
       loop(false);
       const act = Math.abs(needle) > .22;
       if (lab.on('face') && act) { const n = needle > 0; pen.dot(g, cx - cw / 2 - 26, cy - ch / 2 + 2, 18, n ? '#D43A2B' : '#2F56D6', '#fff'); pen.text(g, n ? 'N' : 'S', cx - cw / 2 - 26, cy - ch / 2 + 3, { align: 'center', size: 18, w: 800, color: '#fff', halo: false }); }
-      if (lab.on('force') && act) { const v = lab.act && lab.act.k === 'out' ? 1 : -1, X = mx - mw / 2 - 8; const y = cy + mh / 2 + 24; pen.arrow(g, mx - v * 34, y, mx + v * 34, y, C.brand, 5); pen.text(g, v < 0 ? '線圈把磁鐵往外推' : '線圈把磁鐵往回拉', mx, y + 20, { align: 'center', size: 14, w: 700, color: '#4133C4' }); }
+      if (lab.on('force') && act) { const v = lab.act && lab.act.k === 'out' ? 1 : -1; const y = cy + mh / 2 + 24; pen.arrow(g, mx + v * mw / 2, cy, mx + v * (mw / 2 + 56), cy, '#4133C4', 7); pen.text(g, v < 0 ? '線圈把磁鐵往外推' : '線圈把磁鐵往回拉', Math.min(mx + 40, cx - cw / 2 - 12), y, { align: 'right', size: 14, w: 700, color: '#4133C4' }); }
       // 檢流計
       const gx = cx, gy = H * .9, gr = Math.min(H * .25, W * .2); [[-1, cx - cw / 2], [1, cx + cw / 2]].forEach(([d, X]) => { g.beginPath(); g.moveTo(X, cy + ch / 2); g.lineTo(X, gy - gr - 8); g.quadraticCurveTo(X, gy - 6, gx + d * gr * .5, gy - 4); g.strokeStyle = '#C76B3A'; g.lineWidth = 3.5; g.stroke(); });
       g.beginPath(); g.arc(gx, gy, gr, Math.PI, 0); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#8993B0'; g.lineWidth = 3; g.stroke();

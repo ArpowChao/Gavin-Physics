@@ -127,9 +127,13 @@
       g.fillStyle = o.color || C.ink; g.fillText(s, x, y);
     },
     line(g, x1, y1, x2, y2, col, w, dash) { g.beginPath(); g.setLineDash(dash || []); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = col; g.lineWidth = w || 2; g.stroke(); g.setLineDash([]); },
+    /** 箭頭：從 (x1,y1) 到尖端 (x2,y2)，總長就是兩點距離；很短時箭頭跟著縮小，形狀不變 */
     arrow(g, x1, y1, x2, y2, col, w) {
-      const a = Math.atan2(y2 - y1, x2 - x1), s = 5 + (w || 2) * 1.8; WL.pen.line(g, x1, y1, x2, y2, col, w);
-      g.beginPath(); g.moveTo(x2 + Math.cos(a) * 2, y2 + Math.sin(a) * 2); g.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45)); g.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45)); g.closePath(); g.fillStyle = col; g.fill();
+      const len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) return;
+      w = w || 2; const full = 6 + w * 2, k = Math.min(1, len / (full * 1.5)), h = full * k, hw = h * .58, b = w * Math.max(k, .5) / 2;
+      g.save(); g.translate(x1, y1); g.rotate(Math.atan2(y2 - y1, x2 - x1)); g.beginPath();
+      g.moveTo(0, -b); g.lineTo(len - h, -b); g.lineTo(len - h, -hw); g.lineTo(len, 0); g.lineTo(len - h, hw); g.lineTo(len - h, b); g.lineTo(0, b); g.closePath();
+      g.fillStyle = col; g.fill(); g.restore();
     },
     dim(g, x1, y1, x2, y2, label, col, o) {     // 尺寸線
       const a = Math.atan2(y2 - y1, x2 - x1), px = -Math.sin(a) * 6, py = Math.cos(a) * 6;

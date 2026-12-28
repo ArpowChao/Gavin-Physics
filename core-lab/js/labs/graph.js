@@ -29,7 +29,7 @@ WL.labs.graph = () => {
       const car = (x, al, big) => { const q = s ? .72 : 1; g.save(); g.globalAlpha = al; g.translate(X(x), ry); g.scale(q, q); if (big) WL.drawBird(g, Math.abs(lab.v(t)) > 9 ? 'wow' : 'happy', 0, -20, 54); g.fillStyle = big ? C.brand : '#A9A1F2'; g.beginPath(); g.roundRect(-34, -26, 68, 17, 8); g.fill(); [-19, 19].forEach(d => { pen.dot(g, d, -7, 7.5, C.ink); pen.dot(g, d, -7, 2.8, '#fff'); }); g.restore(); };
       if (lab.on('ghost')) for (let k = 0, last = []; k <= Math.floor(t + 1e-6); k++) { car(lab.x(k), .28, false); const gx = X(lab.x(k)); if (last.some(q => Math.abs(q - gx) < 32) || Math.abs(gx - X(lab.x(t))) < 30) continue; last.push(gx); pen.text(g, k + '秒', X(lab.x(k)), ry - (s ? 26 : 34), { align: 'center', size: 13, w: 700, color: C.muted }); }
       car(lab.x(t), 1, true);
-      const v = lab.v(t); if (lab.on('vel') && Math.abs(v) > .05) { const y = ry - (s ? 62 : 84); pen.arrow(g, X(lab.x(t)), y, X(lab.x(t)) + v * (s ? 6 : 9), y, '#B23F12', 4); }
+      const v = lab.v(t); if (lab.on('vel') && Math.abs(v) > .05) { const y = ry - (s ? 12 : 17), x0 = X(lab.x(t)) + Math.sign(v) * (s ? 25 : 35); pen.arrow(g, x0, y, x0 + v * (s ? 6 : 9), y, '#B23F12', 6); }
       if (!gr) return;
       // v–t 圖
       const x0 = pad, x1 = W - 34, y0 = ry + 52, y1 = H - 22, Y = q => y0 + (VT - q) / (VT - VB) * (y1 - y0), TX = q => x0 + q / T * (x1 - x0); geo = { x0, x1, y0, y1, TX };

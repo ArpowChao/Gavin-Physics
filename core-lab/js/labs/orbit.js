@@ -35,7 +35,7 @@ WL.labs.orbit = () => {
       if (lab.on('ends') && e) { const p = [a * (1 - e), 0], q = [-a * (1 + e), 0]; pen.dot(g, X(p), cy, 5, '#FF9A6B'); pen.dot(g, X(q), cy, 5, '#8DB8FF'); pen.text(g, '近日點', X(p) + 10, cy + 18, { size: 13, w: 700, color: '#FFB48F', halo: false }); pen.text(g, '遠日點', X(q) + (s ? 6 : -10), cy + 18, { align: s ? 'left' : 'right', size: 13, w: 700, color: '#B9D3FF', halo: false }); }
       let p, vv; if (free) { p = [free.p[0] + free.v[0] * free.t / YR, free.p[1] + free.v[1] * free.t / YR]; vv = free.v; pen.line(g, X(free.p), Y(free.p), X(p), Y(p), '#fff', 2, [5, 6]); } else { p = lab.pos(M); const q = lab.pos(M + .001), w = 2 * Math.PI / lab.T() / .001; vv = [(q[0] - p[0]) * w, (q[1] - p[1]) * w]; }
       if (lab.on('grav') && !free) { const r = Math.hypot(...p), L = Math.min(r * sc - 40, 170 / r ** 2 + 34); pen.arrow(g, X(p), Y(p), X(p) - p[0] / r * L, Y(p) + p[1] / r * L, '#FF9A6B', 4); pen.text(g, '引力', X(p) - p[0] / r * (L * .6) + 10, Y(p) + p[1] / r * (L * .6) + 16, { align: 'left', size: 13, w: 700, color: '#FFB48F', halo: false }); }
-      if (lab.on('vel')) pen.arrow(g, X(p), Y(p), X(p) + vv[0] * 13, Y(p) - vv[1] * 13, '#7FE0C8', 5);
+      if (lab.on('vel')) { const V = Math.hypot(...vv), q = 20 / V; pen.arrow(g, X(p) + vv[0] * q, Y(p) - vv[1] * q, X(p) + vv[0] * (q + 9), Y(p) - vv[1] * (q + 9), '#7FE0C8', 5); }
       WL.drawBird(g, free ? 'wow' : 'happy', X(p), Y(p) + 20, 42);
       if (lab.on('clock')) pen.pill(g, `${yr.toFixed(1)} 年・繞了 ${laps} 圈`, W / 2, H - 26, '#fff', C.ink, 15);
     },
