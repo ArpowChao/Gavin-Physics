@@ -19,3 +19,5 @@
 `js/framework/` 和 `css/app.css` 取自 Gavin-Physics 的 `wave-lab`（只改了幾處文字），水宮鳥在 `js/framework/mascot.js`。`js/domstage.js` 是新加的，讓 SVG 物件也能當實驗台。
 
 改了文字以後，如果出現字型不一樣的字，執行 `python3 tools/build_font.py <NotoSansTC[wght].ttf>` 重做字型子集。
+
+改完 `js/` 或 `css/`，要放上網站前執行 `python3 tools/stamp.py`，學生才會拿到新版。
