@@ -56,7 +56,7 @@
     if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
     const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-    const L = WL.lessons.find(x => x.id === id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake);
+    const L = WL.find(id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake);
     if (page === 'level' && L && WL.arrive) WL.arrive(id);
     if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
     document.title = (L && !lake ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);

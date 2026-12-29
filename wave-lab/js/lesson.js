@@ -11,12 +11,12 @@
   WL.starRow = st => `<span class="stars" role="img" aria-label="${st.filter(Boolean).length} 顆星，共 3 顆">${st.map(s => `<svg viewBox="0 0 24 24" class="${s ? 'on' : ''}">${WL.ICONS.star}</svg>`).join('')}</span>`;
 
   WL.viewLevel = (root, id, at) => {
-    const L = WL.lessons.find(x => x.id === id), no = WL.lessons.indexOf(L) + 1, T = WL.teach[id].steps, save = () => WL.store.level(id);
+    const L = WL.find(id), base = L.base || id, no = WL.lessons.findIndex(x => x.id === base) + 1, ST = L.tier ? STEPS.slice(0, 2) : STEPS, T = WL.teach[id].steps, save = () => WL.store.level(id);
     let step = 0, S = null, off = [], resume = -1;
-    const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz];
+    const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz].slice(0, ST.length);
     root.innerHTML = `<div class="wrap level">
-      <header class="lv-head"><div><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}${WL.viewLake ? '回山中湖' : '學習路線'}</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
-        <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
+      <header class="lv-head"><div><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}${WL.viewLake ? '回山中湖' : '學習路線'}</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>${L.tier ? '<b class="tier">普通版</b>' : ''}第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
+        <ol class="steps">${ST.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
       <section class="bench"><div class="coach" hidden></div><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section><p class="foot-note"></p></div>`;
     const co = $('.coach', root), bench = $('.bench', root), size = () => bench.style.setProperty('--ch', (co.hidden ? 0 : co.offsetHeight + 16) + 'px'), ro = new ResizeObserver(size); ro.observe(co);
     /** 水宮鳥老師：固定在實驗台正上方說明這一步；不需要時收起來 */
@@ -45,7 +45,8 @@
     // ① 猜猜看：沒有對錯，先記下想法
     function guess() {
       if (S) { S.destroy(); S = null; } $('.foot-note', root).innerHTML = '';
-      stage.classList.add('scene'); stage.innerHTML = `${WL.art[L.id]}<p>先猜，再動手</p>`;
+      if (L.tier) { needLab(); S.preset(L.predict.setup); S.lab.see = L.predict.see || []; S.pause(false); S.changed(); }      // 普通版直接用這一關的實驗台當題目的圖
+      else { stage.classList.add('scene'); stage.innerHTML = `${WL.art[base]}<p>先猜，再動手</p>`; }
       coach('think', esc(L.predict.story)); pb.innerHTML = `${askq(esc(L.predict.q), '換你猜')}<div class="opts">${L.predict.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><p class="note" aria-live="polite"></p>`;
       const paint = () => { const g = save().predict; $$('.opt', pb).forEach((b, i) => b.setAttribute('aria-pressed', g === i)); $('.note', pb).textContent = g == null ? '猜錯沒關係，後面會一步一步找到答案。' : '記下來了。學到那一步時，我們再拿出來看。'; foot('一步步找答案', g != null, () => go(1)); };
       $$('.opt', pb).forEach((b, i) => { b.onclick = () => { WL.store.set(id, { predict: i }); paint(); }; }); paint();
@@ -128,7 +129,7 @@
     function recap() {
       S.lab.see = null; if (WL.teach[id].end) S.preset(WL.teach[id].end); else S.reset(); S.slow(false); S.inputs = []; toBench(); WL.confetti();
       coach('joy', '這些都是你一步一步找出來的。', '我的筆記'); pb.innerHTML = `${WL.teach[id].sheet ? `<a class="btn soft wide shb" href="#know-${WL.teach[id].sheet}">${icon('book')}打開${esc(WL.COURSE.sheets[WL.teach[id].sheet].title)}</a>` : ''}<ol class="notes">${T.map((x, i) => x.note ? `<li><button type="button" data-n="${i}">${tex(x.note)}</button></li>` : '').join('')}</ol><p class="note">想不起來的，點一下就會回到那一步。</p>`;
-      $$('[data-n]', pb).forEach(n => { n.onclick = () => learn(+n.dataset.n); }); foot('帶我解一題', true, () => go(2));
+      $$('[data-n]', pb).forEach(n => { n.onclick = () => learn(+n.dataset.n); }); L.tier ? foot('回山中湖，看接著學什麼', true, () => { location.hash = 'home-' + id; }) : foot('帶我解一題', true, () => go(2));
     }
 
     // ③ 帶你解題：原教材的例題，一行一行帶著做
@@ -201,10 +202,10 @@
 
   // ---------- 自由實驗：給老師投影、學生隨手玩 ----------
   WL.viewFree = (root, id) => {
-    const L = WL.lessons.find(x => x.id === id) || WL.lessons[0], CH = WL.COURSE.chapters;
+    const L = WL.find(id) || WL.lessons[0], CH = WL.COURSE.chapters;
     root.innerHTML = `<div class="wrap level"><header class="lv-head"><div><h1 tabindex="-1">自由實驗${WL.spark}</h1><p>${esc(L.question)}直接拖、直接調，自己找答案。</p></div></header>
-      ${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x === L ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
-      <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${L.tries.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
+      ${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x.id === (L.base || L.id) ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
+      <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${(L.tries || ['換一個實驗台', '每個滑桿都拉拉看']).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
       <div class="pf flat"><a class="btn next" href="#level-${L.id}">照步驟學這一關${icon('next')}</a></div></aside></section><p class="foot-note"></p></div>`;
     const on = $('.picker [aria-current]', root); on.parentElement.scrollLeft = on.offsetLeft - 40;
     const lab = WL.labs[L.lab](), S = WL.Stage($('.stage', root), lab); $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(lab.note)}</span>`; WL.controls($('.ctls', root), S);

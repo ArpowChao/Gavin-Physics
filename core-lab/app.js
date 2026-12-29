@@ -87,7 +87,7 @@
     reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
   };
   /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
-  WL.stars = L => { const s = WL.store.level(L.id); return [s.had || s.learn >= WL.teach[L.id].steps.length, !!s.op, !!s.quiz]; };
+  WL.stars = L => { const s = WL.store.level(L.id); const a = s.had || s.learn >= WL.teach[L.id].steps.length; return L.tier ? [a] : [a, !!s.op, !!s.quiz]; };   // 普通版目前只有知識學習，一顆星
 
   // ---------- 作答紀錄：沿用原站的題目雜湊鍵與 Apps Script 後端 ----------
   WL.recordAnswer = async (q, letters) => {
@@ -101,10 +101,15 @@
     }
   };
 
+  /** 所有難度的關卡（lessons 是簡單版，lessons2 是普通版）；同一難度裡的前後關用 WL.tierOf */
+  WL.find = id => WL.lessons.concat(WL.lessons2 || []).find(x => x.id === id);
+  WL.tierOf = L => L.tier === 2 ? WL.lessons2 : WL.lessons;
+
   /** 從原站題庫取題；找不到（例如題幹改寫過）就跳過，不自行補題 */
   WL.questionsOf = L => {
     const bank = typeof questionBank !== 'undefined' ? questionBank : [], guide = typeof learningGuide !== 'undefined' ? learningGuide : {};
-    return L.bank.map((b, no) => {
+    return (L.bank || []).map((b, no) => {
+      if (b.q) return { no, back: b.back, key: L.id + ':' + b.src + no, q: b.q, hint: b.hint, bonus: b.bonus, record: false };   // 題目直接寫在關卡裡（普通版的學測題）
       if (b.guide) { const c = guide[b.guide] && guide[b.guide].check; return c && { no, back: b.back, key: 'guide:' + b.guide, q: { q: c.q, type: 'single', opts: c.opts.map((t, i) => ({ t: `(${'ABCDE'[i]}) ${t}`, c: i === c.answer ? 1 : 0, why: i === c.answer ? '' : '這個說法和本課的符號約定不合。' })), exp: c.explanation }, hint: b.hint, record: false }; }
       const q = bank.find(x => x.q.startsWith(b.stem)); return q && { no, back: b.back, key: b.stem, q, hint: b.hint, bonus: b.bonus, record: true };
     }).filter(Boolean);
@@ -112,6 +117,7 @@
 
   /** 「帶你解題」的題目：取自原教材 learningGuide 的例題，或題庫裡的應用題 */
   WL.exampleOf = E => {
+    if (E.q) return { title: E.title, given: E.q, result: E.result };
     if (E.node) { const G = typeof learningGuide !== 'undefined' && learningGuide[E.node]; return G && G.example; }
     const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: E.given || q.q, result: E.result || q.exp };
   };
@@ -2173,6 +2179,356 @@ WL.lessons = [
   },
 ];
 ;
+/* js/t2/labs3.js */
+/*
+ * 普通版第 3 章的實驗台：move2 運動、force2 力、fric2 彈簧與摩擦、grav2 重力與衛星。
+ * 為了好算，重力加速度一律取 10 m/s²。
+ */
+(function () {
+  const { C, pen, clamp } = WL, RED = '#C2491A', neg = v => String(v).replace('-', '−'), G = 10;
+  /** 座標圖：回傳換算用的 X、Y */
+  const axes = (g, b, o) => {
+    const X = v => b.x + (v - (o.x0 || 0)) / (o.x1 - (o.x0 || 0)) * b.w, Y = v => b.y + b.h - (v - (o.y0 || 0)) / (o.y1 - (o.y0 || 0)) * b.h; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(b.x, b.y, b.w, b.h);
+    for (let v = o.x0 || 0; v <= o.x1 + 1e-9; v += o.dx) { pen.line(g, X(v), b.y, X(v), b.y + b.h, '#E4E8F5', 1); pen.text(g, neg(+v.toFixed(2)), X(v), Y(Math.max(0, o.y0 || 0)) + 13, { align: 'center', size: 12.500, color: C.muted }); }
+    for (let v = o.y0 || 0; v <= o.y1 + 1e-9; v += o.dy) { pen.line(g, b.x, Y(v), b.x + b.w, Y(v), v ? '#E4E8F5' : '#5B6685', v ? 1 : 2); if (v) pen.text(g, neg(+v.toFixed(2)), b.x - 6, Y(v), { align: 'right', size: 12.500, color: C.muted }); }
+    pen.line(g, b.x, b.y, b.x, b.y + b.h, '#5B6685', 2); pen.text(g, o.yl, b.x + 7, b.y - 11, { size: 13, w: 700, color: o.yc || RED }); pen.text(g, o.xl, b.x + b.w, b.y + b.h + 28, { align: 'right', size: 13, w: 700, color: C.blue }); return { X, Y };
+  };
+  const curve = (g, A, f, a, b, col, w) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const t = a + (b - a) * i / 60; g[i ? 'lineTo' : 'moveTo'](A.X(t), A.Y(f(t))); } g.strokeStyle = col; g.lineWidth = w || 4; g.lineJoin = 'round'; g.stroke(); };
+  const poly = (g, pts, col) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = col; g.fill(); };
+  const car = (g, x, y, s, col, mood) => { g.save(); g.translate(x, y); g.scale(s, s); if (mood) WL.drawBird(g, mood, 0, -20, 50); g.fillStyle = col; g.beginPath(); g.roundRect(-32, -26, 64, 17, 8); g.fill(); [-18, 18].forEach(d => { pen.dot(g, d, -7, 7.500, C.ink); pen.dot(g, d, -7, 2.800, '#fff'); }); g.restore(); };
+  const ball = (g, x, y, r, a) => { g.globalAlpha = a == null ? 1 : a; pen.dot(g, x, y, r, C.orange, '#fff'); g.globalAlpha = 1; };
+
+  // ───────── 運動 ─────────
+  WL.labs.move2 = () => {
+    let run = false; const TE = { trip: 8, chase: 15, fall: 4, area: 5 };
+    const lab = WL.lab({
+      note: '重力加速度取 10 m/s²，不計空氣阻力。車子和球的大小沒有按比例。',
+      p: { mode: 'trip', t: 0, v0: 4, a: 2, ta: 4, vu: 0 },
+      controls: [
+        { key: 'mode', type: 'seg', label: '實驗台', options: [['trip', '來回走'], ['area', '拆面積'], ['chase', '追車'], ['fall', '丟球']] },
+        { key: 't', type: 'range', label: '時間 t', min: 0, max: 15, step: .1, unit: '秒', color: C.blue },
+        { key: 'v0', type: 'range', label: '初速 v₀', min: 0, max: 8, step: 1, unit: 'm/s', color: C.blue },
+        { key: 'a', type: 'range', label: '加速度 a', min: 0, max: 4, step: 1, unit: 'm/s²', color: C.orange },
+        { key: 'ta', type: 'range', label: '匪車的加速度', min: 2, max: 6, step: .2, unit: 'm/s²', color: C.orange },
+        { key: 'vu', type: 'range', label: '往上丟的速度', min: 0, max: 20, step: 5, unit: 'm/s', color: C.orange },
+        { key: 'go', type: 'button', label: '出發', act: l => l.go() },
+      ],
+      end: () => lab.p.mode === 'fall' ? (lab.p.vu ? lab.p.vu / 5 : 3) : TE[lab.p.mode], over: () => lab.p.t >= lab.end() - .01,
+      go() { lab.p.t = 0; run = true; }, reset() { run = lab.p.mode !== 'area'; if (run && lab.p.t >= lab.end()) lab.p.t = 0; },
+      onParam(k) { if (k.includes('t')) { run = false; lab.p.t = Math.min(lab.p.t, lab.end()); } else if (k.includes('mode')) { lab.p.t = lab.p.mode === 'area' ? 3 : 0; run = lab.p.mode !== 'area'; } else if (k.includes('vu') || k.includes('ta')) lab.go(); },
+      update(dt) { if (!run || (lab.see && lab.see.includes('hold'))) return; lab.p.t += dt * (lab.p.mode === 'chase' ? 1.700 : lab.p.mode === 'fall' ? .8 : 1.200); if (lab.p.t >= lab.end()) { lab.p.t = lab.end(); run = false; } },
+      x: t => t <= 4 ? 2 * t : 8 - (t - 4), y: t => lab.p.vu ? lab.p.vu * t - 5 * t * t : 45 - 5 * t * t,
+      v1: t => lab.p.v0 + lab.p.a * t, dist: () => lab.p.v0 * lab.p.t + .5 * lab.p.a * lab.p.t ** 2,
+      thief(t) { const a = lab.p.ta, q = 40 / a; return 250 + (t < q ? .5 * a * t * t : .5 * a * q * q + 40 * (t - q)); }, vth: t => Math.min(40, lab.p.ta * t), gap: t => lab.thief(t) - 40 * t, low: () => lab.gap(40 / lab.p.ta),
+      draw(g, W, H) { g.save(); lab[lab.p.mode](g, W, H, W < 520); g.restore(); },
+      trip(g, W, H, s) {
+        const t = lab.p.t, pad = s ? 30 : 60, gr = lab.on('xt'), ry = gr ? H * (s ? .36 : .34) : H * .56, X = v => pad + v / 10 * (W - pad * 2); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(10, ry, W - 20, 9, 5); g.fill();
+        for (let m = 0; m <= 10; m += 2) { pen.line(g, X(m), ry + 9, X(m), ry + 17, '#8993B0', 2); pen.text(g, m + (m === 10 ? ' m' : ''), X(m), ry + 29, { align: 'center', size: 13, color: C.muted }); }
+        const x = lab.x(t); if (lab.on('path')) { const y = ry - (s ? 58 : 78); pen.line(g, X(0), y, X(Math.min(8, 2 * t)), y, C.orange, 6); if (t > 4) { pen.line(g, X(8), y, X(8), y - 15, C.orange, 6); pen.line(g, X(8), y - 15, X(x), y - 15, C.orange, 6); } pen.text(g, `走過的路 ${(t <= 4 ? 2 * t : 8 + t - 4).toFixed(1)} m`, X(0), y - (t > 4 ? 33 : 18), { size: 15, w: 800, color: RED }); }
+        if (lab.on('disp') && x > .3) { const y = ry + 50; pen.arrow(g, X(0), y, X(x), y, C.brand, 6); pen.text(g, `位移 ${x.toFixed(1)} m（向右）`, X(0), y + 19, { size: 15, w: 800, color: C.brand }); }
+        car(g, X(x), ry, s ? .72 : .95, C.brand, t >= 8 ? 'happy' : 'joy'); if (!gr) return;
+        const b = { x: pad + 6, y: ry + (lab.on('disp') ? 104 : 76), w: W - pad * 2 - 10 }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 8, dx: 1, y1: 8, dy: 4, xl: 't（秒）', yl: '位置 x（m）' }); curve(g, A, lab.x, 0, Math.min(4, t), C.brand); if (t > 4) curve(g, A, lab.x, 4, t, C.orange); pen.dot(g, A.X(t), A.Y(x), 8, C.orange, '#fff');
+        if (lab.on('sl') && t >= 8) { pen.text(g, '往右上斜', A.X(1.200), A.Y(5.600), { align: 'center', size: 14, w: 800, color: C.brand }); pen.text(g, '往右下斜', A.X(6.700), A.Y(7.200), { align: 'center', size: 14, w: 800, color: RED }); }
+      },
+      area(g, W, H, s) {
+        const { t, v0, a } = lab.p, b = { x: s ? 42 : 70, y: s ? 96 : 92, w: W - (s ? 62 : 120), h: H - (s ? 146 : 160) }, A = axes(g, b, { x1: 5, dx: 1, y1: 28, dy: 4, xl: 't（秒）', yl: 'v（m/s）' }), v = lab.v1(t);
+        if (lab.see && lab.on('under')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(0)]], 'rgba(255,200,61,.42)'); if (lab.on('sq')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v0)], [A.X(t), A.Y(0)]], 'rgba(57,95,233,.25)'); if (lab.on('tri')) poly(g, [[A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(v0)]], 'rgba(255,121,63,.38)');
+        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.line(g, A.X(t), A.Y(0), A.X(t), A.Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - 13, { size: 14, w: 800, color: C.blue });
+        if (lab.on('sqV') && v0 > 1) pen.text(g, `長方形 ${v0} × ${t.toFixed(0)} = ${(v0 * t).toFixed(0)}`, A.X(t / 2), A.Y(v0 / 2), { align: 'center', size: s ? 13 : 15, w: 800 }); if (lab.on('triV') && a) pen.text(g, `三角形 ${(.5 * a * t * t).toFixed(0)}`, A.X(t * .7), A.Y(v0 + a * t * .3), { align: 'center', size: s ? 13 : 15, w: 800 });
+        if (lab.on('dv') && a) pen.dim(g, A.X(t) + 15, A.Y(v0), A.X(t) + 15, A.Y(v), `多了 ${a} × ${t.toFixed(0)} = ${a * t}`, RED, { side: 10 });
+      },
+      chase(g, W, H, s) {
+        const t = lab.p.t, pad = s ? 26 : 44, ry = H * (s ? .33 : .31), X = v => pad + v / 860 * (W - pad * 2), P = 40 * t, Q = lab.thief(t); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(8, ry, W - 16, 9, 5); g.fill(); for (let m = 0; m <= 800; m += 200) { pen.line(g, X(m), ry + 9, X(m), ry + 16, '#8993B0', 2); pen.text(g, m + (m === 800 ? ' m' : ''), X(m), ry + 28, { align: 'center', size: 12.500, color: C.muted }); }
+        const k = s ? .42 : .6; car(g, X(P), ry, k, C.blue, 'joy'); pen.text(g, '警車', X(P), ry - (s ? 46 : 62), { align: 'center', size: 13, w: 800, color: C.blue }); car(g, X(Q), ry, k, C.orange); pen.text(g, '匪車', X(Q), ry - (s ? 24 : 30), { align: 'center', size: 13, w: 800, color: RED }); if (lab.on('gap')) pen.dim(g, X(P), ry + 46, X(Q), ry + 46, `相距 ${lab.gap(t).toFixed(0)} m`, C.brand, { side: 14 });
+        const b = { x: pad + 14, y: ry + 98, w: W - pad * 2 - 20 }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 15, dx: s ? 5 : 1, y1: 50, dy: 10, xl: 't（秒）', yl: 'v（m/s）' }); curve(g, A, () => 40, 0, t, C.blue); curve(g, A, lab.vth, 0, t, C.orange); pen.dot(g, A.X(t), A.Y(lab.vth(t)), 7, C.orange, '#fff');
+      },
+      fall(g, W, H, s) {
+        const { t, vu } = lab.p, top = 50, gr = lab.on('vt'), x = W * (gr ? (s ? .31 : .25) : .5), rl = s ? 40 : 62, y0 = H - 46, Y = v => y0 - v / top * (y0 - 78); g.fillStyle = '#A5DDA6'; g.fillRect(0, y0, W, H - y0); for (let m = 0; m <= 50; m += 10) { pen.line(g, x - rl - 10, Y(m), x - rl, Y(m), '#8993B0', 2); pen.text(g, m + ' m', x - rl - 15, Y(m), { align: 'right', size: 13, color: C.muted }); } pen.line(g, x - rl, Y(0), x - rl, Y(50), '#8993B0', 2);
+        for (let k = 0; k <= Math.floor(t + 1e-6); k++) { ball(g, x, Y(lab.y(k)), 11, .32); if (lab.on('sec')) pen.text(g, `${k} 秒`, x + 20, Y(lab.y(k)), { size: 13, w: 700, color: C.muted }); if (lab.on('seg') && k && !vu) pen.dim(g, x + 74, Y(lab.y(k - 1)) + 3, x + 74, Y(lab.y(k)) - 3, `${10 * k - 5} m`, RED, { side: 10 }); }
+        ball(g, x, Y(lab.y(t)), 13); const v = vu - G * t; if (lab.on('vel') && Math.abs(v) > .5) pen.arrow(g, x - 22, Y(lab.y(t)), x - 22, Y(lab.y(t)) - v * 2.200, C.brand, 5); if (lab.on('acc')) { pen.arrow(g, x + 22, Y(lab.y(t)), x + 22, Y(lab.y(t)) + 34, C.green, 5); pen.text(g, 'g', x + 31, Y(lab.y(t)) + 22, { size: 15, w: 800, color: C.green }); }
+        if (!gr) return; const b = { x: W * (s ? .58 : .52), y: 96, w: W * (s ? .36 : .42), h: H - 190 }, e = lab.end(), A = axes(g, b, { x1: e, dx: 1, y0: vu ? -20 : -30, y1: vu ? 20 : 0, dy: 10, xl: 't（秒）', yl: 'v（向上為正）' }); curve(g, A, q => vu - G * q, 0, t, C.brand); pen.dot(g, A.X(t), A.Y(v), 7, C.orange, '#fff');
+      },
+      readouts: () => { const { t, mode, vu } = lab.p; return { trip: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], ['離起點', lab.x(t).toFixed(1) + ' m', C.brand, 'xR']], area: () => [['末速 v', lab.v1(t) + ' m/s', RED, 'vR'], ['位移', lab.dist().toFixed(0) + ' m', C.brand, 'dR']], chase: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], ['匪車速率', lab.vth(t).toFixed(0) + ' m/s', RED, 'vR'], ['相距', lab.gap(t).toFixed(0) + ' m', C.brand, 'gR']], fall: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], [vu ? '高度' : '落下的距離', (vu ? lab.y(t) : 45 - lab.y(t)).toFixed(0) + ' m', C.brand, 'hR'], ['速率', Math.abs(vu - G * t).toFixed(0) + ' m/s', RED, 'vR']] }[mode](); },
+      describe: () => ({ trip: `水宮鳥走了 ${lab.p.t.toFixed(1)} 秒，離起點 ${lab.x(lab.p.t).toFixed(1)} 公尺。`, area: `速度時間圖，初速 ${lab.p.v0}，加速度 ${lab.p.a}，經過 ${lab.p.t} 秒。`, chase: `警車追匪車，第 ${lab.p.t.toFixed(1)} 秒相距 ${lab.gap(lab.p.t).toFixed(0)} 公尺。`, fall: `球在第 ${lab.p.t.toFixed(1)} 秒，高度 ${lab.y(lab.p.t).toFixed(0)} 公尺。` })[lab.p.mode],
+    });
+    return lab;
+  };
+
+  // ───────── 力 ─────────
+  WL.labs.force2 = () => {
+    let t = 0, y = 0, v = 0, rec = [], vt = 0; const K = .24;      // 阻力 = K v²，60 kg 的終端速率是 50 m/s
+    const lab = WL.lab({
+      note: '重力加速度取 10 m/s²。跳傘的阻力用 kv² 的簡化模型，數字是示意值。',
+      p: { mode: 'lift', a: 0, up: false, M: 60 },
+      controls: [
+        { key: 'mode', type: 'seg', label: '實驗台', options: [['lift', '電梯'], ['pair', '桌上的蘋果'], ['sky', '跳傘']] },
+        { key: 'a', type: 'range', label: '電梯的加速度（向上為正）', min: -10, max: 5, step: 1, unit: 'm/s²', color: C.brand },
+        { key: 'up', type: 'toggle', label: '讓電梯等速往上' },
+        { key: 'M', type: 'seg', label: '跳傘的人', options: [[60, '60 kg'], [100, '100 kg']] },
+        { key: 'go', type: 'button', label: '再跳一次', act: l => l.reset() },
+      ],
+      N: () => 50 * (G + lab.p.a), vmax: () => Math.sqrt(lab.p.M * G / K), drag: () => K * vt * vt, steady: () => vt > lab.vmax() * .985,
+      reset() { t = 0; vt = 0; rec = [[0, 0]]; v = 0; }, onParam(k) { if (k.includes('M') || k.includes('mode')) lab.reset(); if (k.includes('a')) { v = 0; if (lab.p.a) lab.p.up = false; } if (k.includes('up') && lab.p.up) lab.p.a = 0; },
+      update(dt) { t += dt; if (lab.p.mode === 'lift') { v = lab.p.up ? 2 : clamp(v + lab.p.a * dt * .5, -5, 5); if (!lab.p.a && !lab.p.up) v = 0; y += v * dt * 60; } if (lab.p.mode === 'sky') { const n = 8, h = dt * 3 / n; if (rec[rec.length - 1][0] < 20) { for (let i = 0; i < n; i++) vt += (G - K * vt * vt / lab.p.M) * h; const T = rec[rec.length - 1][0] + dt * 3; rec.push([Math.min(20, T), vt]); } y += vt * dt * 4; } },
+      draw(g, W, H) { g.save(); lab[lab.p.mode](g, W, H, W < 520); g.restore(); },
+      lift(g, W, H, s) {
+        const w = Math.min(250, W * .5), x = W * (s ? .32 : .36), top = 74, h = H - top - 24, yb = top + h - 34; g.fillStyle = '#E3E8F7'; g.fillRect(x - w / 2 - 16, 0, w + 32, H); for (let i = -1; i < 9; i++) { const q = ((i * 90 + y) % 810 + 810) % 810 - 60; pen.line(g, x - w / 2 - 16, q, x + w / 2 + 16, q, '#C3CBE4', 4); }
+        g.fillStyle = '#fff'; g.strokeStyle = '#5B6685'; g.lineWidth = 5; g.beginPath(); g.roundRect(x - w / 2, top, w, h, 14); g.fill(); g.stroke(); if (lab.p.a > -10) pen.line(g, x, 0, x, top, '#5B6685', 5); else { pen.line(g, x, 0, x + 6, 26, '#5B6685', 5); pen.text(g, '纜線斷了', x + 16, 22, { size: 14, w: 800, color: '#C43D3D' }); }
+        const fl = lab.p.a <= -10 ? 16 + 6 * Math.sin(t * 2) : 0; g.fillStyle = '#7E88A8'; g.beginPath(); g.roundRect(x - 52, yb, 104, 24, 7); g.fill(); pen.text(g, lab.on('N') ? lab.N() + ' N' : '？ N', x, yb + 12, { align: 'center', size: 15, w: 800, color: '#fff', halo: false }); WL.drawBird(g, lab.p.a <= -10 ? 'wow' : lab.p.a ? 'oops' : 'happy', x, yb - fl, s ? 86 : 108);
+        const X = x + w / 2 + (s ? 34 : 56), m = H * .56, q = .16 * (s ? .8 : 1.100); pen.arrow(g, X, m, X, m + 500 * q, RED, 8); pen.text(g, '重力 500 N', X + 14, m + 54, { size: s ? 13 : 15, w: 800, color: RED }); if (lab.on('N')) { const n = lab.N(); if (n > 0) pen.arrow(g, X, m - 6, X, m - 6 - n * q, C.blue, 8); pen.text(g, n > 0 ? `正向力 ${n} N` : '正向力 0', X + 14, m - 48, { size: s ? 13 : 15, w: 800, color: C.blue }); }
+        if (lab.p.a || lab.p.up) { const d = lab.p.up ? 1 : Math.sign(lab.p.a), X2 = x - w / 2 - (s ? 26 : 50); if (X2 > 20) { pen.arrow(g, X2, H * .5 + d * 30, X2, H * .5 - d * 30, C.green, 8); pen.text(g, lab.p.up ? '等速' : 'a', X2, H * .5 - d * 48, { align: 'center', size: 16, w: 800, color: C.green }); } }
+      },
+      pair(g, W, H, s) {
+        const x = W * .42, ty = H * .5, ey = H * .86; g.fillStyle = '#A5DDA6'; g.beginPath(); g.ellipse(x, H + 90, W * .7, H * .24 + 60, 0, 0, 7); g.fill(); pen.text(g, '地球', W * .8, ey + 8, { align: 'center', size: 16, w: 800 }); g.fillStyle = '#B98352'; g.beginPath(); g.roundRect(x - 120, ty, 240, 16, 5); g.fill(); [-100, 88].forEach(d => { g.fillRect(x + d, ty + 14, 12, ey - ty - 26); }); pen.text(g, '桌子', x + 130, ty + 8, { size: 16, w: 800 });
+        pen.dot(g, x, ty - 34, 34, '#E5483A', '#A8291E'); g.beginPath(); g.moveTo(x, ty - 66); g.quadraticCurveTo(x + 4, ty - 82, x + 14, ty - 84); g.strokeStyle = '#7D5A47'; g.lineWidth = 5; g.stroke(); const lb = (on, x1, y1, y2, c, n, side) => { if (!lab.on(on)) return; pen.arrow(g, x1, y1, x1, y2, c, 7); pen.pill(g, n, x1 + side, (y1 + y2) / 2, c, '#fff', s ? 13 : 14.500); };
+        lb('W', x - 14, ty - 34, ty + 52, RED, '① 地球拉蘋果', -76); lb('N', x + 14, ty - 34, ty - 118, C.blue, '② 桌子撐蘋果', 80); lb('P', x + 52, ty + 4, ty + 74, '#7A5BD6', '③ 蘋果壓桌子', 78); lb('R', x - 20, ey + 10, ey - 66, C.green, '④ 蘋果拉地球', 78);
+      },
+      sky(g, W, H, s) {
+        const gr = lab.on('vt'), x = W * (gr ? .24 : .5), cy = H * .46; g.fillStyle = '#DDEEFF'; g.fillRect(0, 0, gr ? W * .47 : W, H); for (let i = 0; i < 7; i++) { const q = (((i * 137 - y) % 640) + 640) % 640 - 60; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(((i * 83) % 100) / 100 * (gr ? W * .4 : W) + 20, q, 34, 11, 0, 0, 7); g.fill(); }
+        WL.drawBird(g, lab.steady() ? 'joy' : 'wow', x, cy + 40, lab.p.M > 60 ? 96 : 78); const q = .085 * (s ? .75 : 1); pen.arrow(g, x - 6, cy + 42, x - 6, cy + 42 + lab.p.M * G * q, RED, 7); pen.text(g, `重力 ${lab.p.M * G} N`, x + 8, cy + 72, { size: 14, w: 800, color: RED }); if (lab.on('D') && vt > 4) { pen.arrow(g, x - 6, cy - 44, x - 6, cy - 44 - lab.drag() * q, C.blue, 7); pen.text(g, `阻力 ${lab.drag().toFixed(0)} N`, x + 8, cy - 62, { size: 14, w: 800, color: C.blue }); }
+        if (!gr) return; const b = { x: W * (s ? .6 : .56), y: 100, w: W * (s ? .35 : .39), h: H - 170 }, A = axes(g, b, { x1: 20, dx: 5, y1: 80, dy: 20, xl: 't（秒）', yl: '速率（m/s）' }); if (lab.on('free')) curve(g, A, q => Math.min(80, 10 * q), 0, 8, '#B9C3DA', 2.500); g.beginPath(); rec.forEach((r, i) => g[i ? 'lineTo' : 'moveTo'](A.X(r[0]), A.Y(r[1]))); g.strokeStyle = C.brand; g.lineWidth = 4.500; g.stroke();
+      },
+      readouts: () => lab.p.mode === 'lift' ? [['加速度', neg(lab.p.a) + ' m/s²', C.green, 'aR'], ['體重計讀數', lab.N() + ' N', C.blue, 'NR']] : lab.p.mode === 'sky' ? [['速率', vt.toFixed(0) + ' m/s', C.brand, 'vR'], ['加速度', Math.max(0, G - lab.drag() / lab.p.M).toFixed(1) + ' m/s²', C.green, 'aR']] : [],
+      describe: () => lab.p.mode === 'lift' ? `電梯加速度 ${lab.p.a}，體重計讀數 ${lab.N()} 牛頓。` : lab.p.mode === 'sky' ? `跳傘的人質量 ${lab.p.M} 公斤，速率 ${vt.toFixed(0)} 公尺每秒。` : '蘋果放在桌上，桌子放在地球上。',
+    });
+    return lab;
+  };
+
+  // ───────── 彈簧與摩擦 ─────────
+  WL.labs.fric2 = () => {
+    let bv = 0, off = 0, tr = [], peak = 0; const FS = 15, FK = 12, sin = .5;
+    const lab = WL.lab({
+      note: '重力加速度取 10 m/s²。木箱 5 kg，最大靜摩擦力 15 N、動摩擦力 12 N，是示意值。拉繩、推桿都和水平夾 30 度。',
+      p: { mode: 'fx', F: 0, pull: 0, way: 'pull' },
+      controls: [
+        { key: 'mode', type: 'seg', label: '實驗台', options: [['fx', '兩條彈簧'], ['ff', '拉箱子'], ['tilt', '行李箱']] },
+        { key: 'F', type: 'range', label: '每條掛上的重量', min: 0, max: 5, step: 1, unit: 'N', color: C.orange },
+        { key: 'pull', type: 'range', label: '拉力', min: 0, max: 30, step: 1, unit: 'N', color: C.orange },
+        { key: 'way', type: 'seg', label: '怎麼移動行李箱', options: [['pull', '斜向上拉'], ['push', '斜向下推']] },
+      ],
+      moving: () => lab.p.pull > FS || bv > .02, f: () => lab.moving() ? FK : lab.p.pull, a: () => lab.moving() ? (lab.p.pull - FK) / 5 : 0, N: () => 50 + (lab.p.way === 'pull' ? -10 : 10), ft: () => +(lab.N() * FK / 50).toFixed(1), peak: () => peak, len: k => 10 + lab.p.F / k * 100,
+      reset() { bv = 0; off = 0; tr = []; peak = 0; }, onParam(k) { if (k.includes('mode')) lab.reset(); if (k.includes('pull')) { if (!lab.moving()) peak = Math.max(peak, lab.p.pull); tr.push([lab.p.pull, lab.f()]); if (tr.length > 80) tr.shift(); } },
+      update(dt) { if (lab.p.mode === 'ff') { bv = clamp(bv + lab.a() * dt * .5, 0, 6); if (lab.p.pull < FK && bv < .05) bv = 0; off += bv * dt * 60; } else if (lab.p.mode === 'tilt') off += dt * 40; },
+      draw(g, W, H) { g.save(); lab[lab.p.mode](g, W, H, W < 520); g.restore(); },
+      fx(g, W, H, s) {
+        const gr = lab.on('gr'), F = lab.p.F, cx = W * (gr ? .24 : .5), dx = s ? 48 : 68, u = (H - 150) / 24, y0 = 86; pen.line(g, cx - dx - 40, y0, cx + dx + 40, y0, '#5B6685', 8); [['甲', 100, C.brand, -1], ['乙', 50, C.orange, 1]].forEach(([n, k, c, d]) => { const x = cx + d * dx, L = lab.len(k) * u; g.beginPath(); g.moveTo(x, y0); for (let i = 0; i <= 10; i++) g.lineTo(x + (i === 0 || i === 10 ? 0 : i % 2 ? 13 : -13), y0 + L * (i + .5) / 11); g.lineTo(x, y0 + L); g.strokeStyle = c; g.lineWidth = 4; g.stroke(); if (F) { g.fillStyle = '#F9A36E'; g.beginPath(); g.roundRect(x - 19, y0 + L, 38, 30, 6); g.fill(); pen.text(g, F + ' N', x, y0 + L + 15, { align: 'center', size: 14, w: 800, halo: false }); } pen.text(g, n, x, y0 - 18, { align: 'center', size: 17, w: 800, color: c }); if (lab.on('len')) pen.text(g, `全長 ${lab.len(k)} cm`, x, y0 + L + (F ? 46 : 18), { align: 'center', size: 13, w: 700, color: c }); });
+        if (!gr) return; const b = { x: W * (s ? .58 : .54), y: 106, w: W * (s ? .37 : .4), h: H - 180 }, A = axes(g, b, { x1: 10, dx: 2, y1: 5, dy: 1, xl: '伸長 x（cm）', yl: '力 F（N）' }); [[100, C.brand, '甲'], [50, C.orange, '乙']].forEach(([k, c, n]) => { const e = F / k * 100; pen.line(g, A.X(0), A.Y(0), A.X(e), A.Y(F), c, 4.500); pen.dot(g, A.X(e), A.Y(F), 7, c, '#fff'); if (F > 2) pen.text(g, n, A.X(e) + 12, A.Y(F), { size: 15, w: 800, color: c }); });
+      },
+      ff(g, W, H, s) {
+        const gr = lab.on('gr'), ry = gr ? H * (s ? .4 : .42) : H * .66, x = W * .42, sz = s ? 62 : 84, P = lab.p.pull; g.fillStyle = '#E0E5F4'; g.fillRect(0, ry, W, 14); for (let i = -1; i < 14; i++) { const q = ((i * 70 - off) % 910 + 910) % 910 - 40; pen.line(g, q, ry + 14, q - 14, ry + 28, '#B9C3DA', 3); } g.fillStyle = '#F9A36E'; g.strokeStyle = '#A84A1C'; g.lineWidth = 3; g.beginPath(); g.roundRect(x - sz / 2, ry - sz, sz, sz, 8); g.fill(); g.stroke(); pen.text(g, '5 kg', x, ry - sz / 2, { align: 'center', size: 16, w: 800, halo: false });
+        const k = s ? 2.800 : 5; if (P) { pen.arrow(g, x + sz / 2, ry - sz / 2, x + sz / 2 + P * k, ry - sz / 2, RED, 8); pen.text(g, `拉力 ${P} N`, x + sz / 2 + 10, ry - sz / 2 - 20, { size: 14, w: 800, color: RED }); const f = lab.f(); pen.arrow(g, x - sz / 2, ry - 8, x - sz / 2 - f * k, ry - 8, C.blue, 8); if (lab.on('f')) pen.text(g, `${lab.moving() ? '動' : '靜'}摩擦力 ${f} N`, x - sz / 2 - 8, ry - 30, { align: 'right', size: 14, w: 800, color: C.blue }); } if (lab.moving()) pen.pill(g, lab.p.pull === FK ? '等速滑動' : lab.p.pull < FK ? '越滑越慢' : '越滑越快', x, ry - sz - 26, C.brand, '#fff', 14);
+        if (!gr) return; const b = { x: s ? 46 : 80, y: ry + 72, w: W - (s ? 66 : 130) }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 30, dx: 5, y1: 20, dy: 5, xl: '拉力（N）', yl: '摩擦力（N）', yc: C.blue }); const mx = Math.max(peak, ...tr.map(q => q[0]), P), st = Math.min(FS, mx); pen.line(g, A.X(0), A.Y(0), A.X(st), A.Y(st), C.brand, 4.500); if (mx > FS) { pen.line(g, A.X(FS), A.Y(FS), A.X(FS), A.Y(FK), C.brand, 2.500, [4, 4]); pen.line(g, A.X(FS), A.Y(FK), A.X(mx), A.Y(FK), C.orange, 4.500); } pen.dot(g, A.X(P), A.Y(lab.f()), 8, C.orange, '#fff');
+      },
+      tilt(g, W, H, s) {
+        const up = lab.p.way === 'pull', ry = H * .72, x = W * .46, w = s ? 84 : 116, h = s ? 66 : 88, cy = ry - h; g.fillStyle = '#E0E5F4'; g.fillRect(0, ry, W, 14); for (let i = -1; i < 14; i++) { const q = ((i * 70 - off) % 910 + 910) % 910 - 40; pen.line(g, q, ry + 14, q - 14, ry + 28, '#B9C3DA', 3); } g.fillStyle = '#7A5BD6'; g.beginPath(); g.roundRect(x - w / 2, cy, w, h, 12); g.fill(); pen.text(g, '行李箱 50 N', x, cy + 20, { align: 'center', size: s ? 13 : 15, w: 800, color: '#fff', halo: false });
+        const L = s ? 84 : 120, c = .866, X = up ? x + w / 2 : x - w / 2 - L * c, Y = up ? cy + 14 : cy + 14 - L * .5; if (up) pen.arrow(g, X, Y, X + L * c, Y - L * .5, RED, 8); else pen.arrow(g, X, Y, X + L * c, Y + L * .5, RED, 8); pen.text(g, `${up ? '拉' : '推'}力 20 N`, up ? X + L * .5 : X + 4, up ? Y - L * .5 - 8 : Y - 18, { size: 15, w: 800, color: RED });
+        if (lab.on('part')) { const qx = up ? x + w / 2 : x - w / 2 - 10; pen.arrow(g, qx, cy + 14, qx, cy + 14 + (up ? -44 : 44), '#8A3FFC', 5); pen.text(g, up ? '往上提 10 N' : '往下壓 10 N', qx - 10, cy + (up ? -16 : 44), { size: 13, w: 800, color: '#8A3FFC', align: 'right' }); }
+        if (lab.on('N')) { pen.arrow(g, x + 14, ry + 2 + lab.N() * (s ? .7 : 1), x + 14, ry + 2, C.blue, 7); pen.text(g, `地面撐 ${lab.N()} N`, x + 28, ry + 36, { size: 14, w: 800, color: C.blue }); } if (lab.on('f')) { pen.arrow(g, x - w / 2, ry - 6, x - w / 2 - lab.ft() * 5, ry - 6, C.green, 7); pen.text(g, `摩擦力 ${lab.ft()} N`, x - w / 2 - 8, ry + 30, { align: 'right', size: 14, w: 800, color: C.green }); }
+      },
+      readouts: () => ({ fx: () => [['掛上的重量', lab.p.F + ' N', RED, 'FR'], ['甲伸長', lab.p.F + ' cm', C.brand, 'x1R'], ['乙伸長', lab.p.F * 2 + ' cm', RED, 'x2R']], ff: () => [['拉力', lab.p.pull + ' N', RED, 'pR'], ['摩擦力', lab.f() + ' N', C.blue, 'fR'], ['加速度', lab.a().toFixed(1).replace('-', '−') + ' m/s²', C.green, 'aR']], tilt: () => [['地面撐住的力', lab.N() + ' N', C.blue, 'NR'], ['摩擦力', lab.ft() + ' N', C.green, 'fR']] })[lab.p.mode](),
+      describe: () => ({ fx: `兩條彈簧各掛 ${lab.p.F} 牛頓。`, ff: `拉力 ${lab.p.pull} 牛頓，摩擦力 ${lab.f()} 牛頓。`, tilt: lab.p.way === 'pull' ? '斜向上拉行李箱。' : '斜向下推行李箱。' })[lab.p.mode],
+    });
+    return lab;
+  };
+
+  // ───────── 重力與衛星 ─────────
+  WL.labs.grav2 = () => {
+    let M = 0, S = 0, path = [], b = null, res = '', T0 = 0; const R0 = 1.250;
+    const lab = WL.lab({
+      note: '距離用「地球半徑 R」當單位，從地心量起。地面上重 900 N。星球、火箭和衛星的大小沒有按比例。',
+      p: { mode: 'far', r: 1, v: .5, o: 2, big: false },
+      controls: [
+        { key: 'mode', type: 'seg', label: '實驗台', options: [['far', '離地球多遠'], ['gun', '山頂大砲'], ['sat', '人造衛星']] },
+        { key: 'r', type: 'range', label: '離地心的距離', min: 1, max: 5, step: 1, unit: 'R', color: C.brand },
+        { key: 'v', type: 'range', label: '射出的速率', min: .3, max: 1.300, step: .1, color: C.orange, fmt: v => v < .95 ? '慢 ' + (v * 10).toFixed(0) : v > 1.050 ? '快 ' + (v * 10).toFixed(0) : '剛好 10' },
+        { key: 'go', type: 'button', label: '發射', act: l => l.fire() },
+        { key: 'o', type: 'range', label: '軌道半徑（從地心量）', min: 1.200, max: 7, step: .1, unit: 'R', color: C.brand },
+      ],
+      W: () => 900 / lab.p.r ** 2, T: () => 24 * (lab.p.o / 6.600) ** 1.500, vs: () => 7.900 / Math.sqrt(lab.p.o), res: () => res,
+      fire() { b = { x: 0, y: R0, vx: lab.p.v * Math.sqrt(1 / R0), vy: 0 }; path = [[0, R0]]; res = ''; T0 = 0; },
+      reset() { M = 0; S = 0; b = null; path = []; res = ''; }, onParam(k) { if (k.includes('mode')) lab.reset(); if (k.includes('o')) M = S; if (k.includes('v')) { b = null; path = []; res = ''; } },
+      update(dt) {
+        if (lab.p.mode === 'sat') { const h = dt * 3; M += h / lab.T() * 2 * Math.PI; S += h / 24 * 2 * Math.PI; return; }
+        if (lab.p.mode !== 'gun' || !b || res === 'hit') return; const n = 20, h = dt * 2.200 / n; for (let i = 0; i < n; i++) { const r = Math.hypot(b.x, b.y); if (r < 1) { res = 'hit'; break; } b.vx -= b.x / r ** 3 * h; b.vy -= b.y / r ** 3 * h; b.x += b.vx * h; b.y += b.vy * h; T0 += h; } path.push([b.x, b.y]); if (path.length > 900) path.shift(); if (!res && T0 > 8.600) res = lab.p.v > 1.050 ? 'oval' : 'circle';
+      },
+      earth(g, x, y, r, a) { const q = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); q.addColorStop(0, '#8FD0FF'); q.addColorStop(1, '#2F6FE0'); pen.dot(g, x, y, r, q); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.translate(x, y); g.rotate(-(a || 0)); g.fillStyle = '#7CC98F'; [[.35, -.25, .42, .28], [-.45, .2, .34, .4], [.2, .62, .4, .2]].forEach(c => { g.beginPath(); g.ellipse(c[0] * r, c[1] * r, c[2] * r, c[3] * r, .4, 0, 7); g.fill(); }); g.restore(); },
+      draw(g, W, H) { g.save(); lab[lab.p.mode](g, W, H, W < 520); g.restore(); },
+      far(g, W, H, s) {
+        const y = H * .52, u = (W - (s ? 60 : 110)) / 5.500, x0 = u * .55 + (s ? 16 : 34), X = r => x0 + r * u, r = lab.p.r; lab.earth(g, x0, y, u); pen.dot(g, x0, y, 4, '#fff'); pen.text(g, '地心', x0, y + 16, { align: 'center', size: 13, w: 700, color: '#fff', halo: false }); for (let k = 1; k <= 5; k++) { pen.line(g, X(k), y + u + 24, X(k), y + u + 34, '#8993B0', 2); pen.text(g, k + 'R', X(k), y + u + 48, { align: 'center', size: 14, w: 700, color: k === r ? C.brand : C.muted }); } pen.line(g, x0, y + u + 24, X(5), y + u + 24, '#8993B0', 2);
+        if (lab.on('dist')) pen.dim(g, x0, y - u - 18, X(r), y - u - 18, `離地心 ${r}R`, C.brand); if (lab.on('high') && r > 1) pen.dim(g, X(1), y - u + 16, X(r), y - u + 16, `離地面 ${r - 1}R`, '#8A3FFC', { side: 14 }); WL.drawBird(g, 'wow', X(r) + (r === 1 ? 14 : 0), y + 24, s ? 44 : 62); const L = Math.max(10, lab.W() / 900 * u * .95); pen.arrow(g, X(r) - 8, y + 36, X(r) - 8 - L, y + 36, RED, 7); if (lab.on('W')) pen.text(g, `${lab.W() % 1 ? lab.W().toFixed(1) : lab.W()} N`, X(r), y + 58, { align: 'center', size: 15, w: 800, color: RED });
+      },
+      gun(g, W, H, s) {
+        const u = Math.min(W * .24, H * .235), x = W / 2, y = H * .52, P = p => [x + p[0] * u, y - p[1] * u]; g.fillStyle = '#1D2147'; g.fillRect(0, 0, W, H); for (let i = 0; i < 60; i++) pen.dot(g, (i * 7919) % 997 / 997 * W, (i * 10473) % 991 / 991 * H, i % 5 ? 1 : 1.700, 'rgba(255,255,255,.6)'); lab.earth(g, x, y, u); g.fillStyle = '#C6BDEB'; g.beginPath(); g.moveTo(x - u * .16, y - u * .97); g.lineTo(x, y - R0 * u + 3); g.lineTo(x + u * .16, y - u * .97); g.fill();
+        g.beginPath(); path.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...P(p))); g.strokeStyle = '#FFC83D'; g.lineWidth = 3; g.stroke(); const q = P(b ? [b.x, b.y] : [0, R0]); if (b && res !== 'hit' && lab.on('Fg')) { const r = Math.hypot(b.x, b.y); pen.arrow(g, q[0], q[1], q[0] - b.x / r * 44, q[1] + b.y / r * 44, '#FF9A6B', 6); } pen.dot(g, q[0], q[1], 8, '#FF793F', '#fff'); if (res) pen.pill(g, { hit: '掉回地面', circle: '繞成一圈！', oval: '飛得更遠，軌道變橢圓' }[res], x, H - 34, '#fff', C.ink, 16);
+      },
+      sat(g, W, H, s) {
+        const u = Math.min(W, H) * .062, x = W * .5, y = H * .53, r = lab.p.o * u; g.fillStyle = '#1D2147'; g.fillRect(0, 0, W, H); for (let i = 0; i < 60; i++) pen.dot(g, (i * 7919) % 997 / 997 * W, (i * 10473) % 991 / 991 * H, i % 5 ? 1 : 1.700, 'rgba(255,255,255,.6)'); g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeStyle = 'rgba(165,155,255,.8)'; g.lineWidth = 2; g.stroke(); lab.earth(g, x, y, u, S);
+        if (lab.on('tw')) { const a = -S, q = [x + Math.cos(a) * u, y + Math.sin(a) * u]; pen.line(g, q[0], q[1], x + Math.cos(a) * u * 6.600, y + Math.sin(a) * u * 6.600, 'rgba(255,200,61,.55)', 2, [4, 6]); pen.dot(g, q[0], q[1], 5, '#FFC83D', '#fff'); pen.text(g, '臺灣', q[0] + Math.cos(a) * 24, q[1] + Math.sin(a) * 18, { align: 'center', size: 13, w: 800, color: '#FFC83D', halo: 'rgba(29,33,71,.9)' }); }
+        const p = [x + Math.cos(-M) * r, y + Math.sin(-M) * r]; g.save(); g.translate(...p); g.rotate(-M); g.fillStyle = '#9CCBF2'; g.fillRect(-4, -19, 8, 11); g.fillRect(-4, 8, 8, 11); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-7, -8, 14, 16, 3); g.fill(); g.restore();
+      },
+      readouts: () => lab.p.mode === 'far' ? [['離地心', lab.p.r + ' R', C.brand, 'rR'], ['受到的重力', (lab.W() % 1 ? lab.W().toFixed(1) : lab.W()) + ' N', RED, 'WR']] : lab.p.mode === 'sat' ? [['軌道半徑', lab.p.o.toFixed(1) + ' R', C.brand, 'oR'], ['繞一圈', lab.T().toFixed(1) + ' 小時', C.blue, 'TR'], ['速率', lab.vs().toFixed(1) + ' km/s', RED, 'vR']] : [],
+      describe: () => lab.p.mode === 'far' ? `離地心 ${lab.p.r} 倍地球半徑，重力 ${lab.W().toFixed(0)} 牛頓。` : lab.p.mode === 'sat' ? `衛星軌道半徑 ${lab.p.o} 倍地球半徑，繞一圈 ${lab.T().toFixed(1)} 小時。` : '從高山頂水平發射的大砲。',
+    });
+    return lab;
+  };
+})();
+;
+/* js/t2/ch3.js */
+/*
+ * 普通版（學測程度）第 3 章：四關的關卡設定、逐步教學、例題、學測題。
+ * id 是「簡單版 id + 2」。欄位和 lessons.js、teach/ 相同；題目直接寫在 bank 的 q 裡（src 是出處）。
+ * 內容範圍依老師的學測複習講義，並對照 108 課綱；摩擦係數、向心力公式、動量等選修內容留給困難版。
+ */
+(function () {
+  const near = (a, b, e) => Math.abs(a - b) < e, Q = (src, back, hint, q, opts, exp, more) => Object.assign({ src, back, hint, q: { type: opts.filter(o => o[1] === 1).length > 1 ? 'multi' : 'single', q: `${q}（${src}）`, opts: opts.map((o, i) => ({ t: `(${'ABCDE'[i]}) ${o[0]}`, c: o[1], why: o[2] })), exp } }, more);
+  WL.lessons2 = (WL.lessons2 || []).concat([
+    {
+      id: 'graph2', base: 'graph', tier: 2, ch: 3, lab: 'move2', chapter: '3-1 物體運動的描述', title: '追得上嗎', question: '警車比較快，就一定追得上匪車嗎？', goal: '會讀 x–t 圖，並用等加速度公式算出位置和時間。', origin: 'node-N03', top: [3, 5, 8],
+      predict: { story: '匪車在前面 250 公尺，從靜止加速。警車用每秒 40 公尺追過去，匪車最快也只能開到每秒 40 公尺。', q: '警車追得到嗎？', setup: { mode: 'chase', t: 0 }, see: ['gap', 'hold'], opts: ['追得到，警車一開始就很快', '追不到，會差一段距離', '要看是誰開車'], truth: 1, reveal: '最近的時候還差 50 公尺，之後兩台一樣快，永遠追不到。' },
+      op: { text: '這次匪車的車子比較爛。調整它的加速度，讓警車「剛好」追到。', setup: { mode: 'chase', ta: 5, t: 0 }, controls: ['ta', 'go'], test: l => near(l.low(), 0, .5) && l.p.t >= 40 / l.p.ta - .1, prog: l => `最近的時候相距 ${Math.max(0, l.low()).toFixed(0)} 公尺`, hint: '兩台車一樣快的那一刻最近。匪車花 40/a 秒加速到 40 m/s，這段時間警車要多跑 250 公尺。', done: '加速度 3.2 m/s²：12.5 秒後兩台一樣快，警車跑 500 m，匪車跑 250 m，剛好追到。' },
+      bank: [
+        Q('93 推甄', 'avg', '先問：起點和終點差多少？再看速度變了多少。', '溜溜球以每秒 1 公尺的速率擲出，2 秒後以相同速率、相反方向回到手中，手的位置沒有變。這段過程的平均速度與平均加速度的大小各是多少（單位 m/s、m/s²）？', [['0，0', 0, '速度從 +1 變成 −1，有改變，加速度就不是 0。'], ['0，1', 1], ['0.5，1', 0, '回到原點，位移是 0，平均速度就是 0。'], ['1，0', 0, '1 是平均速率。平均速度要看位移。']], '位移是 0，所以平均速度是 0。速度從 +1 變成 −1，改變了 2，花 2 秒，平均加速度的大小是 1 m/s²。'),
+        Q('97 學測', 'fall', '不計空氣阻力時，輕重會不會影響下落的快慢？', '體積相同的實心鐵球與鋁球，從等高處由靜止自由落下。落下時間都是 $t$ 時（還沒到地面），忽略空氣阻力，下列哪些正確？（應選三項）', [['兩球所受的重力相同', 0, '鐵球質量比較大，受到的重力也比較大。'], ['兩球下落的距離相同', 1], ['兩球有相同的速度', 1], ['兩球有相同的加速度', 1], ['兩球有相同的質量', 0, '體積相同，但是鐵的密度比較大。']], '自由落體的加速度都是 $g$，和質量無關。加速度一樣、時間一樣，速度和距離就一樣。'),
+        Q('99 學測', 'up', '上升和下降各花多久？用 $h=\\frac{1}{2}gt^2$，記得把公分換成公尺。', '鯉魚垂直躍出水面，質心離水面最高約 20 公分。只考慮重力，下列哪些正確？（應選二項）', [['從躍出到落回水面，一共約 0.4 秒', 1], ['離水面越高，所受重力越大', 0, '在這麼小的高度範圍裡，重力可以當作不變。'], ['離水面越高，動能越大', 0, '越高越慢，動能越小。'], ['在最高點速率最大', 0, '最高點是速率最小的地方。'], ['在最高點速率為零', 1]], '從最高點落下 0.2 m：$0.2=\\frac{1}{2}\\times10\\times t^2$，$t=0.2$ 秒。上升也是 0.2 秒，共 0.4 秒。'),
+        Q('95 學測', 'v2', '往上跳到最高點時速度是 0，用沒有時間的那個公式。', '袋鼠垂直跳起的高度是 2.5 公尺，跳蚤是 0.1 公尺。不計空氣阻力，袋鼠離地瞬間的速率約是跳蚤的幾倍？', [['1000', 0, '高度差 25 倍，速率不會差到 1000 倍。'], ['25', 0, '25 是高度的倍數。速率要用 $v^2=2gh$ 來比。'], ['5', 1], ['1', 0, '跳得比較高，離地時一定比較快。']], '$v^2=2gh$，高度是 25 倍，$v^2$ 是 25 倍，所以 $v$ 是 5 倍。', { bonus: true }),
+      ],
+    },
+    {
+      id: 'force2', base: 'force', tier: 2, ch: 3, lab: 'force2', chapter: '3-2 牛頓運動定律', title: '電梯裡的體重計', question: '在電梯裡量體重，數字會變嗎？', goal: '會畫出物體受的力，用 F = ma 列式子。', origin: 'node-N04', top: [3, 4, 6],
+      predict: { story: '你站在電梯裡的體重計上。電梯開始往上加速。', q: '體重計的數字會？', setup: { mode: 'lift', a: 2 }, opts: ['變大', '不變，因為人沒有變重', '變小'], truth: 0, reveal: '往上加速時數字變大。你受到的重力沒有變，是地板要多用一點力推你。' },
+      op: { text: '調整電梯的加速度，讓體重計剛好顯示 650 N。', setup: { mode: 'lift', a: 0 }, controls: ['a'], test: l => l.N() === 650, hint: '重力是 500 N，多出來的 150 N 就是合力。用 F = ma，質量是 50 kg。', done: '合力 650 − 500 = 150 N，$a$ = 150 ÷ 50 = 3 m/s²，向上。' },
+      bank: [
+        Q('92 推甄', 'const', '等速度的時候，合力是多少？', '水平地面上的箱子受到水平推力 $F$，以 2 公尺/秒等速度向前移動。地面摩擦力以外的阻力不計，下列何者正確？', [['推力變成 2F 時，箱子會以 4 公尺/秒等速度移動', 0, '推力變大後合力不是零，箱子會一直加速。'], ['箱子等速度移動時，推力所做的功是零', 0, '推力和移動方向相同，有做功。是「合力」做的功為零。'], ['推力必須大於摩擦力', 0, '大於的話會越跑越快，不是等速。'], ['推力的大小等於摩擦力', 1], ['推力必須大於箱子的重量', 0, '重量是上下方向的，和水平推力不用比大小。']], '等速度代表合力是零，所以推力和摩擦力一樣大。'),
+        Q('97 學測', 'pair2', '互推的兩個力大小一樣。先挑一個人，用速度變化算加速度。', '甲 50 公斤、乙 25 公斤，在冰面上靜止。互推 0.01 秒後，甲的速率是 0.1 公尺/秒，乙是 0.2 公尺/秒，方向相反。忽略摩擦力，下列何者正確？', [['兩人所受平均推力都是 500 牛頓，方向相反', 1], ['兩人所受平均推力都是 250 牛頓，方向相反', 0, '甲的加速度是 0.1 ÷ 0.01 = 10 m/s²，再乘上 50 公斤。'], ['甲受 500 牛頓，乙受 250 牛頓，方向相反', 0, '互推是作用力和反作用力，大小一定相同。'], ['甲受 250 牛頓，乙受 500 牛頓，方向相反', 0, '互推是作用力和反作用力，大小一定相同。']], '甲：$a=0.1\\div0.01=10$，$F=50\\times10=500$ N。乙：$a=20$，$F=25\\times20=500$ N，一樣大。'),
+        Q('89 推甄', 'pair2', '力一樣大的時候，誰的加速度比較大？', '小摩托車和迎面而來的大卡車正面相撞，摩托車全毀。只考慮大小，下列何者正確？', [['摩托車受的力較小，加速度也較小', 0, '互撞的兩個力是作用力和反作用力，一樣大。'], ['摩托車受的力較大，加速度也較大', 0, '互撞的兩個力一樣大，差別在質量。'], ['兩車受力相同，加速度也相同', 0, '力相同，但是質量不同，加速度就不同。'], ['兩車受力相同，但摩托車的加速度較小', 0, '$a=F/m$，質量小的加速度比較大。'], ['兩車受力相同，但摩托車的加速度較大', 1]], '力一樣大，摩托車質量小，加速度就大，所以損壞嚴重。'),
+        Q('95 學測', 'pair', '作用力和反作用力是「A 對 B」和「B 對 A」。', '甲、乙兩物體掛在等臂天平兩端，保持靜止。$W$ 是物體所受的重力，$N$ 是天平對物體向上的拉力，$G$ 是物體對地球的萬有引力。下列哪一對互為作用力與反作用力？', [['$W_甲$ 與 $W_乙$', 0, '這是地球對兩個不同物體的力。'], ['$N_甲$ 與 $W_甲$', 0, '這兩個力都作用在甲身上，是互相平衡，不是反作用力。'], ['$N_甲$ 與 $N_乙$', 0, '這是天平對兩個不同物體的力。'], ['$G_甲$ 與 $W_甲$', 1]], '$W_甲$ 是地球拉甲，$G_甲$ 是甲拉地球，剛好是同一對。', { bonus: true }),
+      ],
+    },
+    {
+      id: 'spring2', base: 'spring', tier: 2, ch: 3, lab: 'fric2', chapter: '3-2 彈力與摩擦力', title: '用拉的還是用推的', question: '行李箱很重，斜著拉和斜著推，哪個省力？', goal: '會讀彈簧和摩擦力的圖，並把摩擦力放進 F = ma。', origin: 'node-N05', top: [2, 5, 7],
+      predict: { story: '同一個行李箱，用一樣大的力。一次斜向上拉，一次斜向下推。', q: '哪一種摩擦力比較小？', setup: { mode: 'tilt' }, opts: ['斜向上拉', '斜向下推', '一樣大'], truth: 0, reveal: '斜向上拉會把箱子提起來一點，壓得比較鬆，摩擦力就比較小。' },
+      op: { text: '木箱 5 kg，動摩擦力 12 N。讓它用剛好 3 m/s² 加速。', setup: { mode: 'ff', pull: 0 }, controls: ['pull'], test: l => l.p.pull === 27 && l.moving(), hint: '需要的合力是 5 × 3。拉力還要多出來抵消摩擦力。', done: '合力 15 N，加上抵消摩擦力的 12 N，拉力要 27 N。' },
+      bank: [
+        Q('96 學測', 'read', '先找出圖上「還沒動」和「動了以後」是哪一段。', '靜止在水平面上的物體，受到由小而大的水平作用力，摩擦力和作用力的關係如圖。下列哪些正確？（應選三項）', [['物體受力後立即開始運動', 0, 'O 到 P 這一段，摩擦力一直等於作用力，物體沒有動。'], ['作用力從 O 到 P 時，物體維持靜止', 1], ['在 P 點時，物體所受摩擦力最大', 1], ['在 P 點時，物體的加速度最大', 0, 'P 點剛要動，合力還是零。'], ['作用力從 Q 到 R 時，加速度越來越大', 1]], 'O 到 P 是靜摩擦，P 是最大靜摩擦。Q 到 R 摩擦力固定，作用力一直變大，合力和加速度就越來越大。'),
+        Q('91 推甄', 'tilt', '拉的時候，箱子對地面壓得比較緊還是比較鬆？', '在水平地面上，用斜向上拉或斜向下推的方式，讓行李箱等速度移動。拉力、推力和水平面的夾角都是 30°，摩擦力分別是 $f_拉$ 和 $f_推$，下列何者正確？', [['$f_拉<f_推$，斜向上拉比較省力', 1], ['$f_拉<f_推$，斜向上拉比較費力', 0, '摩擦力比較小，要出的力也比較小。'], ['$f_拉>f_推$，斜向上拉比較費力', 0, '往上拉會提起箱子，壓得比較鬆，摩擦力比較小。'], ['$f_拉>f_推$，斜向上拉比較省力', 0, '往上拉會提起箱子，壓得比較鬆，摩擦力比較小。']], '往上拉的分力把箱子提起一點，地面撐的力變小，摩擦力就小。'),
+        Q('94 學測', 'why', '哪一種情況，我們希望它滑得順？', '在正常狀況下，下列何者的摩擦力越小越好？', [['走路時，鞋底與地面之間', 0, '摩擦力太小會滑倒，沒辦法往前走。'], ['滑雪時，滑雪板與雪地之間', 1], ['使用工具時，手與把手之間', 0, '太滑會握不住。'], ['腳踏車煞車時，煞車板與輪子之間', 0, '太滑就煞不住。']], '滑雪要滑得順，摩擦力越小越好。其他三個都要靠摩擦力。'),
+        Q('90 推甄', 'fx', '伸得越長，彈簧往回拉的力怎麼變？往哪個方向？', '鉛直懸掛的彈簧下端繫一物體，上下振盪。物體從中點往最低點運動時，彈簧對物體的作用力如何？', [['越來越大，方向向上', 1], ['越來越小，方向向上', 0, '越往下，彈簧伸得越長，力越大。'], ['沒有增減，方向向上', 0, '彈力和伸長量成正比，伸長量一直在變。'], ['越來越大，方向向下', 0, '彈簧被拉長了，會往回拉，也就是向上。'], ['越來越小，方向向下', 0, '彈簧被拉長了，會往上拉，而且越拉越用力。']], '越往下伸得越長，$F=kx$ 越大，方向指向原來的長度，也就是向上。', { bonus: true }),
+      ],
+    },
+    {
+      id: 'orbit2', base: 'orbit', tier: 2, ch: 3, lab: 'grav2', chapter: '3-3 天體運動', title: '為什麼不會掉下來', question: '人造衛星沒有引擎在推，怎麼不會掉下來？', goal: '會用萬有引力定律比較重力，並說明衛星的軌道。', origin: 'node-N08', top: [2, 4, 7],
+      predict: { story: '人造衛星在天上繞著地球轉，引擎沒有開。', q: '它為什麼不會掉下來？', setup: { mode: 'sat', o: 3 }, opts: ['那裡沒有重力', '它其實一直在往下掉', '空氣把它托住了'], truth: 1, reveal: '它一直在往下掉，只是同時往前跑得夠快，地面也一直彎下去，所以永遠碰不到地面。' },
+      op: { text: 'GPS 衛星繞地球一圈大約 12 小時。把軌道半徑調到對的地方。', setup: { mode: 'sat', o: 6.6 }, controls: ['o'], test: l => near(l.T(), 12, .25), prog: l => `現在繞一圈 ${l.T().toFixed(1)} 小時`, hint: '同步衛星 24 小時，在 6.6R。時間要變一半，軌道要變小還是變大？', done: '大約 4.2R。$T^2$ 變成 1/4，$r^3$ 也變成 1/4，$r$ 約是 0.63 倍。' },
+      bank: [
+        Q('100 學測', 'g', '從 $mg=\\frac{GMm}{R^2}$ 開始，把 $M$ 留在一邊。', '想從萬有引力常數 $G$、地球表面的重力加速度 $g$、地球半徑 $R$ 估算地球的質量 $M$，正確的算式是？', [['$M=\\frac{gR^2}{G}$', 1], ['$M=\\frac{GR^2}{g}$', 0, '$G$ 和 $g$ 放反了。從 $g=\\frac{GM}{R^2}$ 移項看看。'], ['$M=\\frac{Gg}{R^2}$', 0, '$R^2$ 原本在分母，移過去要用乘的。'], ['$M=\\frac{R^2}{gG}$', 0, '$g$ 要留在分子。$g$ 越大，代表地球質量越大。'], ['$M=gGR^2$', 0, '$G$ 原本是用乘的，移過去要用除的。']], '$g=\\frac{GM}{R^2}$，兩邊同乘 $R^2$ 再除以 $G$，就是 $M=\\frac{gR^2}{G}$。'),
+        Q('111 學測', 'planet', '$g$ 和質量成正比，和半徑的平方成反比。', '地球與火星的平均半徑比約為 1.86，質量比約為 9.3。同一物體在火星表面所受重力，約為在地球表面的幾倍？', [['0.10', 0, '這只算了質量，還要考慮火星比較小。'], ['0.37', 1], ['0.72', 0, '半徑要平方：$1.86^2$ 約是 3.46。'], ['0.93', 0, '先算 $\\frac{1}{9.3}$，再乘 $1.86^2$。'], ['1.86', 0, '1.86 是半徑的比值，還沒有用到質量。']], '$\\frac{1}{9.3}\\times1.86^2\\approx0.37$。質量小讓重力變小，半徑小讓重力變大一點。'),
+        Q('99 學測', 'gun', '衛星轉彎靠的是誰給的力？力往哪裡，加速度就往哪裡。', '福衛三號在離地面約 800 公里的圓軌道上等速率繞地球。下列哪些正確？（應選二項）', [['萬有引力讓衛星繞著地球轉', 1], ['加速度沿軌道切線，和速度同方向', 0, '速率沒有變快，加速度就不在速度的方向上。'], ['加速度沿軌道切線，和速度反方向', 0, '速率沒有變慢，加速度就不在速度的反方向上。'], ['加速度指向地心', 1], ['加速度指離地心', 0, '重力往地心拉，加速度就指向地心。']], '衛星只受到重力，重力指向地心，加速度也指向地心，所以方向一直改變、速率不變。'),
+        Q('94 學測', 'high', '衛星沒有開引擎也能一直繞，靠的是什麼？', '福衛二號是低軌道衛星，每天繞地球十多圈。下列敘述何者「錯誤」？', [['它繞地球轉得比地球自轉快', 0, '這是對的：一天繞十多圈，地球一天只轉一圈。'], ['它利用太陽能繞地球運行，與地心引力無關', 1], ['軌道比較低，可能受到空氣阻力', 0, '這是對的：低軌道還有很稀薄的空氣。'], ['運行多年後，軌道可能越來越接近地面', 0, '這是對的：空氣阻力會讓軌道慢慢變低。']], '衛星靠地球的引力才能繞著轉。太陽能只是給儀器用電。', { bonus: true }),
+      ],
+    },
+  ]);
+
+  Object.assign(WL.teach = WL.teach || {}, {
+    // ───────── 運動 ─────────
+    graph2: { steps: [
+      { sec: '路徑長和位移', t: '走過去又走回來', say: '水宮鳥往右走 8 公尺，再往回走 4 公尺。橘線是走過的路，紫色箭頭從起點直接指到終點。', set: { mode: 'trip', t: 0 }, see: ['path', 'disp', 'tR'], ctl: ['go'], wait: { text: '看牠走完，比較橘線和紫色箭頭。', test: l => l.over() },
+        ask: { q: '走完時，兩個各是多少？', opts: [['走過的路 12 公尺，位移 4 公尺'], ['兩個都是 12 公尺', '紫色箭頭只看起點和終點，停在 4 公尺的地方。'], ['兩個都是 4 公尺', '橘線要把走回來的那段也加進去：8 + 4。']], ans: 0 }, got: '走過的路叫路徑長，不管方向。位移只看起點和終點，而且有方向。', note: '路徑長是走過的全部；位移是起點指到終點，有方向。' },
+      { key: 'avg', t: '兩種「平均」', say: '同一趟路，一共花了 8 秒。路徑長 12 公尺，位移 4 公尺。', keep: true, set: { mode: 'trip', t: 8 }, see: ['path', 'disp'], ctl: [],
+        build: [{ q: '平均速率用路徑長算，是多少？', opts: [['12 ÷ 8 = 1.5 m/s'], ['4 ÷ 8 = 0.5 m/s', '4 公尺是位移，那是平均速度。']], ans: 0, add: '平均速率 = $12\\div8=1.5$ m/s' }, { q: '平均速度用位移算，是多少？', opts: [['1.5 m/s', '1.5 是平均速率。這次要用位移 4 公尺。'], ['0.5 m/s，向右']], ans: 1, add: '平均速度 = $4\\div8=0.5$ m/s，向右' }, { q: '如果牠走回起點才停，平均速度是？', opts: [['0'], ['和平均速率一樣', '回到起點，位移是多少？']], ans: 0, add: '回到起點：位移 0，平均速度 0' }], got: '有來回的時候，這兩個就會不一樣。學測很愛考這裡。', note: '平均速率 = 路徑長 ÷ 時間；平均速度 = 位移 ÷ 時間。' },
+      { key: 'xt', sec: '看懂兩種圖', t: '位置和時間的圖', say: '把同一趟路畫成圖。橫的是時間，直的是「位置」，不是速度喔。', set: { mode: 'trip', t: 0 }, see: ['xt', 'sl'], ctl: ['go'], wait: { text: '看牠走完，注意線的斜度。', test: l => l.over() },
+        ask: { q: '線往右下斜的那一段，水宮鳥在做什麼？', opts: [['往回走'], ['走下坡', '直的是位置，不是高度。位置變小代表什麼？'], ['減速', '那段是直線，每秒走的距離一樣。']], ans: 0 }, got: '線越陡走得越快。往上斜是向右，往下斜是向左，平的就是停著。所以斜率就是速度。', note: 'x–t 圖的斜率 = 速度，往下斜代表往回走。' },
+      { sec: '等加速度的公式', t: '面積切成兩塊', say: '換成 v–t 圖。一台車原本每秒 4 公尺，每秒再快 2 公尺，跑 3 秒。圖線下的面積是位移，把它切成長方形和三角形。', set: { mode: 'area', v0: 4, a: 2, t: 3 }, see: ['sq', 'tri', 'dv'], ctl: [],
+        build: [{ q: '第 3 秒的速度是？', opts: [['4 + 2 × 3 = 10 m/s'], ['2 × 3 = 6 m/s', '6 是「多出來」的，別忘了原本就有 4。']], ans: 0, add: '$v=v_0+at$' }, { q: '藍色長方形的面積是？', opts: [['4 × 3 = 12'], ['10 × 3 = 30', '長方形的高是一開始的速度 4。']], ans: 0, add: '長方形：$v_0t=12$' }, { q: '橘色三角形的面積是？', opts: [['6 × 3 = 18', '三角形要除以 2。'], ['6 × 3 ÷ 2 = 9']], ans: 1, add: '三角形：$\\frac{1}{2}(at)t=9$' }], after: ['sqV', 'triV', 'dR'], got: '加起來 12 + 9 = 21 公尺。長方形是原本的速度走的，三角形是加速多走的。', note: '末速：$v=v_0+at$' },
+      { key: 'x', t: '寫成公式', say: '長方形是 $v_0t$，三角形的高是 $at$、底是 $t$。', keep: true, set: { mode: 'area', v0: 4, a: 2, t: 3 }, see: ['sq', 'tri', 'sqV', 'triV'], ctl: [],
+        ask: { q: '位移的公式是哪一個？', opts: [['$x=v_0t+at^2$', '三角形的面積要乘 $\\frac{1}{2}$。'], ['$x=v_0t+\\frac{1}{2}at^2$'], ['$x=\\frac{1}{2}at^2$', '這樣少了長方形，只有從靜止開始才對。']], ans: 1 }, got: '不用硬背，忘記時就畫一個長方形加一個三角形。', note: '位移：$x=v_0t+\\frac{1}{2}at^2$' },
+      { key: 'v2', t: '題目沒給時間', say: '一台車用 20 m/s 前進，煞車時每秒慢 4 m/s。它要多長的距離才停得下來？題目沒有問時間。', set: { mode: 'area', v0: 20, a: -4, t: 5 }, see: ['under'], ctl: [],
+        build: [{ q: '先自己算：多久會停？', opts: [['20 ÷ 4 = 5 秒'], ['20 × 4 = 80 秒', '每秒慢 4，20 裡面有幾個 4？']], ans: 0, add: '$t=\\frac{20}{4}=5$ 秒' }, { q: '這段時間的平均速度是？', opts: [['20 m/s', '一開始 20，最後 0，平均在中間。'], ['(20 + 0) ÷ 2 = 10 m/s']], ans: 1, add: '平均速度 $=\\frac{20+0}{2}=10$ m/s' }, { q: '煞車距離是？', opts: [['10 × 5 = 50 m'], ['20 × 5 = 100 m', '車子一直變慢，要用平均速度。']], ans: 0, add: '$x=10\\times5=50$ m' }, { q: '有個公式可以跳過時間：$v^2=v_0^2+2ax$。代進去對不對？', opts: [['$0=400+2\\times(-4)\\times50$，兩邊相等'], ['$0=400+2\\times4\\times50$，不相等', '車子在變慢，加速度要用 −4。']], ans: 0, add: '$v^2=v_0^2+2ax$' }], got: '沒有給時間、也沒有問時間，就用這一個。', note: '沒有時間時：$v^2=v_0^2+2ax$' },
+      { sec: '自由落體', t: '放手讓球掉下來', say: '從 45 公尺高放手。只受到重力時，加速度是 g，約 10 m/s²。每過 1 秒就留下一個影子。', set: { mode: 'fall', vu: 0, t: 0 }, see: ['sec', 'hR'], ctl: ['t'],
+        rec: { id: 'f1', cols: ['時間', '落下的距離', '速率'], rows: [1, 2, 3].map(n => ({ name: `把時間拉到 ${n} 秒`, test: l => near(l.p.t, n, .04), vals: l => [n + ' 秒', 5 * n * n + ' m', 10 * n + ' m/s'], def: [n + ' 秒', 5 * n * n + ' m', 10 * n + ' m/s'] })) }, got: '速率每秒多 10，但距離不是一樣多地增加。' },
+      { key: 'fall', t: '找出規律', say: '看表格的距離：5、20、45。', keep: true, set: { mode: 'fall', vu: 0, t: 3 }, see: ['sec', 'seg'], ctl: [], tab: 'f1',
+        ask: { q: '時間變 3 倍，落下的距離變幾倍？', opts: [['3 倍', '從 5 公尺變成 45 公尺，是幾倍？'], ['9 倍'], ['6 倍', '從 5 公尺變成 45 公尺，是幾倍？']], ans: 1 }, got: '和時間的平方成正比，因為 $h=\\frac{1}{2}gt^2$。而且式子裡沒有質量，所以沒有空氣時，輕的重的一起落地。', note: '自由落體：$h=\\frac{1}{2}gt^2$，和質量無關。' },
+      { key: 'up', t: '往上丟', say: '用 20 m/s 往上丟。右邊的圖向上是正。綠色箭頭是加速度。', set: { mode: 'fall', vu: 20, t: 0 }, see: ['vel', 'acc', 'vt', 'tR', 'hR'], ctl: ['go', 't'], wait: { text: '看球上去再下來。', test: l => l.over() },
+        ask: { q: '下面哪一個是對的？', opts: [['上去 2 秒、下來 2 秒，加速度一直向下'], ['上去時加速度向上，下來時向下', '看綠色箭頭，有沒有換過方向？'], ['最高點的加速度是 0', '看最高點的綠色箭頭還在不在。']], ans: 0 }, got: '整趟只有一個加速度，所以右邊是一條直線。回到手上時，速率和丟出去時一樣是 20 m/s。', note: '鉛直上拋：上升和下降的時間相同，全程加速度都是 g 向下。' },
+    ], ex: { title: '警車追匪車', q: '警車以 40 m/s 追捕匪車。相距 250 m 時，匪車從靜止以 4 m/s² 加速逃逸，最高速率也是 40 m/s。兩車最近時相距多少？（改寫自 95 學測）', result: '最近時還差 50 公尺。之後兩台一樣快，所以追不到。', set: { mode: 'chase', ta: 4, t: 0 }, see: ['gap', 'tR'], after: ['gap', 'tR', 'vR', 'gR'], lines: [
+      { q: '什麼時候兩車最近？', opts: [['兩車一樣快的時候'], ['一開始的時候', '警車比較快的時候，距離會一直縮短。']], ans: 0, add: '兩車速率相同時最近' },
+      { q: '匪車要多久才加速到 40 m/s？', opts: [['40 × 4 = 160 秒', '每秒多 4，要幾秒才會到 40？'], ['40 ÷ 4 = 10 秒']], ans: 1, add: '$t=40\\div4=10$ 秒' },
+      { q: '這 10 秒，匪車跑了多遠？', opts: [['$\\frac{1}{2}\\times4\\times10^2=200$ m'], ['$40\\times10=400$ m', '匪車從靜止開始加速，不是一直用 40 跑。']], ans: 0, add: '匪車：200 m' },
+      { q: '警車跑了多遠？', opts: [['$40\\times10=400$ m'], ['200 m', '警車是等速，直接乘。']], ans: 0, add: '警車：400 m' },
+      { q: '所以最近時相距？', opts: [['250 + 200 − 400 = 50 m'], ['400 − 200 = 200 m', '一開始匪車就在前面 250 公尺。']], ans: 0, add: '$250+200-400=50$ m' }] } },
+
+    // ───────── 力 ─────────
+    force2: { steps: [
+      { sec: '電梯裡的體重', t: '電梯不動的時候', say: '水宮鳥背了書包，一共 50 公斤，站在體重計上。地球用 500 N 往下拉牠。', set: { mode: 'lift', a: 0 }, see: [], ctl: [],
+        ask: { q: '電梯靜止。體重計要用多大的力往上撐？', opts: [['500 N'], ['比 500 N 大', '往上的力比較大，牠就會往上加速。'], ['0，因為沒有動', '沒有人撐著，牠就會掉下去。']], ans: 0 }, after: ['N', 'NR'], got: '往上撐的力叫正向力。體重計顯示的就是這個力，不是重力。', note: '體重計顯示的是正向力，不是重力。' },
+      { t: '電梯加速', say: '改變電梯的加速度。向上是正，向下是負。', set: { mode: 'lift', a: 0 }, see: ['N', 'aR', 'NR'], ctl: ['a'],
+        rec: { id: 'l1', cols: ['加速度', '體重計'], rows: [2, 0, -2].map(a => ({ name: `把加速度調到 ${String(a).replace('-', '−')}`, test: l => l.p.a === a, vals: l => [String(a).replace('-', '−') + ' m/s²', l.N() + ' N'], def: [String(a).replace('-', '−') + ' m/s²', 500 + 50 * a + ' N'] })) }, got: '重力一直是 500 N，變的是體重計往上撐的力。' },
+      { key: 'eq', t: '列出式子', say: '用往上加速 2 m/s² 那一次。畫面上有兩個力：往上的正向力 N，往下的重力 500 N。', set: { mode: 'lift', a: 2 }, see: ['N'], ctl: [], tab: 'l1',
+        build: [{ q: '合力是哪一個？（向上為正）', opts: [['$N+500$', '兩個力方向相反，要相減。'], ['$N-500$']], ans: 1, add: '合力 = $N-mg$' }, { q: '合力等於質量乘加速度，所以？', opts: [['$N-500=50\\times2$'], ['$N=50\\times2$', '左邊要放合力，不是只有 N。']], ans: 0, add: '$N-mg=ma$' }, { q: '$N$ 是多少？', opts: [['600 N'], ['400 N', '100 移項過去要用加的。']], ans: 0, add: '$N=m(g+a)=600$ N' }], got: '做力的題目都是這三步：畫出所有的力、寫出合力、等於 ma。', note: '列式三步驟：畫力 → 寫合力 → 等於 $ma$。' },
+      { key: 'const', t: '等速往上', say: '按下「讓電梯等速往上」。', set: { mode: 'lift', a: 0, up: false }, see: ['N', 'NR'], ctl: ['up'], wait: { text: '打開開關，看體重計。', test: l => l.p.up },
+        ask: { q: '電梯等速往上時，體重計顯示？', opts: [['大於 500 N，因為在往上', '往上走，但是有沒有越來越快？'], ['500 N'], ['小於 500 N', '看體重計上的數字。']], ans: 1 }, got: '速度不是 0，但加速度是 0，合力就是 0。要看的是加速度，不是往哪裡動。', note: '等速度時合力是零，不管往哪個方向走。' },
+      { key: 'free', t: '纜線斷了', say: '把加速度調到 −10，也就是整個電梯自由落下。', set: { mode: 'lift', a: 0 }, see: ['N', 'NR'], ctl: ['a'], wait: { text: '把加速度調到 −10。', test: l => l.p.a === -10 },
+        ask: { q: '體重計變成 0。水宮鳥受到的重力是？', opts: [['也變成 0', '看紅色箭頭，還在不在？'], ['還是 500 N']], ans: 1 }, got: '這叫失重。重力還在，只是地板和牠一起往下掉，沒有東西在撐牠。太空站裡也是這樣。', note: '失重：正向力是零，重力還在。' },
+      { key: 'pair', sec: '作用力和反作用力', t: '找出同一對', say: '蘋果放在桌上。畫面標出四個力，① 和 ② 都作用在蘋果上。', set: { mode: 'pair' }, see: ['W', 'N', 'P', 'R'], ctl: [],
+        ask: { q: '② 桌子撐蘋果，它的反作用力是？', opts: [['① 地球拉蘋果', '① 和 ② 都作用在蘋果上，是互相平衡，不是一對。'], ['③ 蘋果壓桌子'], ['④ 蘋果拉地球', '② 是桌子和蘋果之間的力，和地球沒有關係。']], ans: 1 }, got: '把句子倒過來就對了：「桌子撐蘋果」倒過來是「蘋果壓桌子」。同樣的，① 的反作用力是 ④。', note: '反作用力：把「A 對 B」倒過來變「B 對 A」。同一個物體上的兩個力不會是一對。' },
+      { key: 'pair2', t: '力一樣大，為什麼結果不一樣？', say: '蘋果拉地球的力，和地球拉蘋果的力一樣大。', keep: true, set: { mode: 'pair' }, see: ['W', 'R'], ctl: [],
+        ask: { q: '那為什麼只看到蘋果掉下來？', opts: [['地球受的力比較小', '第三定律說這兩個力一樣大。'], ['地球質量太大，加速度小到看不出來'], ['地球不會受力', '④ 就是蘋果拉地球的力。']], ans: 1 }, got: '力一樣大，$a=F/m$，質量越大加速度越小。機車撞卡車也是同樣的道理。', note: '互相作用的力一樣大，質量小的加速度大。' },
+      { key: 'drag', sec: '有空氣阻力', t: '越掉越快嗎？', say: '跳傘的人往下掉。藍色是空氣阻力，速度越快，阻力越大。灰線是沒有空氣的情況。', set: { mode: 'sky', M: 60 }, see: ['D', 'vt', 'free', 'vR'], ctl: ['go'], wait: { text: '看到線變平為止。', test: l => l.steady() },
+        ask: { q: '線變平的時候，兩個力的關係是？', opts: [['阻力和重力一樣大'], ['阻力比重力大', '那樣會越來越慢，線會往下彎。'], ['沒有力了', '看左邊，兩個箭頭都還在。']], ans: 0 }, got: '合力是零，就用等速往下掉。這個速率叫終端速率。', note: '終端速率：阻力等於重力，之後等速落下。' },
+      { t: '換比較重的人', say: '換成 100 公斤的人，看看終端速率。', set: { mode: 'sky', M: 60 }, see: ['D', 'vt', 'vR'], ctl: ['M', 'go'], wait: { text: '換成 100 kg，等線變平。', test: l => l.p.M === 100 && l.steady() },
+        ask: { q: '比較重的人，終端速率？', opts: [['比較大'], ['一樣，因為下落和質量無關', '那是沒有空氣的時候。現在有阻力。'], ['比較小', '剛才 60 公斤是 50 m/s，現在呢？']], ans: 0 }, got: '重力比較大，要掉得更快，阻力才追得上重力。', note: '有空氣阻力時，比較重的終端速率比較大。' },
+    ], ex: { title: '飛機起飛的阻力', q: '飛機質量 $10^4$ 公斤，自靜止以 $4\\times10^4$ 牛頓的固定推進力作等加速度運動，第 5 秒末的速率是 10 公尺/秒。這 5 秒所受的平均阻力是多少牛頓？（99 學測）', result: '平均阻力是 $2\\times10^4$ 牛頓。', set: { mode: 'pair' }, see: [], after: [], lines: [
+      { q: '先從運動求加速度：', opts: [['10 ÷ 5 = 2 m/s²'], ['10 × 5 = 50 m/s²', '加速度是「每秒」快多少，要用除的。']], ans: 0, add: '$a=10\\div5=2$ m/s²' },
+      { q: '需要的合力是？', opts: [['$10^4\\times2=2\\times10^4$ N'], ['$4\\times10^4$ N', '這是推進力，還沒有減掉阻力。']], ans: 0, add: '合力 = $ma=2\\times10^4$ N' },
+      { q: '推進力往前、阻力往後，合力怎麼寫？', opts: [['推進力 + 阻力', '方向相反，要相減。'], ['推進力 − 阻力']], ans: 1, add: '$4\\times10^4-f=2\\times10^4$' },
+      { q: '所以阻力是？', opts: [['$2\\times10^4$ N'], ['$6\\times10^4$ N', '阻力不可能比推進力大，不然飛機不會往前加速。']], ans: 0, add: '$f=2\\times10^4$ N' }] } },
+
+    // ───────── 彈簧與摩擦 ─────────
+    spring2: { steps: [
+      { sec: '彈簧的圖', t: '全長和伸長量', say: '兩條彈簧不掛東西時都是 10 公分長。', set: { mode: 'fx', F: 0 }, see: ['len', 'FR'], ctl: ['F'], wait: { text: '兩條都掛上 4 N。', test: l => l.p.F === 4 },
+        ask: { q: '甲現在全長 14 公分，它伸長了多少？', opts: [['14 公分', '14 是全長，要減掉原本的長度。'], ['4 公分'], ['10 公分', '10 是原本的長度。']], ans: 1 }, got: '虎克定律用的是「伸長量」，不是全長。題目給全長的時候，記得先減掉原長。', note: '伸長量 = 全長 − 原長。$F=kx$ 的 $x$ 是伸長量。' },
+      { key: 'fx', t: '畫成圖', say: '把掛的重量和伸長量畫在圖上。', set: { mode: 'fx', F: 4 }, see: ['gr', 'x1R', 'x2R'], ctl: ['F'],
+        ask: { q: '哪一條彈簧比較硬？', opts: [['甲，線比較陡'], ['乙，伸得比較長', '同樣的力，伸得比較長的是硬還是軟？']], ans: 0 }, got: '同樣的伸長量，甲要用比較大的力。斜率就是力常數 k，越陡越硬。', note: 'F–x 圖的斜率 = 力常數 k，越陡越硬。' },
+      { sec: '摩擦力的圖', t: '慢慢加大拉力', say: '木箱 5 公斤。拉力從 0 慢慢加大，圖會跟著畫。', set: { mode: 'ff', pull: 0 }, see: ['gr', 'f', 'pR', 'fR'], ctl: ['pull'], do: { text: '把拉力慢慢加到 25 N 以上。', test: l => l.p.pull >= 25, tip: '往右拖，注意圖上的線在哪裡轉彎。' }, got: '線先往上斜，到 15 N 突然掉到 12 N，之後就平了。' },
+      { key: 'read', t: '讀懂這張圖', say: '這張圖是學測的常客。分成斜的和平的兩段來看。', keep: true, set: { mode: 'ff', pull: 25 }, see: ['gr', 'f'], ctl: [],
+        build: [{ q: '往上斜的那段，箱子在做什麼？', opts: [['沒有動，靜摩擦力等於拉力'], ['等速滑動', '滑動之後，摩擦力是固定的，線會是平的。']], ans: 0, add: '斜的：靜止，$f$ = 拉力' }, { q: '最高的那一點是？', opts: [['最大靜摩擦力 15 N'], ['動摩擦力', '動摩擦力是後面平的那段。']], ans: 0, add: '最高點：最大靜摩擦力' }, { q: '平的那段呢？', opts: [['沒有摩擦力', '線的高度是 12，不是 0。'], ['在滑動，動摩擦力固定 12 N']], ans: 1, add: '平的：滑動，動摩擦力固定' }], got: '看到這種圖，先找轉彎的地方，左邊沒動，右邊在滑。', note: '摩擦力圖：斜的是沒動，最高點是最大靜摩擦，平的是在滑動。' },
+      { key: 'ma', t: '滑動之後的加速度', say: '現在拉力是 22 N，動摩擦力 12 N，木箱 5 公斤。', set: { mode: 'ff', pull: 22 }, see: ['f'], ctl: [],
+        build: [{ q: '合力是多少？', opts: [['22 − 12 = 10 N'], ['22 N', '摩擦力往後拉，要減掉。']], ans: 0, add: '合力 = $22-12=10$ N' }, { q: '加速度是？', opts: [['10 × 5 = 50 m/s²', '$F=ma$，求 a 要用除的。'], ['10 ÷ 5 = 2 m/s²']], ans: 1, add: '$a=\\frac{10}{5}=2$ m/s²' }], after: ['aR'], got: '摩擦力也只是其中一個力，照樣畫力、寫合力、等於 ma。', note: '滑動時：拉力 − 動摩擦力 = $ma$。' },
+      { key: 'steady', t: '讓它等速', say: '箱子已經在滑了。', set: { mode: 'ff', pull: 22 }, see: ['f', 'pR', 'fR'], ctl: [],
+        ask: { q: '想讓它「等速」滑動，拉力要多少？', opts: [['15 N', '15 是剛要推動的時候。已經在滑就不用這麼大。'], ['12 N'], ['0', '不拉的話，摩擦力會讓它慢下來。']], ans: 1 }, got: '等速代表合力是零，拉力剛好抵消動摩擦力。所以東西推動之後，會覺得比較輕鬆。', note: '等速滑動時，拉力 = 動摩擦力。' },
+      { key: 'tilt', sec: '斜著出力', t: '拉和推', say: '行李箱重 50 N，都用 20 N 的力，和地面夾 30 度。紫色箭頭是往上提或往下壓的部分。', set: { mode: 'tilt', way: 'pull' }, see: ['part', 'N', 'f'], ctl: ['way'],
+        rec: { id: 't1', cols: ['方式', '地面撐的力', '摩擦力'], rows: [['pull', '斜向上拉', 40, 9.6], ['push', '斜向下推', 60, 14.4]].map(q => ({ name: `換成「${q[1]}」`, test: l => l.p.way === q[0], vals: () => [q[1], q[2] + ' N', q[3] + ' N'], def: [q[1], q[2] + ' N', q[3] + ' N'] })) }, got: '往上拉，地面要撐的力變小，摩擦力也跟著變小。', note: '斜向上拉會減輕對地面的壓力，摩擦力變小，比較省力。' },
+      { key: 'why', t: '摩擦力是好是壞？', say: '摩擦力和物體壓得多緊有關，也和表面有關，但和接觸面積無關。', keep: true, set: { mode: 'tilt', way: 'pull' }, see: ['f'], ctl: [],
+        ask: { q: '下面哪一個是在「減少」摩擦力？', opts: [['輪胎表面做花紋', '花紋是為了排水、抓住地面。'], ['在軸承裡放鋼珠'], ['運動鞋底做得粗粗的', '粗糙是為了不要滑倒。']], ans: 1 }, got: '把滑動變成滾動，摩擦力就小很多。需要抓地的地方要大，需要轉動的地方要小。', note: '摩擦力和壓的力、表面粗糙程度有關，和接觸面積無關。' },
+    ], ex: { title: '推箱子', q: '一個 5 公斤的木箱放在水平地面，最大靜摩擦力 15 N，動摩擦力 12 N。小明先用 14 N 推，再改用 20 N 推。兩次的摩擦力和加速度各是多少？', result: '第一次：摩擦力 14 N、加速度 0。第二次：摩擦力 12 N、加速度 1.6 m/s²。', set: { mode: 'ff', pull: 14 }, see: ['pR'], after: ['gr', 'f', 'pR', 'fR'], lines: [
+      { q: '用 14 N 推，推得動嗎？', opts: [['推不動，14 比 15 小'], ['推得動，14 比 12 大', '還沒動的時候，要和最大靜摩擦力 15 N 比。']], ans: 0, add: '14 N < 15 N，推不動' },
+      { q: '這時摩擦力是？', opts: [['15 N', '15 是上限。沒有動的時候，摩擦力等於推力。'], ['14 N']], ans: 1, add: '$f=14$ N，$a=0$' },
+      { q: '改用 20 N，推得動了。摩擦力變成？', opts: [['20 N', '已經在滑動了，摩擦力是固定的動摩擦力。'], ['12 N']], ans: 1, add: '滑動後 $f=12$ N' },
+      { q: '加速度是？', opts: [['(20 − 12) ÷ 5 = 1.6 m/s²'], ['20 ÷ 5 = 4 m/s²', '要先減掉摩擦力。']], ans: 0, add: '$a=\\frac{20-12}{5}=1.6$ m/s²' }] } },
+
+    // ───────── 重力與衛星 ─────────
+    orbit2: { steps: [
+      { sec: '萬有引力', t: '離遠一點', say: '在地面上，水宮鳥和裝備一共重 900 N。地面到地心的距離叫 1R。', set: { mode: 'far', r: 1 }, see: ['dist', 'W', 'rR', 'WR'], ctl: ['r'],
+        rec: { id: 'g1', cols: ['離地心', '重力'], rows: [1, 2, 3].map(r => ({ name: `移到離地心 ${r}R`, test: l => l.p.r === r, vals: () => [r + 'R', 900 / r / r + ' N'], def: [r + 'R', 900 / r / r + ' N'] })) }, got: '2 倍遠剩四分之一，3 倍遠剩九分之一。' },
+      { key: 'law', t: '寫成公式', say: '和距離的平方成反比，和兩個物體的質量都成正比。', keep: true, set: { mode: 'far', r: 3 }, see: ['dist', 'W'], ctl: [], tab: 'g1',
+        ask: { q: '哪一個式子符合？', opts: [['$F=\\frac{GMm}{r}$', '這樣 2 倍遠會剩一半，和表格不一樣。'], ['$F=\\frac{GMm}{r^2}$'], ['$F=GMmr^2$', '這樣越遠力越大。']], ans: 1 }, got: 'G 是萬有引力常數，非常小，所以平常感覺不到兩個人之間的引力。', note: '萬有引力：$F=\\frac{GMm}{r^2}$，r 是到「中心」的距離。' },
+      { key: 'high', t: '小心這個陷阱', say: '題目常常說「離地面」多高，但是公式的 r 要從地心量。', set: { mode: 'far', r: 2 }, see: ['dist', 'high'], ctl: [],
+        ask: { q: '太空船離「地面」的高度剛好是 R，重力剩下地面的幾倍？', opts: [['1 倍，因為 r = R', '高度是 R，還要加上地面到地心的 R。'], ['四分之一'], ['二分之一', '距離變 2 倍，要平方。']], ans: 1 }, after: ['W', 'WR'], got: '離地心是 R + R = 2R，所以是四分之一。', note: 'r = 地球半徑 + 離地面的高度。' },
+      { key: 'g', sec: '重力加速度', t: 'g 是怎麼來的', say: '地面上的重力可以寫成 mg，也可以寫成萬有引力。兩個是同一個力。', set: { mode: 'far', r: 1 }, see: ['W'], ctl: [],
+        build: [{ q: '把兩個寫法連起來：', opts: [['$mg=\\frac{GMm}{R^2}$'], ['$mg=\\frac{GMm}{R}$', '距離要平方。']], ans: 0, add: '$mg=\\frac{GMm}{R^2}$' }, { q: '兩邊都有 $m$，可以？', opts: [['約掉，剩下 $g=\\frac{GM}{R^2}$'], ['不能約，每個人的 g 不一樣', '兩邊都乘了 m，可以同時除掉。']], ans: 0, add: '$g=\\frac{GM}{R^2}$' }, { q: '所以鐵球和羽毛的重力加速度？', opts: [['一樣'], ['鐵球比較大', '式子裡已經沒有 m 了。']], ans: 0, add: 'g 和落下的物體無關' }], got: 'g 只看星球的質量 M 和半徑 R。這就是為什麼輕重不同的東西會一起落地。', note: '重力加速度：$g=\\frac{GM}{R^2}$，和落下的物體無關。' },
+      { key: 'planet', t: '到別的星球', say: '用比的就好，不用代入 G。', keep: true, set: { mode: 'far', r: 1 }, see: [], ctl: [],
+        ask: { q: '某星球質量是地球的 8 倍，半徑是 2 倍。它表面的 g 是地球的幾倍？', opts: [['4 倍', '半徑要平方再除：8 ÷ 2²。'], ['2 倍'], ['16 倍', '半徑在分母，要用除的。']], ans: 1 }, got: '質量 8 倍讓 g 變 8 倍，半徑 2 倍讓 g 變四分之一，8 ÷ 4 = 2。', note: '比較 g：質量比 ÷ 半徑比的平方。' },
+      { key: 'gun', sec: '人造衛星', t: '從高山頂發射', say: '牛頓想像在很高的山頂，水平發射一顆砲彈。橘色箭頭是重力。', set: { mode: 'gun', v: .5 }, see: ['Fg'], ctl: ['v', 'go'], do: { text: '加快發射的速率，讓砲彈繞成一圈。', test: l => l.res() === 'circle', tip: '太慢會掉回地面，太快軌道會變長。調到「剛好 10」再發射。' }, got: '它一直在往下掉，但是地面也一直彎下去，所以碰不到。這就是人造衛星。重力只負責讓它轉彎。', note: '衛星一直在往地心掉，只是同時往前跑得夠快。' },
+      { key: 'T', t: '軌道越高越慢', say: '調整軌道半徑，看繞一圈要多久。這裡一秒代表三小時。', set: { mode: 'sat', o: 2 }, see: ['oR', 'TR', 'vR'], ctl: ['o'],
+        rec: { id: 's1', cols: ['軌道半徑', '繞一圈', '速率'], rows: [2, 4, 6].map(o => ({ name: `調到 ${o}R`, test: l => near(l.p.o, o, .04), vals: l => [o + 'R', l.T().toFixed(1) + ' 小時', l.vs().toFixed(1) + ' km/s'], def: [o + 'R', (24 * (o / 6.6) ** 1.5).toFixed(1) + ' 小時', (7.9 / Math.sqrt(o)).toFixed(1) + ' km/s'] })) }, got: '越高繞得越慢，一圈的時間也越長。這和行星繞太陽的規律一樣，$T^2\\propto r^3$。', note: '繞同一個星球：軌道越大，週期越長、速率越慢，$T^2\\propto r^3$。' },
+      { key: 'sync', t: '停在天上的衛星', say: '黃色虛線從臺灣指向太空，跟著地球一天轉一圈。', set: { mode: 'sat', o: 4 }, see: ['tw', 'TR'], ctl: ['o'], do: { text: '調整軌道，讓衛星一直待在黃線旁邊，不會越跑越遠。', test: l => near(l.T(), 24, .6), tip: '地球轉一圈 24 小時，衛星也要一樣。' }, got: '這叫同步衛星，約在 6.6R。從地面看，它好像停在天上不動，所以電視天線不用一直轉。真正的同步衛星在赤道上空。', note: '同步衛星：週期 24 小時，看起來停在赤道上空。' },
+    ], ex: { title: '兩顆衛星的重力', q: '同步衛星的週期是 24 小時。另一顆質量相同的衛星，週期是 3 小時，兩個都是圓軌道。它受到的重力約是同步衛星的幾倍？（108 學測）', result: '16 倍。先用週期求半徑，再用半徑求重力。', set: { mode: 'sat', o: 6.6 }, see: ['TR'], after: ['TR', 'oR'], lines: [
+      { q: '週期變成幾倍？', opts: [['3 ÷ 24 = $\\frac{1}{8}$'], ['8 倍', '新的衛星比較快繞完，週期比較短。']], ans: 0, add: '$T$ 變 $\\frac{1}{8}$ 倍' },
+      { q: '$T^2\\propto r^3$，所以 $r^3$ 變成？', opts: [['$\\frac{1}{8}$', '左邊是 $T$ 的平方。'], ['$\\frac{1}{64}$']], ans: 1, add: '$r^3$ 變 $\\frac{1}{64}$ 倍' },
+      { q: '$r$ 變成？', opts: [['$\\frac{1}{4}$，因為 4 × 4 × 4 = 64'], ['$\\frac{1}{8}$', '8 × 8 = 64 是平方，這裡是三次方。']], ans: 0, add: '$r$ 變 $\\frac{1}{4}$ 倍' },
+      { q: '重力和 $r^2$ 成反比，變成？', opts: [['4 倍', '距離要平方。'], ['16 倍']], ans: 1, add: '$F$ 變 16 倍' }] } },
+  });
+})();
+;
 /* js/links.js */
 /*
  * links.js：山中湖地圖的地點，以及概念之間的連線。
@@ -2266,10 +2622,13 @@ WL.lessons = [
       ['fringe', 7, 'matter', '亮紋和暗紋是怎麼來的'],
     ],
   };
-  /** 這一關要先會什麼、學完可以去哪裡 */
-  WL.before = id => WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
-  WL.next = id => WL.LAKE.links.filter(l => l[0] === id).map(l => ({ id: l[2], step: l[1], why: l[3] }));
-  WL.spotName = id => WL.LAKE.spots[id][2];
+  /** 普通版的 id 是「簡單版 id + 2」，地點、圖示、連線都共用 */
+  WL.baseId = id => WL.LAKE.spots[id] ? id : String(id).replace(/\d$/, '');
+  WL.glyph = id => WL.LAKE.glyph[WL.baseId(id)];
+  /** 這一關要先會什麼、學完可以去哪裡。普通版要先會的，是同一個地點的簡單版 */
+  WL.before = id => WL.baseId(id) !== id ? [{ id: WL.baseId(id), step: 1, why: '這個地方的簡單版，先把基本觀念弄懂' }].concat(WL.before(WL.baseId(id))) : WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
+  WL.next = id => WL.LAKE.links.filter(l => l[0] === WL.baseId(id)).map(l => ({ id: WL.baseId(id) !== id && WL.find(l[2] + '2') ? l[2] + '2' : l[2], step: l[1], why: l[3] }));
+  WL.spotName = id => WL.LAKE.spots[WL.baseId(id)][2] + (WL.baseId(id) !== id ? '（普通）' : '');
 })();
 
 /*
@@ -2288,7 +2647,7 @@ WL.lessons = [
     if (h) h.onclick = () => {
       const d = document.createElement('dialog'); d.className = 'helpd'; d.setAttribute('aria-labelledby', 'hd-t');
       d.innerHTML = `<div class="g-head"><h2 id="hd-t">跟不上沒關係</h2><button type="button" class="ib" data-x aria-label="關閉">${WL.icon('x')}</button></div><div class="say">${WL.bird('think')}<p>可能是少了前面的一小塊。選一個走回去看，學完再走回來，這裡會幫你記住第 ${at} 步。</p></div>
-        <ul class="plist">${WL.before(id).map((q, i) => `<li><button type="button" data-i="${i}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.LAKE.glyph[q.id]}</svg></i><span><b>${WL.esc(WL.spotName(q.id))}</b><small>${WL.esc(q.why)}</small></span>${WL.icon('next')}</button></li>`).join('')}</ul><a class="link" href="#home-${id}">在地圖上看這些概念怎麼連</a>`;
+        <ul class="plist">${WL.before(id).map((q, i) => `<li><button type="button" data-i="${i}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.glyph(q.id)}</svg></i><span><b>${WL.esc(WL.spotName(q.id))}${WL.baseId(id) === q.id ? '（簡單）' : ''}</b><small>${WL.esc(q.why)}</small></span>${WL.icon('next')}</button></li>`).join('')}</ul><a class="link" href="#home-${id}">在地圖上看這些概念怎麼連</a>`;
       document.body.appendChild(d); d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d || e.target.closest('[data-x],a')) d.close(); };
       d.querySelectorAll('[data-i]').forEach(n => { n.onclick = () => { const q = WL.before(id)[n.dataset.i]; d.close(); WL.detour(id, at, q.id, q.step); }; }); d.showModal();
     };
@@ -2403,18 +2762,23 @@ WL.lessons = [
 
   let here = null;                      // 水宮鳥目前的位置，離開首頁再回來還在原地
 
+  /** 四種難度。to 是還沒開放時的說明 */
+  const TIER = [['簡單', '一步一步看懂概念'], ['普通', '學測程度'], ['困難', '選修物理程度', '困難版會放選修物理的內容，還沒開放。先把普通版走完吧！'], ['煉獄', '挑戰自己', '煉獄版還在山的另一邊，還沒開放。']];
+
   WL.viewLake = (root, pick) => {
-    const Ls = WL.lessons, LV = id => Ls.find(L => L.id === id), full = id => WL.stars(LV(id)).every(Boolean), got = id => WL.stars(LV(id))[0], K = WL.COURSE;
-    const nx = Ls.find(L => !WL.stars(L)[0]) || Ls.find(L => !full(L.id)), begun = Object.values(store.get().levels).some(s => s.predict != null), bk = WL.backTo && WL.backTo(), n = Ls.filter(L => got(L.id)).length;
-    const cta = bk ? { id: bk.id, href: `#level-${bk.id}-${bk.at}`, t: `走回去：${WL.spotName(bk.id)} 第 ${bk.at} 步` } : nx ? { id: nx.id, href: `#home-${nx.id}`, t: `${begun ? '下一站' : '第一站'}：${WL.spotName(nx.id)}` } : { id: null, href: '#vault', t: '前往火箭發射台' };
+    const sv = store.get(), BL = WL.baseId; if (pick) sv.tier = BL(pick) === pick ? 1 : 2; const tier = sv.tier === 2 ? 2 : 1, sx = tier === 2 ? '2' : ''; if (pick) pick = BL(pick);
+    const Ls = tier === 2 ? WL.lessons2 : WL.lessons, no = id => WL.lessons.findIndex(L => L.id === id) + 1, LV = id => WL.find(BL(id) + sx) || WL.find(BL(id)), ready = id => tier === 1 || !!WL.find(BL(id) + '2'), full = id => ready(id) && tier === 1 && WL.stars(LV(id)).every(Boolean), got = id => ready(id) && !!WL.stars(LV(id))[0], K = WL.COURSE;
+    const nx = Ls.find(L => !WL.stars(L)[0]) || (tier === 1 && Ls.find(L => !full(L.id))) || null, begun = Object.values(store.get().levels).some(s => s.predict != null), bk = WL.backTo && WL.backTo(), n = Ls.filter(L => got(L.id)).length;
+    const cta = bk ? { id: bk.id, href: `#level-${bk.id}-${bk.at}`, t: `走回去：${WL.spotName(bk.id)} 第 ${bk.at} 步` } : nx ? { id: BL(nx.id), href: `#home-${nx.id}`, t: `${begun ? '下一站' : '第一站'}：${WL.spotName(BL(nx.id))}` } : { id: null, href: '#vault', t: '前往火箭發射台' }; if (bk) cta.id = BL(bk.id);
     root.innerHTML = `<div class="lake"><h1 class="sr" tabindex="-1">${esc(K.lake.title)}</h1>
       <div class="world" style="width:${D.w}px;height:${D.h}px">${scenery()}
         <svg class="ways" viewBox="0 0 ${D.w} ${D.h}" aria-hidden="true">${ways.map((w, i) => { const q = lineOf(w); if (q.length < 2) return ''; const e = q[q.length - 1], r = q[Math.max(0, q.length - 4)], an = Math.atan2(e[1] - r[1], e[0] - r[0]) * 180 / Math.PI; return `<g data-i="${i}" class="${LV(w.a).ch === LV(w.b).ch ? '' : 'far'}" style="--c:${COL[LV(w.a).ch - 1]}"><path d="M${q.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L')}"/><path class="hd" transform="translate(${f1(e[0])} ${f1(e[1])}) rotate(${f1(an)})" d="M-3 -8L11 0L-3 8z"/></g>`; }).join('')}</svg>
         ${D.places.map((p, i) => `<button type="button" class="place" data-ch="${i}" style="left:${p.x}px;top:${p.y}px;--c:${COL[i]}" aria-label="第 ${i + 1} 章 ${p.n}：${esc(K.chapters[i])}"><i>${i + 1}</i><b>${p.n}</b><small>${esc(K.chapters[i])}</small></button>`).join('')}
-        ${Ls.map(L => { const s = P(L.id); return `<button type="button" class="spot ${full(L.id) ? 'full' : got(L.id) ? 'got' : ''} ${cta.id === L.id ? 'nx' : ''}" data-id="${L.id}" style="left:${s[0]}px;top:${s[1]}px;--c:${COL[L.ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[L.id]}</svg></i><span>${esc(s[2])}</span></button>`; }).join('')}
+        ${WL.lessons.map(L => { const s = P(L.id); return `<button type="button" class="spot ${ready(L.id) ? '' : 'soon'} ${full(L.id) ? 'full' : got(L.id) ? 'got' : ''} ${cta.id === L.id ? 'nx' : ''}" data-id="${L.id}" style="left:${s[0]}px;top:${s[1]}px;--c:${COL[L.ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[L.id]}</svg></i><span>${esc(s[2])}</span></button>`; }).join('')}
         <a class="rk" href="#vault" style="left:${D.vault[0]}px;top:${D.vault[1]}px"><svg viewBox="0 0 60 96" aria-hidden="true"><path d="M30 4Q48 24 46 62H14Q12 24 30 4z" fill="#fff" stroke="#5B50B8" stroke-width="3"/><circle cx="30" cy="36" r="8" fill="#9CCBF2" stroke="#5B50B8" stroke-width="3"/><path d="M14 48L3 68L15 64M46 48L57 68L45 64M20 62h20l-4 9H24z" fill="#FF793F" stroke="#5B50B8" stroke-width="3" stroke-linejoin="round"/></svg><span>火箭發射台</span></a>
         <div class="bird"><i class="float"></i><div class="bd"></div>${begun ? '' : `<p class="tipl">${esc(K.lake.tip)}</p>`}</div></div>
-      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft" href="#list">${icon('list')}<span>清單</span></a></div>
+      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>${tier === 2 ? '普通版：' : ''}走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft" href="#list">${icon('list')}<span>清單</span></a></div>
+      <div class="tiers" role="radiogroup" aria-label="難度">${TIER.map((q, i) => `<button type="button" role="radio" data-t="${i + 1}" aria-checked="${tier === i + 1}" ${q[2] ? 'class="lk"' : ''} title="${q[1]}">${q[2] ? icon('lock') : ''}${q[0]}</button>`).join('')}</div>
       <div class="zoom"><button type="button" data-z="1.3" aria-label="放大">＋</button><button type="button" data-z=".77" aria-label="縮小">－</button><button type="button" data-f aria-label="全螢幕">${icon('full')}</button></div>
       <aside class="card" hidden aria-live="polite"></aside></div>`;
     const el = $('.lake', root), world = $('.world', root), card = $('.card', root), bird = $('.bird', root), bd = $('.bd', bird), water = $('#lkpath', root);
@@ -2453,16 +2817,16 @@ WL.lessons = [
       el.classList.toggle('focus', !!sel); $$('.spot', root).forEach(b => { const i = b.dataset.id; b.classList.toggle('on', i === sel); b.classList.toggle('pre', pre.includes(i)); b.classList.toggle('aft', aft.includes(i)); });
       $$('.ways g', root).forEach(g => { const w = ways[g.dataset.i]; g.classList.toggle('pre', w.b === sel); g.classList.toggle('aft', w.a === sel); });
     };
-    const chip = (q, back) => `<li><button type="button" data-to="${q.id}" style="--c:${COL[LV(q.id).ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[q.id]}</svg></i><span><b>${esc(WL.spotName(q.id))}${back && got(q.id) ? '<em>學過了</em>' : ''}</b><small>${esc(q.why)}</small></span></button></li>`;
+    const chip = (q, back) => `<li><button type="button" data-to="${q.id}" style="--c:${COL[LV(q.id).ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.glyph(q.id)}</svg></i><span><b>${esc(WL.spotName(q.id))}${back && got(q.id) ? '<em>學過了</em>' : ''}</b><small>${esc(q.why)}</small></span></button></li>`;
     const close = () => { sel = null; card.hidden = true; el.classList.remove('carded', 'cardl'); mark(); if (WL.reduced()) paint(); else cam = hold([ox, oy]); };
     const open = (id, quiet) => {
-      const L = LV(id), pre = WL.before(id), aft = WL.next(id), old = sel, p = P(id), st = store.level(id); sel = id;
+      if (BL(id) !== id) id = BL(id); const lid = id + (ready(id) ? sx : ''), L = LV(id), pre = WL.before(id), aft = WL.next(id), old = sel, p = P(id), st = store.level(lid); sel = id;
       card.hidden = false; el.classList.add('carded'); { const cut = v => [id, id, id, id, ...pre.map(q => q.id), ...aft.map(q => q.id)].filter(k => v ? P(k)[0] < 500 : P(k)[0] > 1100).length, a = cut(true), z = cut(false), l = a === z ? p[0] > D.w / 2 : a < z;   // 放在比較不會蓋到相關地點的那一邊
         card.classList.toggle('left', l); el.classList.toggle('cardl', l); } card.style.setProperty('--c', COL[L.ch - 1]);
-      card.innerHTML = `<button type="button" class="cx" aria-label="關閉">${icon('x')}</button><p class="cn">第 ${Ls.indexOf(L) + 1} 關・${esc(WL.spotName(id))}</p><h2>${WL.clause(L.question)}</h2><div class="cgo"><a class="btn" href="#level-${id}">${got(id) ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a><a class="link" href="#free-${id}">直接玩實驗</a></div>
+      card.innerHTML = `<button type="button" class="cx" aria-label="關閉">${icon('x')}</button><p class="cn">${tier === 2 ? '<b class="tier">' + (ready(id) ? '普通版' : '簡單版') + '</b>' : ''}第 ${no(id)} 關・${esc(WL.spotName(id))}</p><h2>${WL.clause(L.question)}</h2>${ready(id) ? '' : '<p class="soonp">這裡的普通版還在準備，先走簡單版。</p>'}<div class="cgo"><a class="btn" href="#level-${lid}">${got(id) ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a><a class="link" href="#free-${lid}">直接玩實驗</a></div>${tier === 2 && ready(id) ? `<h3 class="hl">這裡會學到</h3><ol class="secs">${WL.teach[lid].steps.map((q, i) => [q.sec, i + 1]).filter(q => q[0]).map(q => `<li><a href="#level-${lid}-${q[1]}">${esc(q[0])}</a></li>`).join('')}</ol>` : ''}
         ${pre.length ? `<h3 class="hp">先會這些，會比較好懂</h3><ul class="plist">${pre.map(q => chip(q, true)).join('')}</ul>` : '<p class="c0">這裡不用先學別的，可以直接開始。</p>'}
         ${aft.length ? `<h3 class="ha">學完可以接著去</h3><ul class="plist">${aft.map(q => chip(q)).join('')}</ul>` : ''}
-        <details><summary>這一關的重點</summary><ul class="kc">${(L.top || []).map(q => `<li>${tex(WL.teach[id].steps[q - 1].note)}</li>`).join('')}</ul></details>`;
+        <details><summary>這一關的重點</summary><ul class="kc">${(L.top || []).map(q => `<li>${tex(WL.teach[lid].steps[q - 1].note)}</li>`).join('')}</ul></details>`;
       card.scrollTop = 0; $('.cx', card).onclick = () => { close(); const b = $(`.spot[data-id="${id}"]`, root); if (b) b.focus({ preventScroll: true }); };
       $$('[data-to]', card).forEach(b => { b.onclick = () => open(b.dataset.to); });
       mark(); el.classList.add('used');
@@ -2470,13 +2834,13 @@ WL.lessons = [
       const w = old && ways.find(q => (q.a === old && q.b === id) || (q.b === old && q.a === id)), to = stand(id), from = here;
       const via = w && ((t) => { const u = w.a === old ? t : 1 - t, q = w.c(u); return [q[0] - 60 * (1 - Math.sin(Math.PI * t) * .7), q[1] + 30 * (1 - Math.sin(Math.PI * t) * .6)]; }), near = via && Math.hypot(via(0)[0] - from[0], via(0)[1] - from[1]) < 60;
       if (quiet) { put(to); mood('teach'); look(p, true); } else { go(to, near ? via : null, () => mood('teach')); look(p); }
-      if (history.replaceState && location.hash !== '#home-' + id) history.replaceState(null, '', '#home-' + id);
+      if (history.replaceState && location.hash !== '#home-' + lid) history.replaceState(null, '', '#home-' + lid);
     };
 
     // ---------- 操作 ----------
     const ptr = new Map(); let drag = null, pin = 0;
     const local = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
+    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom,.tiers')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
     const move = e => {
       if (!ptr.has(e.pointerId)) return; const p = local(e); ptr.set(e.pointerId, p);
       if (ptr.size === 2) { const q = [...ptr.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pin) zoom(d / pin, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); pin = d; return; }
@@ -2491,10 +2855,11 @@ WL.lessons = [
     el.addEventListener('scroll', () => { el.scrollLeft = el.scrollTop = 0; });      // 地圖只靠鏡頭移動，不讓瀏覽器自己捲
     el.addEventListener('focusin', e => { const b = e.target.closest('.spot'); if (b && b.matches(':focus-visible') && b.dataset.id !== sel) look(P(b.dataset.id)); });
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom')) { e.preventDefault(); e.stopPropagation(); } }, true);
+    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom,.tiers')) { e.preventDefault(); e.stopPropagation(); } }, true);
     el.addEventListener('wheel', e => { if (e.target.closest('.card')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014), ...local(e)); }, { passive: false });
     $$('.spot', root).forEach(b => { b.onclick = () => open(b.dataset.id); });
-    $$('.place', root).forEach(b => { b.onclick = () => { const c = +b.dataset.ch, first = Ls.find(L => L.ch === c + 1 && !got(L.id)) || Ls.find(L => L.ch === c + 1); open(first.id); }; });
+    $$('.place', root).forEach(b => { b.onclick = () => { const c = +b.dataset.ch, first = WL.lessons.find(L => L.ch === c + 1 && !got(L.id)) || WL.lessons.find(L => L.ch === c + 1); open(first.id); }; });
+    $$('[data-t]', root).forEach(b => { b.onclick = () => { const i = +b.dataset.t; if (TIER[i - 1][2]) return WL.toast(TIER[i - 1][2]); if (i === tier) return; store.get().tier = i; store.save(); if (location.hash.length > 5 && location.hash !== '#home') location.hash = 'home'; else dispatchEvent(new Event('hashchange')); }; });
     $$('[data-z]', root).forEach(b => { b.onclick = () => zoom(+b.dataset.z, W / 2, H / 2); }); $('[data-f]', root).onclick = () => WL.fullscreen(el);
     $('[data-cta]', root).onclick = e => { if (cta.href.startsWith('#home-')) { e.preventDefault(); open(cta.id); } };
     const all = $('[data-all]', root); all.onclick = () => { const v = !el.classList.contains('all'); el.classList.toggle('all', v); all.setAttribute('aria-pressed', v); el.classList.add('used'); if (v && sel) close(); if (v) { s = Math.min(fit, Math.max(.5, W / D.w)); look(W / D.w < .5 ? here : [D.w / 2, D.h / 2], true); } else { s = fit; look(here, true); } crisp(); };
@@ -3545,12 +3910,12 @@ WL.lessons = [
   WL.starRow = st => `<span class="stars" role="img" aria-label="${st.filter(Boolean).length} 顆星，共 3 顆">${st.map(s => `<svg viewBox="0 0 24 24" class="${s ? 'on' : ''}">${WL.ICONS.star}</svg>`).join('')}</span>`;
 
   WL.viewLevel = (root, id, at) => {
-    const L = WL.lessons.find(x => x.id === id), no = WL.lessons.indexOf(L) + 1, T = WL.teach[id].steps, save = () => WL.store.level(id);
+    const L = WL.find(id), base = L.base || id, no = WL.lessons.findIndex(x => x.id === base) + 1, ST = L.tier ? STEPS.slice(0, 2) : STEPS, T = WL.teach[id].steps, save = () => WL.store.level(id);
     let step = 0, S = null, off = [], resume = -1;
-    const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz];
+    const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz].slice(0, ST.length);
     root.innerHTML = `<div class="wrap level">
-      <header class="lv-head"><div><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}${WL.viewLake ? '回山中湖' : '學習路線'}</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
-        <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
+      <header class="lv-head"><div><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}${WL.viewLake ? '回山中湖' : '學習路線'}</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>${L.tier ? '<b class="tier">普通版</b>' : ''}第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
+        <ol class="steps">${ST.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
       <section class="bench"><div class="coach" hidden></div><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section><p class="foot-note"></p></div>`;
     const co = $('.coach', root), bench = $('.bench', root), size = () => bench.style.setProperty('--ch', (co.hidden ? 0 : co.offsetHeight + 16) + 'px'), ro = new ResizeObserver(size); ro.observe(co);
     /** 水宮鳥老師：固定在實驗台正上方說明這一步；不需要時收起來 */
@@ -3579,7 +3944,8 @@ WL.lessons = [
     // ① 猜猜看：沒有對錯，先記下想法
     function guess() {
       if (S) { S.destroy(); S = null; } $('.foot-note', root).innerHTML = '';
-      stage.classList.add('scene'); stage.innerHTML = `${WL.art[L.id]}<p>先猜，再動手</p>`;
+      if (L.tier) { needLab(); S.preset(L.predict.setup); S.lab.see = L.predict.see || []; S.pause(false); S.changed(); }      // 普通版直接用這一關的實驗台當題目的圖
+      else { stage.classList.add('scene'); stage.innerHTML = `${WL.art[base]}<p>先猜，再動手</p>`; }
       coach('think', esc(L.predict.story)); pb.innerHTML = `${askq(esc(L.predict.q), '換你猜')}<div class="opts">${L.predict.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><p class="note" aria-live="polite"></p>`;
       const paint = () => { const g = save().predict; $$('.opt', pb).forEach((b, i) => b.setAttribute('aria-pressed', g === i)); $('.note', pb).textContent = g == null ? '猜錯沒關係，後面會一步一步找到答案。' : '記下來了。學到那一步時，我們再拿出來看。'; foot('一步步找答案', g != null, () => go(1)); };
       $$('.opt', pb).forEach((b, i) => { b.onclick = () => { WL.store.set(id, { predict: i }); paint(); }; }); paint();
@@ -3662,7 +4028,7 @@ WL.lessons = [
     function recap() {
       S.lab.see = null; if (WL.teach[id].end) S.preset(WL.teach[id].end); else S.reset(); S.slow(false); S.inputs = []; toBench(); WL.confetti();
       coach('joy', '這些都是你一步一步找出來的。', '我的筆記'); pb.innerHTML = `${WL.teach[id].sheet ? `<a class="btn soft wide shb" href="#know-${WL.teach[id].sheet}">${icon('book')}打開${esc(WL.COURSE.sheets[WL.teach[id].sheet].title)}</a>` : ''}<ol class="notes">${T.map((x, i) => x.note ? `<li><button type="button" data-n="${i}">${tex(x.note)}</button></li>` : '').join('')}</ol><p class="note">想不起來的，點一下就會回到那一步。</p>`;
-      $$('[data-n]', pb).forEach(n => { n.onclick = () => learn(+n.dataset.n); }); foot('帶我解一題', true, () => go(2));
+      $$('[data-n]', pb).forEach(n => { n.onclick = () => learn(+n.dataset.n); }); L.tier ? foot('回山中湖，看接著學什麼', true, () => { location.hash = 'home-' + id; }) : foot('帶我解一題', true, () => go(2));
     }
 
     // ③ 帶你解題：原教材的例題，一行一行帶著做
@@ -3735,10 +4101,10 @@ WL.lessons = [
 
   // ---------- 自由實驗：給老師投影、學生隨手玩 ----------
   WL.viewFree = (root, id) => {
-    const L = WL.lessons.find(x => x.id === id) || WL.lessons[0], CH = WL.COURSE.chapters;
+    const L = WL.find(id) || WL.lessons[0], CH = WL.COURSE.chapters;
     root.innerHTML = `<div class="wrap level"><header class="lv-head"><div><h1 tabindex="-1">自由實驗${WL.spark}</h1><p>${esc(L.question)}直接拖、直接調，自己找答案。</p></div></header>
-      ${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x === L ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
-      <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${L.tries.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
+      ${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x.id === (L.base || L.id) ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
+      <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${(L.tries || ['換一個實驗台', '每個滑桿都拉拉看']).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
       <div class="pf flat"><a class="btn next" href="#level-${L.id}">照步驟學這一關${icon('next')}</a></div></aside></section><p class="foot-note"></p></div>`;
     const on = $('.picker [aria-current]', root); on.parentElement.scrollLeft = on.offsetLeft - 40;
     const lab = WL.labs[L.lab](), S = WL.Stage($('.stage', root), lab); $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(lab.note)}</span>`; WL.controls($('.ctls', root), S);
@@ -3850,7 +4216,7 @@ WL.viewVault = root => {
     if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
     const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-    const L = WL.lessons.find(x => x.id === id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake);
+    const L = WL.find(id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake);
     if (page === 'level' && L && WL.arrive) WL.arrive(id);
     if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
     document.title = (L && !lake ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);

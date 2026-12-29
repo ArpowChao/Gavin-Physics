@@ -90,10 +90,13 @@
       ['fringe', 7, 'matter', '亮紋和暗紋是怎麼來的'],
     ],
   };
-  /** 這一關要先會什麼、學完可以去哪裡 */
-  WL.before = id => WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
-  WL.next = id => WL.LAKE.links.filter(l => l[0] === id).map(l => ({ id: l[2], step: l[1], why: l[3] }));
-  WL.spotName = id => WL.LAKE.spots[id][2];
+  /** 普通版的 id 是「簡單版 id + 2」，地點、圖示、連線都共用 */
+  WL.baseId = id => WL.LAKE.spots[id] ? id : String(id).replace(/\d$/, '');
+  WL.glyph = id => WL.LAKE.glyph[WL.baseId(id)];
+  /** 這一關要先會什麼、學完可以去哪裡。普通版要先會的，是同一個地點的簡單版 */
+  WL.before = id => WL.baseId(id) !== id ? [{ id: WL.baseId(id), step: 1, why: '這個地方的簡單版，先把基本觀念弄懂' }].concat(WL.before(WL.baseId(id))) : WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
+  WL.next = id => WL.LAKE.links.filter(l => l[0] === WL.baseId(id)).map(l => ({ id: WL.baseId(id) !== id && WL.find(l[2] + '2') ? l[2] + '2' : l[2], step: l[1], why: l[3] }));
+  WL.spotName = id => WL.LAKE.spots[WL.baseId(id)][2] + (WL.baseId(id) !== id ? '（普通）' : '');
 })();
 
 /*
@@ -112,7 +115,7 @@
     if (h) h.onclick = () => {
       const d = document.createElement('dialog'); d.className = 'helpd'; d.setAttribute('aria-labelledby', 'hd-t');
       d.innerHTML = `<div class="g-head"><h2 id="hd-t">跟不上沒關係</h2><button type="button" class="ib" data-x aria-label="關閉">${WL.icon('x')}</button></div><div class="say">${WL.bird('think')}<p>可能是少了前面的一小塊。選一個走回去看，學完再走回來，這裡會幫你記住第 ${at} 步。</p></div>
-        <ul class="plist">${WL.before(id).map((q, i) => `<li><button type="button" data-i="${i}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.LAKE.glyph[q.id]}</svg></i><span><b>${WL.esc(WL.spotName(q.id))}</b><small>${WL.esc(q.why)}</small></span>${WL.icon('next')}</button></li>`).join('')}</ul><a class="link" href="#home-${id}">在地圖上看這些概念怎麼連</a>`;
+        <ul class="plist">${WL.before(id).map((q, i) => `<li><button type="button" data-i="${i}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.glyph(q.id)}</svg></i><span><b>${WL.esc(WL.spotName(q.id))}${WL.baseId(id) === q.id ? '（簡單）' : ''}</b><small>${WL.esc(q.why)}</small></span>${WL.icon('next')}</button></li>`).join('')}</ul><a class="link" href="#home-${id}">在地圖上看這些概念怎麼連</a>`;
       document.body.appendChild(d); d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d || e.target.closest('[data-x],a')) d.close(); };
       d.querySelectorAll('[data-i]').forEach(n => { n.onclick = () => { const q = WL.before(id)[n.dataset.i]; d.close(); WL.detour(id, at, q.id, q.step); }; }); d.showModal();
     };

@@ -85,7 +85,7 @@
     reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
   };
   /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
-  WL.stars = L => { const s = WL.store.level(L.id); return [s.had || s.learn >= WL.teach[L.id].steps.length, !!s.op, !!s.quiz]; };
+  WL.stars = L => { const s = WL.store.level(L.id); const a = s.had || s.learn >= WL.teach[L.id].steps.length; return L.tier ? [a] : [a, !!s.op, !!s.quiz]; };   // 普通版目前只有知識學習，一顆星
 
   // ---------- 作答紀錄：沿用原站的題目雜湊鍵與 Apps Script 後端 ----------
   WL.recordAnswer = async (q, letters) => {
@@ -99,10 +99,15 @@
     }
   };
 
+  /** 所有難度的關卡（lessons 是簡單版，lessons2 是普通版）；同一難度裡的前後關用 WL.tierOf */
+  WL.find = id => WL.lessons.concat(WL.lessons2 || []).find(x => x.id === id);
+  WL.tierOf = L => L.tier === 2 ? WL.lessons2 : WL.lessons;
+
   /** 從原站題庫取題；找不到（例如題幹改寫過）就跳過，不自行補題 */
   WL.questionsOf = L => {
     const bank = typeof questionBank !== 'undefined' ? questionBank : [], guide = typeof learningGuide !== 'undefined' ? learningGuide : {};
-    return L.bank.map((b, no) => {
+    return (L.bank || []).map((b, no) => {
+      if (b.q) return { no, back: b.back, key: L.id + ':' + b.src + no, q: b.q, hint: b.hint, bonus: b.bonus, record: false };   // 題目直接寫在關卡裡（普通版的學測題）
       if (b.guide) { const c = guide[b.guide] && guide[b.guide].check; return c && { no, back: b.back, key: 'guide:' + b.guide, q: { q: c.q, type: 'single', opts: c.opts.map((t, i) => ({ t: `(${'ABCDE'[i]}) ${t}`, c: i === c.answer ? 1 : 0, why: i === c.answer ? '' : '這個說法和本課的符號約定不合。' })), exp: c.explanation }, hint: b.hint, record: false }; }
       const q = bank.find(x => x.q.startsWith(b.stem)); return q && { no, back: b.back, key: b.stem, q, hint: b.hint, bonus: b.bonus, record: true };
     }).filter(Boolean);
@@ -110,6 +115,7 @@
 
   /** 「帶你解題」的題目：取自原教材 learningGuide 的例題，或題庫裡的應用題 */
   WL.exampleOf = E => {
+    if (E.q) return { title: E.title, given: E.q, result: E.result };
     if (E.node) { const G = typeof learningGuide !== 'undefined' && learningGuide[E.node]; return G && G.example; }
     const q = typeof questionBank !== 'undefined' && questionBank.find(x => x.q.startsWith(E.stem)); return q && { title: E.title, given: E.given || q.q, result: E.result || q.exp };
   };

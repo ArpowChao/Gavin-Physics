@@ -105,18 +105,23 @@
 
   let here = null;                      // 水宮鳥目前的位置，離開首頁再回來還在原地
 
+  /** 四種難度。to 是還沒開放時的說明 */
+  const TIER = [['簡單', '一步一步看懂概念'], ['普通', '學測程度'], ['困難', '選修物理程度', '困難版會放選修物理的內容，還沒開放。先把普通版走完吧！'], ['煉獄', '挑戰自己', '煉獄版還在山的另一邊，還沒開放。']];
+
   WL.viewLake = (root, pick) => {
-    const Ls = WL.lessons, LV = id => Ls.find(L => L.id === id), full = id => WL.stars(LV(id)).every(Boolean), got = id => WL.stars(LV(id))[0], K = WL.COURSE;
-    const nx = Ls.find(L => !WL.stars(L)[0]) || Ls.find(L => !full(L.id)), begun = Object.values(store.get().levels).some(s => s.predict != null), bk = WL.backTo && WL.backTo(), n = Ls.filter(L => got(L.id)).length;
-    const cta = bk ? { id: bk.id, href: `#level-${bk.id}-${bk.at}`, t: `走回去：${WL.spotName(bk.id)} 第 ${bk.at} 步` } : nx ? { id: nx.id, href: `#home-${nx.id}`, t: `${begun ? '下一站' : '第一站'}：${WL.spotName(nx.id)}` } : { id: null, href: '#vault', t: '前往火箭發射台' };
+    const sv = store.get(), BL = WL.baseId; if (pick) sv.tier = BL(pick) === pick ? 1 : 2; const tier = sv.tier === 2 ? 2 : 1, sx = tier === 2 ? '2' : ''; if (pick) pick = BL(pick);
+    const Ls = tier === 2 ? WL.lessons2 : WL.lessons, no = id => WL.lessons.findIndex(L => L.id === id) + 1, LV = id => WL.find(BL(id) + sx) || WL.find(BL(id)), ready = id => tier === 1 || !!WL.find(BL(id) + '2'), full = id => ready(id) && tier === 1 && WL.stars(LV(id)).every(Boolean), got = id => ready(id) && !!WL.stars(LV(id))[0], K = WL.COURSE;
+    const nx = Ls.find(L => !WL.stars(L)[0]) || (tier === 1 && Ls.find(L => !full(L.id))) || null, begun = Object.values(store.get().levels).some(s => s.predict != null), bk = WL.backTo && WL.backTo(), n = Ls.filter(L => got(L.id)).length;
+    const cta = bk ? { id: bk.id, href: `#level-${bk.id}-${bk.at}`, t: `走回去：${WL.spotName(bk.id)} 第 ${bk.at} 步` } : nx ? { id: BL(nx.id), href: `#home-${nx.id}`, t: `${begun ? '下一站' : '第一站'}：${WL.spotName(BL(nx.id))}` } : { id: null, href: '#vault', t: '前往火箭發射台' }; if (bk) cta.id = BL(bk.id);
     root.innerHTML = `<div class="lake"><h1 class="sr" tabindex="-1">${esc(K.lake.title)}</h1>
       <div class="world" style="width:${D.w}px;height:${D.h}px">${scenery()}
         <svg class="ways" viewBox="0 0 ${D.w} ${D.h}" aria-hidden="true">${ways.map((w, i) => { const q = lineOf(w); if (q.length < 2) return ''; const e = q[q.length - 1], r = q[Math.max(0, q.length - 4)], an = Math.atan2(e[1] - r[1], e[0] - r[0]) * 180 / Math.PI; return `<g data-i="${i}" class="${LV(w.a).ch === LV(w.b).ch ? '' : 'far'}" style="--c:${COL[LV(w.a).ch - 1]}"><path d="M${q.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L')}"/><path class="hd" transform="translate(${f1(e[0])} ${f1(e[1])}) rotate(${f1(an)})" d="M-3 -8L11 0L-3 8z"/></g>`; }).join('')}</svg>
         ${D.places.map((p, i) => `<button type="button" class="place" data-ch="${i}" style="left:${p.x}px;top:${p.y}px;--c:${COL[i]}" aria-label="第 ${i + 1} 章 ${p.n}：${esc(K.chapters[i])}"><i>${i + 1}</i><b>${p.n}</b><small>${esc(K.chapters[i])}</small></button>`).join('')}
-        ${Ls.map(L => { const s = P(L.id); return `<button type="button" class="spot ${full(L.id) ? 'full' : got(L.id) ? 'got' : ''} ${cta.id === L.id ? 'nx' : ''}" data-id="${L.id}" style="left:${s[0]}px;top:${s[1]}px;--c:${COL[L.ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[L.id]}</svg></i><span>${esc(s[2])}</span></button>`; }).join('')}
+        ${WL.lessons.map(L => { const s = P(L.id); return `<button type="button" class="spot ${ready(L.id) ? '' : 'soon'} ${full(L.id) ? 'full' : got(L.id) ? 'got' : ''} ${cta.id === L.id ? 'nx' : ''}" data-id="${L.id}" style="left:${s[0]}px;top:${s[1]}px;--c:${COL[L.ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[L.id]}</svg></i><span>${esc(s[2])}</span></button>`; }).join('')}
         <a class="rk" href="#vault" style="left:${D.vault[0]}px;top:${D.vault[1]}px"><svg viewBox="0 0 60 96" aria-hidden="true"><path d="M30 4Q48 24 46 62H14Q12 24 30 4z" fill="#fff" stroke="#5B50B8" stroke-width="3"/><circle cx="30" cy="36" r="8" fill="#9CCBF2" stroke="#5B50B8" stroke-width="3"/><path d="M14 48L3 68L15 64M46 48L57 68L45 64M20 62h20l-4 9H24z" fill="#FF793F" stroke="#5B50B8" stroke-width="3" stroke-linejoin="round"/></svg><span>火箭發射台</span></a>
         <div class="bird"><i class="float"></i><div class="bd"></div>${begun ? '' : `<p class="tipl">${esc(K.lake.tip)}</p>`}</div></div>
-      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft" href="#list">${icon('list')}<span>清單</span></a></div>
+      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>${tier === 2 ? '普通版：' : ''}走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft" href="#list">${icon('list')}<span>清單</span></a></div>
+      <div class="tiers" role="radiogroup" aria-label="難度">${TIER.map((q, i) => `<button type="button" role="radio" data-t="${i + 1}" aria-checked="${tier === i + 1}" ${q[2] ? 'class="lk"' : ''} title="${q[1]}">${q[2] ? icon('lock') : ''}${q[0]}</button>`).join('')}</div>
       <div class="zoom"><button type="button" data-z="1.3" aria-label="放大">＋</button><button type="button" data-z=".77" aria-label="縮小">－</button><button type="button" data-f aria-label="全螢幕">${icon('full')}</button></div>
       <aside class="card" hidden aria-live="polite"></aside></div>`;
     const el = $('.lake', root), world = $('.world', root), card = $('.card', root), bird = $('.bird', root), bd = $('.bd', bird), water = $('#lkpath', root);
@@ -155,16 +160,16 @@
       el.classList.toggle('focus', !!sel); $$('.spot', root).forEach(b => { const i = b.dataset.id; b.classList.toggle('on', i === sel); b.classList.toggle('pre', pre.includes(i)); b.classList.toggle('aft', aft.includes(i)); });
       $$('.ways g', root).forEach(g => { const w = ways[g.dataset.i]; g.classList.toggle('pre', w.b === sel); g.classList.toggle('aft', w.a === sel); });
     };
-    const chip = (q, back) => `<li><button type="button" data-to="${q.id}" style="--c:${COL[LV(q.id).ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[q.id]}</svg></i><span><b>${esc(WL.spotName(q.id))}${back && got(q.id) ? '<em>學過了</em>' : ''}</b><small>${esc(q.why)}</small></span></button></li>`;
+    const chip = (q, back) => `<li><button type="button" data-to="${q.id}" style="--c:${COL[LV(q.id).ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.glyph(q.id)}</svg></i><span><b>${esc(WL.spotName(q.id))}${back && got(q.id) ? '<em>學過了</em>' : ''}</b><small>${esc(q.why)}</small></span></button></li>`;
     const close = () => { sel = null; card.hidden = true; el.classList.remove('carded', 'cardl'); mark(); if (WL.reduced()) paint(); else cam = hold([ox, oy]); };
     const open = (id, quiet) => {
-      const L = LV(id), pre = WL.before(id), aft = WL.next(id), old = sel, p = P(id), st = store.level(id); sel = id;
+      if (BL(id) !== id) id = BL(id); const lid = id + (ready(id) ? sx : ''), L = LV(id), pre = WL.before(id), aft = WL.next(id), old = sel, p = P(id), st = store.level(lid); sel = id;
       card.hidden = false; el.classList.add('carded'); { const cut = v => [id, id, id, id, ...pre.map(q => q.id), ...aft.map(q => q.id)].filter(k => v ? P(k)[0] < 500 : P(k)[0] > 1100).length, a = cut(true), z = cut(false), l = a === z ? p[0] > D.w / 2 : a < z;   // 放在比較不會蓋到相關地點的那一邊
         card.classList.toggle('left', l); el.classList.toggle('cardl', l); } card.style.setProperty('--c', COL[L.ch - 1]);
-      card.innerHTML = `<button type="button" class="cx" aria-label="關閉">${icon('x')}</button><p class="cn">第 ${Ls.indexOf(L) + 1} 關・${esc(WL.spotName(id))}</p><h2>${WL.clause(L.question)}</h2><div class="cgo"><a class="btn" href="#level-${id}">${got(id) ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a><a class="link" href="#free-${id}">直接玩實驗</a></div>
+      card.innerHTML = `<button type="button" class="cx" aria-label="關閉">${icon('x')}</button><p class="cn">${tier === 2 ? '<b class="tier">' + (ready(id) ? '普通版' : '簡單版') + '</b>' : ''}第 ${no(id)} 關・${esc(WL.spotName(id))}</p><h2>${WL.clause(L.question)}</h2>${ready(id) ? '' : '<p class="soonp">這裡的普通版還在準備，先走簡單版。</p>'}<div class="cgo"><a class="btn" href="#level-${lid}">${got(id) ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a><a class="link" href="#free-${lid}">直接玩實驗</a></div>${tier === 2 && ready(id) ? `<h3 class="hl">這裡會學到</h3><ol class="secs">${WL.teach[lid].steps.map((q, i) => [q.sec, i + 1]).filter(q => q[0]).map(q => `<li><a href="#level-${lid}-${q[1]}">${esc(q[0])}</a></li>`).join('')}</ol>` : ''}
         ${pre.length ? `<h3 class="hp">先會這些，會比較好懂</h3><ul class="plist">${pre.map(q => chip(q, true)).join('')}</ul>` : '<p class="c0">這裡不用先學別的，可以直接開始。</p>'}
         ${aft.length ? `<h3 class="ha">學完可以接著去</h3><ul class="plist">${aft.map(q => chip(q)).join('')}</ul>` : ''}
-        <details><summary>這一關的重點</summary><ul class="kc">${(L.top || []).map(q => `<li>${tex(WL.teach[id].steps[q - 1].note)}</li>`).join('')}</ul></details>`;
+        <details><summary>這一關的重點</summary><ul class="kc">${(L.top || []).map(q => `<li>${tex(WL.teach[lid].steps[q - 1].note)}</li>`).join('')}</ul></details>`;
       card.scrollTop = 0; $('.cx', card).onclick = () => { close(); const b = $(`.spot[data-id="${id}"]`, root); if (b) b.focus({ preventScroll: true }); };
       $$('[data-to]', card).forEach(b => { b.onclick = () => open(b.dataset.to); });
       mark(); el.classList.add('used');
@@ -172,13 +177,13 @@
       const w = old && ways.find(q => (q.a === old && q.b === id) || (q.b === old && q.a === id)), to = stand(id), from = here;
       const via = w && ((t) => { const u = w.a === old ? t : 1 - t, q = w.c(u); return [q[0] - 60 * (1 - Math.sin(Math.PI * t) * .7), q[1] + 30 * (1 - Math.sin(Math.PI * t) * .6)]; }), near = via && Math.hypot(via(0)[0] - from[0], via(0)[1] - from[1]) < 60;
       if (quiet) { put(to); mood('teach'); look(p, true); } else { go(to, near ? via : null, () => mood('teach')); look(p); }
-      if (history.replaceState && location.hash !== '#home-' + id) history.replaceState(null, '', '#home-' + id);
+      if (history.replaceState && location.hash !== '#home-' + lid) history.replaceState(null, '', '#home-' + lid);
     };
 
     // ---------- 操作 ----------
     const ptr = new Map(); let drag = null, pin = 0;
     const local = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
+    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom,.tiers')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
     const move = e => {
       if (!ptr.has(e.pointerId)) return; const p = local(e); ptr.set(e.pointerId, p);
       if (ptr.size === 2) { const q = [...ptr.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pin) zoom(d / pin, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); pin = d; return; }
@@ -193,10 +198,11 @@
     el.addEventListener('scroll', () => { el.scrollLeft = el.scrollTop = 0; });      // 地圖只靠鏡頭移動，不讓瀏覽器自己捲
     el.addEventListener('focusin', e => { const b = e.target.closest('.spot'); if (b && b.matches(':focus-visible') && b.dataset.id !== sel) look(P(b.dataset.id)); });
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom')) { e.preventDefault(); e.stopPropagation(); } }, true);
+    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom,.tiers')) { e.preventDefault(); e.stopPropagation(); } }, true);
     el.addEventListener('wheel', e => { if (e.target.closest('.card')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014), ...local(e)); }, { passive: false });
     $$('.spot', root).forEach(b => { b.onclick = () => open(b.dataset.id); });
-    $$('.place', root).forEach(b => { b.onclick = () => { const c = +b.dataset.ch, first = Ls.find(L => L.ch === c + 1 && !got(L.id)) || Ls.find(L => L.ch === c + 1); open(first.id); }; });
+    $$('.place', root).forEach(b => { b.onclick = () => { const c = +b.dataset.ch, first = WL.lessons.find(L => L.ch === c + 1 && !got(L.id)) || WL.lessons.find(L => L.ch === c + 1); open(first.id); }; });
+    $$('[data-t]', root).forEach(b => { b.onclick = () => { const i = +b.dataset.t; if (TIER[i - 1][2]) return WL.toast(TIER[i - 1][2]); if (i === tier) return; store.get().tier = i; store.save(); if (location.hash.length > 5 && location.hash !== '#home') location.hash = 'home'; else dispatchEvent(new Event('hashchange')); }; });
     $$('[data-z]', root).forEach(b => { b.onclick = () => zoom(+b.dataset.z, W / 2, H / 2); }); $('[data-f]', root).onclick = () => WL.fullscreen(el);
     $('[data-cta]', root).onclick = e => { if (cta.href.startsWith('#home-')) { e.preventDefault(); open(cta.id); } };
     const all = $('[data-all]', root); all.onclick = () => { const v = !el.classList.contains('all'); el.classList.toggle('all', v); all.setAttribute('aria-pressed', v); el.classList.add('used'); if (v && sel) close(); if (v) { s = Math.min(fit, Math.max(.5, W / D.w)); look(W / D.w < .5 ? here : [D.w / 2, D.h / 2], true); } else { s = fit; look(here, true); } crisp(); };
