@@ -30,6 +30,8 @@ js/labs/photo.js
 ../wave-lab/js/labs/light.js
 ../wave-lab/js/labs/slit.js
 js/lessons.js
+js/links.js
+js/lake.js
 js/teach/ch1.js
 js/teach/ch2.js
 js/teach/ch3.js

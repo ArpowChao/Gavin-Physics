@@ -379,6 +379,7 @@
     star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>',
     book: '<path d="M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20"/>',
     big: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20.500h8"/>',
+    share: '<circle cx="5" cy="12" r="2.500"/><circle cx="18" cy="5" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M7.300 10.800L15.700 6.200M7.300 13.200l8.400 4.600"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.500 6v.1M4.500 12v.1M4.500 18v.1"/>',
     next: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', bulb: '<path d="M9 17.500h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.100 1 1.800h5c0-.7.400-1.300 1-1.800A6 6 0 0 0 12 3z"/>',
     sliders: '<path d="M3 7h5M13 7h8M3 17h9M17 17h4"/><circle cx="10.500" cy="7" r="2.500"/><circle cx="14.500" cy="17" r="2.500"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11.500v4.500M12 8v.1"/>',
     retry: '<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v5h5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -438,6 +439,7 @@
     name: '高一物理實驗室', dir: 'core-lab', store: 'gp_corelab_v1', bank: 'gsat',
     h1: '動手玩，搞懂高一物理', chapters: ['測量與單位', '物質的組成與交互作用', '物體的運動', '電與磁的統一', '能量', '量子現象'],
     lead: '二十四個實驗台，一步只學一件事。先猜，再一步步找答案，最後解開火箭的發射密碼。',
+    lake: { title: '水宮鳥的山中湖', tip: '點一個地方，我們走過去！拖曳可以移動地圖。' },
     dark: true, heroTip: '按住、拉開、放手，把星球丟出去！', heroAlt: '太空中的太陽。按住畫面拖曳再放開，可以把星球丟進軌道',
     textbook: L => 'gsat/gsat_physics_review.html#' + L.origin,
     vault: { title: '火箭等你發射', story: '水宮鳥坐在火箭裡，發射密碼卻不見了。八塊儀表板各藏著一位數字，算出來就能升空。', banner: '水宮鳥坐在火箭裡，等你算出八位數的發射密碼。每一位都要用一關學到的規律。', enter: '前往發射台', back: '回到發射台', open: '發射', done: '點火，升空！' },
@@ -2171,6 +2173,307 @@ WL.lessons = [
   },
 ];
 ;
+/* js/links.js */
+/*
+ * links.js：山中湖地圖的地點，以及概念之間的連線。
+ * spots：關卡 id → [x, y, 概念名稱, 圖示]（世界座標 1600 × 800）
+ * links：[先會的關卡, 教這件事的步驟, 接著學的關卡, 為什麼需要它]
+ *   連線是依各關教學內容整理的，不是課本原文；步驟編號指向那一關的「一步步學」。改了教學步驟的順序，這裡要一起改。
+ */
+(function () {
+  const G = {
+    scale: '<path d="M6 32L32 6l10 10-26 26z"/><path d="M13 25l4 4M19 19l6 6M25 13l4 4"/>',
+    atom: '<ellipse cx="24" cy="24" rx="19" ry="8" transform="rotate(35 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="8" transform="rotate(-35 24 24)"/><circle cx="24" cy="24" r="4" class="f"/>',
+    forces: '<path d="M24 4v12M24 44V32M4 24h12M44 24H32M19 11l5 5 5-5M19 37l5-5 5 5M11 19l5 5-5 5M37 19l-5 5 5 5"/>',
+    coulomb: '<circle cx="13" cy="24" r="9.500"/><circle cx="35" cy="24" r="9.500"/><path d="M9 24h8M13 20v8M31 24h8"/>',
+    decay: '<path d="M11 5h26M11 43h26M14 5q0 14 10 19Q14 29 14 43M34 5q0 14-10 19 10 5 10 19"/><path d="M19 40q5-7 10 0z" class="f"/>',
+    graph: '<path d="M7 5v36h36"/><path d="M12 35L24 21l7 5L42 9"/>',
+    force: '<rect x="5" y="16" width="24" height="17" rx="3"/><circle cx="12" cy="38" r="4"/><circle cx="24" cy="38" r="4"/><path d="M33 24h12M39 18l6 6-6 6"/>',
+    spring: '<path d="M10 5h28M24 5v5l9 4-18 6 18 6-18 6 9 4v3"/><rect x="17" y="37" width="14" height="8" rx="2" class="f"/>',
+    orbit: '<ellipse cx="24" cy="24" rx="20" ry="13"/><circle cx="31" cy="24" r="5.500" class="f"/><circle cx="8" cy="17" r="4" class="w"/>',
+    induct: '<path d="M10 8v16a14 14 0 0 0 28 0V8h-9v16a5 5 0 0 1-10 0V8zM10 15h9M29 15h9"/>',
+    home: '<path d="M17 34h14M19 41h10M24 6a13 13 0 0 0-8 23c1 1 2 2.500 2 5h12c0-2.500 1-4 2-5a13 13 0 0 0-8-23z"/>',
+    em: '<path d="M24 22v22M16 44h16"/><circle cx="24" cy="18" r="4" class="f"/><path d="M14 28a14 14 0 0 1 0-20M34 28a14 14 0 0 0 0-20M8 33a22 22 0 0 1 0-30M40 33a22 22 0 0 0 0-30"/>',
+    wave: '<path d="M3 24q5-19 10.500 0t10.500 0 10.500 0 10.500 0"/>',
+    refract: '<path d="M4 25h40"/><path d="M9 5l15 20 7 19"/><path d="M24 8v34" stroke-dasharray="2 5"/>',
+    fringe: '<path d="M8 8v32M16 5v38M24 3v42M32 5v38M40 8v32"/>',
+    doppler: '<circle cx="24" cy="24" r="20"/><circle cx="28" cy="24" r="13"/><circle cx="32" cy="24" r="6"/><circle cx="34" cy="24" r="1.500" class="f"/>',
+    energy: '<path d="M4 8Q24 66 44 8"/><circle cx="9" cy="12" r="4.500" class="f"/>',
+    heat: '<path d="M19 28V9a5 5 0 0 1 10 0v19a9 9 0 1 1-10 0z"/><circle cx="24" cy="35" r="4" class="f"/><path d="M24 31V17"/>',
+    eff: '<path d="M4 13h28M4 23h14q6 0 6 7v14M4 13v10M32 8l11 10-11 10v-5H18"/>',
+    nuke: '<circle cx="15" cy="24" r="8"/><circle cx="35" cy="24" r="6"/><path d="M25 9l-2 5M25 39l-2-5M31 7l-3 6M31 41l-3-6"/>',
+    black: '<circle cx="24" cy="24" r="9" class="f"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/>',
+    photo: '<path d="M4 41h40"/><path d="M6 8l5 3-2 5 5 3-2 5 5 3"/><path d="M24 36l9-15M27 22l6-1 1 6"/><circle cx="37" cy="12" r="5" class="f"/>',
+    matter: '<path d="M4 38q5-26 10-13t10-18 10 18 10 13"/><circle cx="24" cy="38" r="3.500" class="f"/>',
+    spectrum: '<rect x="4" y="12" width="40" height="24" rx="4"/><path d="M12 12v24M19 12v24M31 12v24M36 12v24"/>',
+  };
+  WL.LAKE = {
+    w: 1600, h: 800,
+    places: [
+      { n: '起點碼頭', x: 92, y: 505, at: [150, 610] }, { n: '礦石洞', x: 262, y: 78, at: [250, 300] }, { n: '山坡草原', x: 424, y: 584, at: [610, 690] },
+      { n: '湖心', x: 790, y: 556, at: [810, 400] }, { n: '溫泉谷', x: 1486, y: 470, at: [1310, 480] }, { n: '觀星峰', x: 862, y: 32, at: [860, 120] },
+    ],
+    vault: [1480, 178],
+    spots: {
+      scale: [150, 610, '單位與數量級'],
+      atom: [385, 168, '原子的結構'], forces: [168, 200, '四種基本力'], decay: [168, 366, '放射性'], coulomb: [372, 348, '靜電力'],
+      graph: [340, 662, '運動與圖表'], force: [530, 650, '牛頓運動定律'], orbit: [715, 664, '天體運動'], spring: [900, 650, '彈力與摩擦力'],
+      fringe: [700, 262, '光的干涉'], em: [990, 268, '電磁波'], refract: [845, 330, '反射與折射'], doppler: [585, 368, '都卜勒效應'], wave: [748, 442, '波的性質'], induct: [1075, 396, '電磁感應'], home: [960, 512, '家庭用電'],
+      energy: [1115, 628, '能量守恆'], heat: [1262, 306, '熱與溫度'], eff: [1282, 500, '能量轉換與效率'], nuke: [1420, 632, '質能與核能'],
+      spectrum: [600, 112, '原子光譜'], matter: [775, 128, '物質波'], photo: [945, 112, '光電效應'], black: [1115, 128, '黑體輻射'],
+    },
+    glyph: G,
+    links: [
+      ['scale', 8, 'graph', '公尺和秒：速度的單位就是用它們組成的'],
+      ['scale', 15, 'force', '牛頓、焦耳這些單位怎麼拆開'],
+      ['scale', 2, 'atom', '原子和原子核有多小，用 10 的次方比'],
+      ['scale', 13, 'em', '波長常用奈米 nm，要會換算成公尺'],
+      ['atom', 7, 'forces', '正電全擠在很小的原子核裡'],
+      ['atom', 9, 'decay', '原子核由質子和中子組成'],
+      ['atom', 3, 'coulomb', '電子帶負電，原子裡有正電也有負電'],
+      ['atom', 7, 'spectrum', '原子中心是原子核，電子在外面'],
+      ['forces', 5, 'decay', '弱力會讓中子變身，這就是 β 衰變'],
+      ['forces', 2, 'nuke', '強力把質子和中子黏在一起'],
+      ['forces', 6, 'spring', '摩擦力、正向力的本質是電磁力'],
+      ['decay', 7, 'nuke', '原子核可以變成另一種原子核'],
+      ['coulomb', 10, 'orbit', '和距離平方成反比，萬有引力也一樣'],
+      ['coulomb', 1, 'em', '先認識電荷，再看它振動時發生什麼事'],
+      ['graph', 6, 'force', '加速度：每秒速度變化多少'],
+      ['graph', 3, 'energy', '速度怎麼算，動能和它有關'],
+      ['force', 10, 'spring', '合力為零時，力剛好互相抵銷'],
+      ['force', 1, 'orbit', '慣性：沒有受力就會直線飛走'],
+      ['force', 3, 'energy', '力會讓物體加速，也把能量交給它'],
+      ['spring', 8, 'energy', '摩擦力會讓力學能變少'],
+      ['wave', 5, 'em', '波速、頻率、波長的關係 v = fλ'],
+      ['wave', 8, 'refract', '進入不同介質，頻率不變、波速改變'],
+      ['wave', 3, 'fringe', '波長、波峰和波谷'],
+      ['wave', 7, 'doppler', '波速由介質決定，和波源無關'],
+      ['em', 4, 'refract', '光是一種電磁波'],
+      ['refract', 8, 'fringe', '光是粒子還是波，靠干涉來判斷'],
+      ['induct', 9, 'em', '磁場改變會產生電'],
+      ['induct', 13, 'home', '家裡的電，就是用電磁感應發出來的'],
+      ['em', 5, 'black', '紅外線、可見光、紫外線怎麼排'],
+      ['em', 6, 'photo', '頻率越高，波長越短'],
+      ['home', 4, 'eff', '功率大的電器，用電比較多'],
+      ['energy', 6, 'heat', '動能：分子跑得越快，動能越大'],
+      ['energy', 11, 'eff', '總能量永遠守恆，只是換了形式'],
+      ['energy', 11, 'photo', '能量守恆：給的 ＝ 用掉的 ＋ 剩下的'],
+      ['heat', 5, 'eff', '熱會從高溫流向低溫'],
+      ['heat', 8, 'black', '絕對溫度 K'],
+      ['black', 6, 'photo', '能量一份一份給，每份 E = hf'],
+      ['photo', 6, 'spectrum', '光子的能量 E = hf'],
+      ['photo', 5, 'matter', '光是一顆一顆的光子'],
+      ['fringe', 7, 'matter', '亮紋和暗紋是怎麼來的'],
+    ],
+  };
+  /** 這一關要先會什麼、學完可以去哪裡 */
+  WL.before = id => WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
+  WL.next = id => WL.LAKE.links.filter(l => l[0] === id).map(l => ({ id: l[2], step: l[1], why: l[3] }));
+  WL.spotName = id => WL.LAKE.spots[id][2];
+})();
+
+/*
+ * 跟不上時走回去學：記住從哪一關的哪一步離開，學完可以直接走回來。只存在這個分頁（sessionStorage）。
+ * 自己跑去別的關卡時就清掉，不會一直跟著。
+ */
+(function () {
+  const KEY = 'gp_core_back', read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || []; } catch (e) { return []; } }, write = v => { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  WL.backTo = () => read().pop() || null;
+  WL.detour = (id, at, to, step) => { const s = read(); s.push({ id, at, to }); write(s.slice(-6)); location.hash = `level-${to}-${step}`; };
+  WL.arrive = id => { let s = read(); while (s.length && s[s.length - 1].id === id) s.pop(); if (s.length && s[s.length - 1].to !== id) s = []; write(s); };
+  /** 每一步的老師列都有的兩個按鈕 */
+  WL.helpRow = (id, at) => { const b = WL.backTo(), pre = WL.before(id).length; return (pre ? '<button type="button" data-help>跟不上？</button>' : '') + (b ? `<button type="button" class="bk" data-back>${WL.icon('back')}走回${WL.esc(WL.spotName(b.id))}</button>` : ''); };
+  WL.helpBind = (box, id, at) => {
+    const h = box.querySelector('[data-help]'), k = box.querySelector('[data-back]'), b = WL.backTo(); if (k) k.onclick = () => { location.hash = `level-${b.id}-${b.at}`; };
+    if (h) h.onclick = () => {
+      const d = document.createElement('dialog'); d.className = 'helpd'; d.setAttribute('aria-labelledby', 'hd-t');
+      d.innerHTML = `<div class="g-head"><h2 id="hd-t">跟不上沒關係</h2><button type="button" class="ib" data-x aria-label="關閉">${WL.icon('x')}</button></div><div class="say">${WL.bird('think')}<p>可能是少了前面的一小塊。選一個走回去看，學完再走回來，這裡會幫你記住第 ${at} 步。</p></div>
+        <ul class="plist">${WL.before(id).map((q, i) => `<li><button type="button" data-i="${i}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.LAKE.glyph[q.id]}</svg></i><span><b>${WL.esc(WL.spotName(q.id))}</b><small>${WL.esc(q.why)}</small></span>${WL.icon('next')}</button></li>`).join('')}</ul><a class="link" href="#home-${id}">在地圖上看這些概念怎麼連</a>`;
+      document.body.appendChild(d); d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d || e.target.closest('[data-x],a')) d.close(); };
+      d.querySelectorAll('[data-i]').forEach(n => { n.onclick = () => { const q = WL.before(id)[n.dataset.i]; d.close(); WL.detour(id, at, q.id, q.step); }; }); d.showModal();
+    };
+  };
+})();
+;
+/* js/lake.js */
+/*
+ * lake.js：首頁的山中湖。滿版地圖，水宮鳥可以走到（或游到）任何地方；二十四個地點是二十四關，之間的小路是概念連線。
+ * 點地點：水宮鳥走過去，打開說明卡，並亮起「先會這些」和「接著學」的路。點空地：走到那裡。方向鍵也能走。
+ * 拖曳移動地圖、滾輪或兩指縮放。資料在 links.js。
+ */
+(function () {
+  const { $, $$, esc, tex, icon, store } = WL, D = WL.LAKE, NS = 'http://www.w3.org/2000/svg', COL = ['#C98A1B', '#7A5BD6', '#2E9E5B', '#2F6FE0', '#E0643A', '#4133C4'];
+  const f1 = v => v.toFixed(1), lerp = (a, b, t) => a + (b - a) * t;
+
+  // ---------- 景色 ----------
+  const LAKE = 'M520 330C560 214 700 196 830 206C985 188 1110 214 1150 312C1192 420 1120 520 1010 556C900 592 760 574 660 540C560 508 486 432 520 330z';
+  const pine = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="17" ry="5" fill="#2B5B52" opacity=".14"/><path d="M-3 -10h6v12h-6z" fill="#8A6246"/><path d="M0 -62L15 -36H8L20 -10H-20L-8 -36H-15z" fill="${c || '#4FA57F'}"/><path d="M0 -62L-15 -36H-8L-20 -10H-4z" fill="#fff" opacity=".13"/></g>`;
+  const rock = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-20 0L-13 -17L2 -23L16 -14L21 0z" fill="#A9A4CF"/><path transform="translate(${x} ${y}) scale(${s})" d="M-13 -17L2 -23L-2 -9L-20 0z" fill="#C6C2E4"/>`;
+  const gem = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -30L9 -18L6 0H-6L-9 -18z" fill="${c}"/><path d="M0 -30L-9 -18L-6 0H-1z" fill="#fff" opacity=".35"/></g>`;
+  const flower = (x, y, c) => `<circle cx="${x}" cy="${y}" r="4" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.500" fill="#fff"/>`;
+  const steam = (x, y, d) => `<path class="steam" style="animation-delay:${d}s" d="M${x} ${y}q-9 -11 0 -22t0 -22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`;
+  const ripple = (x, y, w) => `<path d="M${x} ${y}q${w / 4} -5 ${w / 2} 0t${w / 2} 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`;
+  const isle = (x, y) => `<ellipse cx="${x}" cy="${y + 27}" rx="62" ry="22" fill="#5FA6DF" opacity=".5"/><ellipse cx="${x}" cy="${y + 20}" rx="55" ry="19" fill="#F7E7C4"/><ellipse cx="${x}" cy="${y + 15}" rx="47" ry="15" fill="#A9DDB2"/>`;
+  const scenery = () => {
+    const S = D.spots, tw = [], star = Array.from({ length: 150 }, (_, i) => { const x = -800 + (i * 7919) % 3200, y = -480 + (i * 104729) % 530; if (i % 6) return `<circle cx="${x}" cy="${y}" r="1.500" fill="#fff" opacity=".75"/>`; tw.push(`<circle class="tw" style="animation-delay:${i % 5 * .6}s" cx="${x}" cy="${y}" r="2.600" fill="#fff"/>`); return ''; }).join('');
+    return `<svg class="land" viewBox="-800 -500 3200 1800" aria-hidden="true" preserveAspectRatio="none">
+      <defs><linearGradient id="lkS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2147"/><stop offset=".62" stop-color="#4B41AE"/><stop offset="1" stop-color="#B9A5EE"/></linearGradient>
+        <linearGradient id="lkM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A5DCB"/><stop offset="1" stop-color="#A79DEB"/></linearGradient>
+        <linearGradient id="lkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C5E8CF"/><stop offset="1" stop-color="#DDF3DF"/></linearGradient>
+        <radialGradient id="lkW" cx=".5" cy=".55" r=".62"><stop offset="0" stop-color="#6FB3EE"/><stop offset="1" stop-color="#A6D8F8"/></radialGradient></defs>
+      <rect x="-800" y="-500" width="3200" height="700" fill="url(#lkS)"/>${star}<circle cx="1330" cy="52" r="25" fill="#FFF3C9"/><circle cx="1341" cy="45" r="22" fill="#5046B2"/>
+      <path d="M-800 40L-640 -60L-470 60L-300 -30L-120 74L20 -20L150 70L300 -10L430 66L520 20L700 60L1180 60L1290 100L1400 40L1520 96L1660 0L1830 80L2000 -30L2200 60L2400 -20V320H-800z" fill="#6054C2"/>
+      <path d="M-800 150L-600 70L-420 160L-200 90L40 150L210 100L330 150L470 58Q500 44 540 46H1170Q1210 46 1240 74L1330 170L1450 140L1640 170L1860 100L2100 170L2400 110V400H-800z" fill="url(#lkM)"/>
+      <path d="M470 58Q500 44 540 46H1170Q1210 46 1240 74L1206 80L1176 64L1120 78L1060 62L980 80L900 62L820 78L740 62L660 80L590 62L530 80z" fill="#fff" opacity=".85"/>
+      <path d="M-800 230Q-300 170 60 196T420 186Q640 176 830 186T1260 190Q1480 176 1740 206T2400 200V1300H-800z" fill="url(#lkG)"/>
+      <path d="M36 170Q20 90 150 74T400 92Q470 120 470 220T430 420Q330 470 160 446T36 300z" fill="#DAD5F3"/><path d="M52 186Q60 112 160 98T392 112Q442 130 448 200" fill="none" stroke="#fff" stroke-width="5" opacity=".5"/>
+      <path d="M1186 214Q1300 170 1450 230T1560 420Q1560 560 1470 700T1150 726Q1040 700 1060 630T1190 520Q1210 440 1190 380T1186 214z" fill="#FBE6D6"/>
+      <path d="M250 620Q420 560 620 586T980 606Q1010 680 960 740T600 764T270 740z" fill="#C3EBC4"/>
+      <path d="M-800 560Q-300 520 30 560T260 640Q230 760 60 800T-800 860z" fill="#F7E7C4"/><path d="M-800 620Q-300 566 0 604T196 668Q170 744 30 770T-800 1000z" fill="#8FCBF4"/>${ripple(-40, 660, 70)}${ripple(10, 720, 60)}${ripple(-180, 700, 80)}
+      <path d="M816 70q-8 40 4 74t-6 76h52q-10 -40 2 -78t-6 -72z" fill="#BFE4FF"/><path d="M828 80q-4 60 4 130M848 80q6 60 -4 130" fill="none" stroke="#fff" stroke-width="4" opacity=".8" class="fall"/>
+      <path d="${LAKE}" fill="#F7E7C4" stroke="#F7E7C4" stroke-width="30" stroke-linejoin="round"/><path id="lkpath" d="${LAKE}" fill="url(#lkW)"/>
+      <ellipse cx="842" cy="216" rx="46" ry="10" fill="#fff" opacity=".6"/>
+      ${[[610, 300, 60], [790, 376, 70], [900, 430, 80], [640, 470, 60], [1000, 340, 50], [820, 520, 70], [1060, 470, 46]].map(q => ripple(...q)).join('')}
+      <g transform="translate(872 450)"><path d="M-26 0h52l-10 15h-32z" fill="#F07F45"/><path d="M0 -40V0" stroke="#8A6246" stroke-width="4"/><path d="M3 -38L26 -6H3z" fill="#fff"/></g>
+      ${['fringe', 'em', 'refract', 'doppler', 'wave', 'induct', 'home'].map(k => isle(S[k][0], S[k][1])).join('')}
+      <path d="M196 640L300 664M196 652L300 676" stroke="#B98352" stroke-width="7"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${204 + i * 20} ${634 + i * 5}v26" stroke="#8A6246" stroke-width="6"/>`).join('')}
+      <g transform="translate(76 300)"><path d="M-44 34Q-46 -34 0 -40T46 34z" fill="#8D83C9"/><path d="M-27 34Q-28 -16 0 -20T28 34z" fill="#3A2F7A"/><path d="M-32 34V-6M32 34V-6M-36 -8H36" stroke="#8A6246" stroke-width="7"/></g>
+      ${gem(262, 296, 1, '#9A7BEA')}${gem(280, 300, .7, '#7FC4FF')}${gem(246, 302, .6, '#FF9A6B')}${gem(456, 266, .8, '#7FC4FF')}${gem(66, 412, .8, '#9A7BEA')}${rock(276, 150, 1)}${rock(300, 158, .6)}${rock(270, 424, .9)}
+      <g transform="translate(1494 330)"><ellipse cx="0" cy="0" rx="62" ry="24" fill="#EBC9B0"/><ellipse cx="0" cy="-3" rx="52" ry="18" fill="#8ED5E8"/></g>
+      <g transform="translate(1180 706)"><ellipse rx="40" ry="14" fill="#EBC9B0"/><ellipse cy="-2" rx="32" ry="10" fill="#8ED5E8"/></g>
+      <g transform="translate(1246 70)"><path d="M-26 26V0H26V26z" fill="#E9E6FC"/><path d="M-28 0A28 26 0 0 1 28 0z" fill="#fff"/><path d="M4 -26L20 -46L30 -38L14 -16z" fill="#FFC83D"/><path d="M-6 26V10H6V26z" fill="#6054C2"/></g>
+      ${[[24, 520, .9], [250, 520, 1], [290, 540, .8], [440, 520, .9], [470, 560, 1.100], [1050, 590, .8], [1200, 250, .8], [1390, 240, 1], [1430, 420, .9], [1580, 600, 1.200], [1550, 720, 1], [1300, 760, .9], [230, 780, 1], [1040, 780, .9], [500, 244, .8], [470, 430, .7], [-60, 470, 1.200], [-140, 440, 1], [-220, 500, 1.300], [1660, 460, 1.300], [1740, 540, 1.100], [1700, 700, 1.400], [1820, 380, 1.200], [-120, 330, 1], [-260, 300, 1.200], [1700, 260, 1]].map((q, i) => pine(q[0], q[1], q[2], ['#4FA57F', '#5FB68D', '#3F9474'][i % 3])).join('')}
+      ${[[430, 740, '#FF9A6B'], [450, 752, '#FFC83D'], [622, 752, '#fff'], [640, 660, '#FFC83D'], [808, 742, '#FF9A6B'], [826, 752, '#fff'], [440, 664, '#fff'], [990, 740, '#FFC83D']].map(q => flower(...q)).join('')}
+      <g transform="translate(${D.vault[0]} ${D.vault[1]})"><ellipse cy="26" rx="58" ry="17" fill="#8D83C9"/><path d="M-34 24L-20 -10M34 24L20 -10" stroke="#5B50B8" stroke-width="7"/></g>
+    </svg><svg class="land fx" viewBox="-800 -500 3200 1800" aria-hidden="true">${tw.join('')}${steam(1474, 316, 0)}${steam(1496, 308, .9)}${steam(1518, 318, 1.700)}${steam(1180, 694, .5)}</svg>`;   // 會動的獨立一層，不用每一格重畫整片風景
+  };
+
+  // ---------- 概念連線：自動挑一個不會穿過其他地點的彎度 ----------
+  const P = id => D.spots[id], curve = (a, b, k) => { const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * k, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * k; return t => [lerp(lerp(a[0], mx, t), lerp(mx, b[0], t), t), lerp(lerp(a[1], my, t), lerp(my, b[1], t), t)]; };
+  const route = (from, to) => {
+    const a = P(from), b = P(to), others = Object.keys(D.spots).filter(k => k !== from && k !== to).map(P); let best = null;
+    for (const k of [.08, -.08, .16, -.16, .26, -.26, .38, -.38, .5, -.5]) {
+      const c = curve(a, b, k); let near = 1e9, out = 0;
+      for (let i = 2; i < 39; i++) { const p = c(i / 40); others.forEach(o => { near = Math.min(near, Math.hypot(p[0] - o[0], (p[1] - o[1] - 12) * 1.100)); }); if (p[1] < 34 || p[1] > 785 || p[0] < 20 || p[0] > 1580) out++; }
+      const cost = Math.max(0, 74 - near) * 8 + Math.abs(k) * 190 + out * 30; if (!best || cost < best.cost) best = { cost, c };
+    }
+    return best.c;
+  };
+  const ways = D.links.map(l => ({ a: l[0], b: l[2], c: route(l[0], l[2]) }));
+  const clear = (p, o, r) => { const dx = p[0] - o[0], dy = p[1] - o[1]; return Math.hypot(dx, dy) > r && !(Math.abs(dx) < o[2].length * 9 + 14 && dy > 0 && dy < r + 18); };   // 線不壓到圖示和名稱
+  const lineOf = w => { const A = P(w.a), B = P(w.b), q = []; for (let i = 0; i <= 60; i++) { const p = w.c(i / 60); if (clear(p, A, 40) && clear(p, B, 52)) q.push(p); } return q; };
+
+  let here = null;                      // 水宮鳥目前的位置，離開首頁再回來還在原地
+
+  WL.viewLake = (root, pick) => {
+    const Ls = WL.lessons, LV = id => Ls.find(L => L.id === id), full = id => WL.stars(LV(id)).every(Boolean), got = id => WL.stars(LV(id))[0], K = WL.COURSE;
+    const nx = Ls.find(L => !WL.stars(L)[0]) || Ls.find(L => !full(L.id)), begun = Object.values(store.get().levels).some(s => s.predict != null), bk = WL.backTo && WL.backTo(), n = Ls.filter(L => got(L.id)).length;
+    const cta = bk ? { id: bk.id, href: `#level-${bk.id}-${bk.at}`, t: `走回去：${WL.spotName(bk.id)} 第 ${bk.at} 步` } : nx ? { id: nx.id, href: `#home-${nx.id}`, t: `${begun ? '下一站' : '第一站'}：${WL.spotName(nx.id)}` } : { id: null, href: '#vault', t: '前往火箭發射台' };
+    root.innerHTML = `<div class="lake"><h1 class="sr" tabindex="-1">${esc(K.lake.title)}</h1>
+      <div class="world" style="width:${D.w}px;height:${D.h}px">${scenery()}
+        <svg class="ways" viewBox="0 0 ${D.w} ${D.h}" aria-hidden="true">${ways.map((w, i) => { const q = lineOf(w); if (q.length < 2) return ''; const e = q[q.length - 1], r = q[Math.max(0, q.length - 4)], an = Math.atan2(e[1] - r[1], e[0] - r[0]) * 180 / Math.PI; return `<g data-i="${i}" style="--c:${COL[LV(w.a).ch - 1]}"><path d="M${q.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L')}"/><path class="hd" transform="translate(${f1(e[0])} ${f1(e[1])}) rotate(${f1(an)})" d="M-3 -8L11 0L-3 8z"/></g>`; }).join('')}</svg>
+        ${D.places.map((p, i) => `<button type="button" class="place" data-ch="${i}" style="left:${p.x}px;top:${p.y}px;--c:${COL[i]}"><b>${p.n}</b><small>第 ${i + 1} 章　${esc(K.chapters[i])}</small></button>`).join('')}
+        ${Ls.map(L => { const s = P(L.id); return `<button type="button" class="spot ${full(L.id) ? 'full' : got(L.id) ? 'got' : ''} ${cta.id === L.id ? 'nx' : ''}" data-id="${L.id}" style="left:${s[0]}px;top:${s[1]}px;--c:${COL[L.ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[L.id]}</svg></i><span>${esc(s[2])}</span></button>`; }).join('')}
+        <a class="rk" href="#vault" style="left:${D.vault[0]}px;top:${D.vault[1]}px"><svg viewBox="0 0 60 96" aria-hidden="true"><path d="M30 4Q48 24 46 62H14Q12 24 30 4z" fill="#fff" stroke="#5B50B8" stroke-width="3"/><circle cx="30" cy="36" r="8" fill="#9CCBF2" stroke="#5B50B8" stroke-width="3"/><path d="M14 48L3 68L15 64M46 48L57 68L45 64M20 62h20l-4 9H24z" fill="#FF793F" stroke="#5B50B8" stroke-width="3" stroke-linejoin="round"/></svg><span>火箭發射台</span></a>
+        <div class="bird"><i class="float"></i><div class="bd"></div>${begun ? '' : `<p class="tipl">${esc(K.lake.tip)}</p>`}</div></div>
+      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft" href="#list">${icon('list')}<span>清單</span></a></div>
+      <div class="zoom"><button type="button" data-z="1.3" aria-label="放大">＋</button><button type="button" data-z=".77" aria-label="縮小">－</button><button type="button" data-f aria-label="全螢幕">${icon('full')}</button></div>
+      <aside class="card" hidden aria-live="polite"></aside></div>`;
+    const el = $('.lake', root), world = $('.world', root), card = $('.card', root), bird = $('.bird', root), bd = $('.bd', bird), water = $('#lkpath', root);
+    let s = 1, ox = 0, oy = 0, fit = 1, W = 0, H = 0, raf = 0, cam = null, sel = null, walk = null, keys = {}, last = 0, face = '', dead = false;
+
+    // ---------- 鏡頭 ----------
+    const wide = () => W >= 900, room = () => { if (card.hidden) return [0, 0]; return wide() ? [(card.classList.contains('left') ? 1 : -1) * (card.offsetWidth + 24), 0] : [0, card.offsetHeight]; };
+    /** 地圖能移動的範圍 [左右最小, 最大, 上下最小, 最大]；說明卡打開時多讓一點，選到的地方才不會被蓋住 */
+    const range = () => {
+      const vw = D.w * s, vh = D.h * s, h = H - pad(), q = room(), cw = !card.hidden && wide() ? card.offsetWidth + 14 : 0, left = card.classList.contains('left');
+      let x0 = Math.min(0, W - vw), x1 = Math.max(0, W - vw); if (vw <= W) x0 = x1 = (W - vw) / 2;
+      if (cw && left) { x1 = Math.max(x1, Math.min(cw, W - vw + 60)); if (vw <= W) x0 = x1; } else if (cw) { x0 = Math.min(x0, Math.max(W - cw - vw, -60)); if (vw <= W) x1 = x0; }
+      let y0 = Math.min(0, h - vh), y1 = 0; if (vh <= h) y0 = y1 = (h - vh) / 2; if (q[1]) y0 = Math.min(y0, H - q[1] - vh); return [x0, x1, y0, y1];
+    };
+    const hold = p => { const r = range(); return [Math.min(r[1], Math.max(r[0], p[0])), Math.min(r[3], Math.max(r[2], p[1]))]; };
+    const pad = () => wide() ? 76 : 0;      // 桌機底部列佔的高度，地圖不會被它蓋住
+    const paint = () => { if (!cam) [ox, oy] = hold([ox, oy]); world.style.setProperty('--ls', Math.min(1.450, Math.max(1, .9 / s)).toFixed(3)); world.style.transform = `translate(${f1(ox)}px,${f1(oy)}px) scale(${s.toFixed(4)})`; };
+    const size = () => { const r = el.getBoundingClientRect(), first = !W; if (!r.width) return; const mid = [(W / 2 - ox) / s, (H / 2 - oy) / s]; W = r.width; H = r.height; fit = Math.max(wide() ? .58 : .68, Math.min(W / D.w, (H - pad()) / D.h)); const keep = !first && Math.abs(s - fit) > .001 && s > fit; if (!keep) s = fit; if (first) look(here, true); else { ox = W / 2 - mid[0] * s; oy = H / 2 - mid[1] * s; paint(); } };
+    /** 把世界座標 p 帶到畫面中間（說明卡沒蓋到的那一塊） */
+    const look = (p, now) => { const q = room(), cx = (W + q[0]) / 2, cy = (H - q[1]) / 2, to = hold([cx - p[0] * s, cy - p[1] * s]); if (now || WL.reduced()) { [ox, oy] = to; cam = null; paint(); } else cam = to; };
+    const zoom = (k, x, y) => { const z = Math.min(1.900, Math.max(Math.min(fit, Math.max(.5, W / D.w)), s * k)), wx = (x - ox) / s, wy = (y - oy) / s; s = z; ox = x - wx * s; oy = y - wy * s; cam = null; paint(); };
+
+    // ---------- 水宮鳥 ----------
+    const wet = p => { try { const q = water.ownerSVGElement.createSVGPoint(); q.x = p[0]; q.y = p[1]; return water.isPointInFill(q) && !Object.values(D.spots).some(k => Math.hypot(k[0] - p[0], (k[1] + 34 - p[1]) * 2) < 60); } catch (e) { return false; } };
+    const mood = m => { if (face !== m) { face = m; bd.innerHTML = WL.bird(m); } };
+    const put = (p, hop) => { here = p; bird.style.transform = `translate(${f1(p[0])}px,${f1(p[1])}px)`; bd.style.transform = `translateY(${f1(-(hop || 0))}px)`; bird.classList.toggle('swim', wet(p)); };
+    const stand = id => { const q = P(id); return [q[0] - 60, q[1] + 30]; };
+    const go = (to, via, end) => { const from = here, d = Math.hypot(to[0] - from[0], to[1] - from[1]); if (d < 4 || WL.reduced()) { put(to); if (end) end(); return; } walk = { f: via || (t => [lerp(from[0], to[0], t), lerp(from[1], to[1], t)]), from, to, t: 0, d: Math.min(1.700, Math.max(.4, d / 520)), end }; mood('joy'); };
+    const splash = p => { const r = document.createElement('i'); r.className = 'rip'; r.style.left = p[0] + 'px'; r.style.top = p[1] + 'px'; world.appendChild(r); setTimeout(() => r.remove(), 1300); };
+
+    // ---------- 說明卡與連線 ----------
+    const mark = () => {
+      const pre = sel ? WL.before(sel).map(q => q.id) : [], aft = sel ? WL.next(sel).map(q => q.id) : [];
+      el.classList.toggle('focus', !!sel); $$('.spot', root).forEach(b => { const i = b.dataset.id; b.classList.toggle('on', i === sel); b.classList.toggle('pre', pre.includes(i)); b.classList.toggle('aft', aft.includes(i)); });
+      $$('.ways g', root).forEach(g => { const w = ways[g.dataset.i]; g.classList.toggle('pre', w.b === sel); g.classList.toggle('aft', w.a === sel); });
+    };
+    const chip = (q, back) => `<li><button type="button" data-to="${q.id}" style="--c:${COL[LV(q.id).ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[q.id]}</svg></i><span><b>${esc(WL.spotName(q.id))}${back && got(q.id) ? '<em>學過了</em>' : ''}</b><small>${esc(q.why)}</small></span></button></li>`;
+    const close = () => { sel = null; card.hidden = true; el.classList.remove('carded', 'cardl'); mark(); if (WL.reduced()) paint(); else cam = hold([ox, oy]); };
+    const open = (id, quiet) => {
+      const L = LV(id), pre = WL.before(id), aft = WL.next(id), old = sel, p = P(id), st = store.level(id); sel = id;
+      card.hidden = false; el.classList.add('carded'); { const cut = v => [id, id, id, id, ...pre.map(q => q.id), ...aft.map(q => q.id)].filter(k => v ? P(k)[0] < 500 : P(k)[0] > 1100).length, a = cut(true), z = cut(false), l = a === z ? p[0] > D.w / 2 : a < z;   // 放在比較不會蓋到相關地點的那一邊
+        card.classList.toggle('left', l); el.classList.toggle('cardl', l); } card.style.setProperty('--c', COL[L.ch - 1]);
+      card.innerHTML = `<button type="button" class="cx" aria-label="關閉">${icon('x')}</button><p class="cn">第 ${Ls.indexOf(L) + 1} 關・${esc(WL.spotName(id))}</p><h2>${WL.clause(L.question)}</h2><div class="cgo"><a class="btn" href="#level-${id}">${got(id) ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a><a class="link" href="#free-${id}">直接玩實驗</a></div>
+        ${pre.length ? `<h3 class="hp">先會這些，會比較好懂</h3><ul class="plist">${pre.map(q => chip(q, true)).join('')}</ul>` : '<p class="c0">這裡不用先學別的，可以直接開始。</p>'}
+        ${aft.length ? `<h3 class="ha">學完可以接著去</h3><ul class="plist">${aft.map(q => chip(q)).join('')}</ul>` : ''}
+        <details><summary>這一關的重點</summary><ul class="kc">${(L.top || []).map(q => `<li>${tex(WL.teach[id].steps[q - 1].note)}</li>`).join('')}</ul></details>`;
+      card.scrollTop = 0; $('.cx', card).onclick = () => { close(); const b = $(`.spot[data-id="${id}"]`, root); if (b) b.focus({ preventScroll: true }); };
+      $$('[data-to]', card).forEach(b => { b.onclick = () => open(b.dataset.to); });
+      mark(); el.classList.add('used');
+      // 兩地之間有概念連線，就沿著那條路走
+      const w = old && ways.find(q => (q.a === old && q.b === id) || (q.b === old && q.a === id)), to = stand(id), from = here;
+      const via = w && ((t) => { const u = w.a === old ? t : 1 - t, q = w.c(u); return [q[0] - 60 * (1 - Math.sin(Math.PI * t) * .7), q[1] + 30 * (1 - Math.sin(Math.PI * t) * .6)]; }), near = via && Math.hypot(via(0)[0] - from[0], via(0)[1] - from[1]) < 60;
+      if (quiet) { put(to); mood('teach'); look(p, true); } else { go(to, near ? via : null, () => mood('teach')); look(p); }
+      if (history.replaceState && location.hash !== '#home-' + id) history.replaceState(null, '', '#home-' + id);
+    };
+
+    // ---------- 操作 ----------
+    const ptr = new Map(); let drag = null, pin = 0;
+    const local = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
+    const move = e => {
+      if (!ptr.has(e.pointerId)) return; const p = local(e); ptr.set(e.pointerId, p);
+      if (ptr.size === 2) { const q = [...ptr.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pin) zoom(d / pin, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); pin = d; return; }
+      if (!drag) return; const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; if (!drag.moved && Math.hypot(dx, dy) < 7) return; drag.moved = true; el.classList.add('drag'); cam = null; ox = drag.ox + dx; oy = drag.oy + dy; paint();
+    };
+    const up = e => {
+      if (!ptr.delete(e.pointerId)) return; el.classList.remove('drag'); if (ptr.size) { drag = null; return; }
+      const d = drag; drag = null; if (!d || e.type === 'pointercancel') return; if (d.moved) { el.dataset.dragged = 1; setTimeout(() => { delete el.dataset.dragged; }, 60); return; }
+      if (d.on) return; const p = local(e), w = [Math.min(D.w - 20, Math.max(20, (p[0] - ox) / s)), Math.min(D.h - 6, Math.max(70, (p[1] - oy) / s))];
+      if (sel) close(); el.classList.add('used'); go(w, null, () => { mood(wet(w) ? 'wow' : 'happy'); if (wet(w)) splash(w); }); if (wet(w)) splash(w);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom')) { e.preventDefault(); e.stopPropagation(); } }, true);
+    el.addEventListener('wheel', e => { if (e.target.closest('.card')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014), ...local(e)); }, { passive: false });
+    $$('.spot', root).forEach(b => { b.onclick = () => open(b.dataset.id); });
+    $$('.place', root).forEach(b => { b.onclick = () => { const c = +b.dataset.ch, first = Ls.find(L => L.ch === c + 1 && !got(L.id)) || Ls.find(L => L.ch === c + 1); open(first.id); }; });
+    $$('[data-z]', root).forEach(b => { b.onclick = () => zoom(+b.dataset.z, W / 2, H / 2); }); $('[data-f]', root).onclick = () => WL.fullscreen(el);
+    $('[data-cta]', root).onclick = e => { if (cta.href.startsWith('#home-')) { e.preventDefault(); open(cta.id); } };
+    const all = $('[data-all]', root); all.onclick = () => { const v = !el.classList.contains('all'); el.classList.toggle('all', v); all.setAttribute('aria-pressed', v); el.classList.add('used'); if (v && sel) close(); if (v) { s = Math.min(fit, Math.max(.5, W / D.w)); look(W / D.w < .5 ? here : [D.w / 2, D.h / 2], true); } else { s = fit; look(here, true); } };
+    const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const kd = e => { if (e.target.closest && e.target.closest('dialog,input,.card')) { if (e.key === 'Escape' && sel) close(); return; } if (DIR[e.key]) { e.preventDefault(); keys[e.key] = 1; walk = null; el.classList.add('used'); if (sel) close(); mood('joy'); } else if (e.key === 'Escape' && sel) close(); };
+    const ku = e => { if (!DIR[e.key]) return; delete keys[e.key]; if (Object.keys(keys).length) return; const id = Object.keys(D.spots).find(k => Math.hypot(P(k)[0] - here[0] - 10, P(k)[1] - here[1] + 14) < 66); id ? open(id) : mood('happy'); };
+    addEventListener('keydown', kd); addEventListener('keyup', ku); const blur = () => { keys = {}; }; addEventListener('blur', blur);
+
+    const tick = t => {
+      if (dead) return; raf = requestAnimationFrame(tick); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+      if (cam) { const k = 1 - Math.exp(-dt * 6); ox += (cam[0] - ox) * k; oy += (cam[1] - oy) * k; if (Math.hypot(cam[0] - ox, cam[1] - oy) < .6) { [ox, oy] = cam; cam = null; } paint(); }
+      const ks = Object.keys(keys); if (ks.length) { let dx = 0, dy = 0; ks.forEach(k => { dx += DIR[k][0]; dy += DIR[k][1]; }); const m = Math.hypot(dx, dy) || 1, p = [Math.min(D.w - 20, Math.max(20, here[0] + dx / m * 300 * dt)), Math.min(D.h - 6, Math.max(70, here[1] + dy / m * 300 * dt))]; put(p, Math.abs(Math.sin(t / 90)) * 9); look(p); return; }
+      if (walk) { walk.t = Math.min(1, walk.t + dt / walk.d); const u = walk.t, e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, q = walk.f(e), z = Math.min(1, e * 5), p = [lerp(walk.from[0], q[0], z), lerp(walk.from[1], q[1], z)]; put(p, wet(p) ? 0 : Math.abs(Math.sin(u * walk.d * 11)) * 11); if (walk.t >= 1) { const w = walk; walk = null; put(w.to); if (w.end) w.end(); } }
+    };
+    if (!here) here = stand(cta.id || 'scale');
+    const ob = new ResizeObserver(size); mood('happy'); put(here); size(); ob.observe(el);
+    if (pick && P(pick)) open(pick, true); mark(); raf = requestAnimationFrame(tick);
+    return () => { dead = true; cancelAnimationFrame(raf); ob.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); };
+  };
+})();
+;
 /* js/teach/ch1.js */
 /*
  * 第 1 章 測量與單位：逐步教學。一個物件就是一步，一步只教一件事；欄位說明見 wave-lab/js/teach.js。
@@ -3204,7 +3507,7 @@ WL.lessons = [
     let step = 0, S = null, off = [], resume = -1;
     const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz];
     root.innerHTML = `<div class="wrap level">
-      <header class="lv-head"><div><a class="crumb" href="#home">${icon('back')}學習路線</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
+      <header class="lv-head"><div><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}${WL.viewLake ? '回山中湖' : '學習路線'}</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
         <ol class="steps">${STEPS.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
       <section class="bench"><div class="coach" hidden></div><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section><p class="foot-note"></p></div>`;
     const co = $('.coach', root), bench = $('.bench', root), size = () => bench.style.setProperty('--ch', (co.hidden ? 0 : co.offsetHeight + 16) + 'px'), ro = new ResizeObserver(size); ro.observe(co);
@@ -3248,10 +3551,11 @@ WL.lessons = [
     const reveal = n => n.scrollIntoView({ block: 'nearest', behavior: WL.reduced() ? 'auto' : 'smooth' });
     /** 一題選擇：選錯時給針對那個選項的引導，可以一直重選；選對才往下 */
     const choose = (box, a, ok) => {
+      let miss = 0;
       box.innerHTML = `${askq(tex(a.q))}<div class="opts">${a.opts.map(o => `<button type="button" class="opt">${tex(o[0])}</button>`).join('')}</div><div class="hintbox" aria-live="polite"></div>`;
       $$('.opt', box).forEach((b, i) => { b.onclick = () => {
         if (i === a.ans) { $$('.opt', box).forEach(x => { x.disabled = true; x.classList.remove('wrong'); }); b.classList.add('right'); $('.askq', box).classList.add('ok'); $('.hintbox', box).innerHTML = ''; ok(); return; }
-        $$('.opt', box).forEach(x => x.classList.remove('wrong')); b.classList.add('wrong'); $('.hintbox', box).innerHTML = `<p class="try">${tex(a.opts[i][1])}</p>`; reveal($('.hintbox', box));
+        $$('.opt', box).forEach(x => x.classList.remove('wrong')); b.classList.add('wrong'); $('.hintbox', box).innerHTML = `<p class="try">${tex(a.opts[i][1])}</p>`; reveal($('.hintbox', box)); const h = $('[data-help]', co); if (++miss > 1 && h) h.classList.add('pulse');   // 同一題錯兩次，提醒可以走回去補
       }; });
     };
     /** 一行一行推導：答對一行，黑板才多一行 */
@@ -3273,7 +3577,7 @@ WL.lessons = [
       if (seq && st.keep) { const d = Object.entries(st.set || {}).filter(([k, v]) => lab.p[k] !== v); if (d.length) S.set(Object.fromEntries(d)); }
       else S.preset(Object.assign({}, ...T.slice(b, at + 1).map(x => x.set || {}))); S.pause(false); S.slow(!!st.slow); lab.see = (st.see || []).slice(); lab.seen = {}; if (st.init) st.init(lab);
       if (lab.warm && !(seq && st.keep) && !lab.on('front')) for (let i = 0; i < lab.warm * 60; i++) lab.update(1 / 60);   // 一開始就有波可以看
-      coach('teach', tex(st.say), esc(st.t), `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>`);
+      coach('teach', tex(st.say), esc(st.t), `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>${WL.helpRow ? `<div class="cpb">${WL.helpRow(id, at + 1)}</div>` : ''}`); if (WL.helpBind) WL.helpBind(co, id, at + 1);
       pb.innerHTML = `${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), recOf(st.tab).rows.map((r, i) => (tabs[st.tab] || [])[i] || r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="act2"></div><div class="fb" aria-live="polite"></div>`;
       const act = $('.act', pb), act2 = $('.act2', pb), fb = $('.fb', pb);
       if (st.ctl && st.ctl.length) WL.controls($('.ctls', pb), S, st.ctl, true); else { S.inputs = []; $('.ctls', pb).remove(); } S.changed(); S.was(st.was);
@@ -3347,7 +3651,7 @@ WL.lessons = [
         const st = WL.stars(L), all = st.every(Boolean), nx = WL.lessons[no]; if (all) WL.confetti();
         pb.innerHTML = `<div class="fin">${WL.bird(all ? 'joy' : 'happy')}${WL.starRow(st)}<h2>${all ? '這一關全部完成' : '差一點就全拿到了'}</h2><p>${all ? '你已經可以回答：' + esc(L.question) : ''}</p>
           <ul>${[['學完每一步', 1], ['達成實驗台挑戰', 3], ['答對題庫題', 3]].map((t, i) => `<li class="${st[i] ? 'ok' : ''}">${icon(st[i] ? 'check' : 'star')}${t[0]}${st[i] ? '' : `<button type="button" class="link" data-g="${t[1]}">回去補</button>`}</li>`).join('')}</ul>
-          <button type="button" class="btn soft wide" data-g="3">${icon('retry')}重新挑戰</button><a class="btn soft wide" target="_blank" rel="noopener" href="${WL.ORIGIN}${WL.COURSE.textbook(L)}">讀完整教材（原網站）</a></div>`;
+          ${WL.viewLake ? `<a class="btn soft wide" href="#home-${id}">${icon('map')}看學完可以接著去哪裡</a>` : ''}<button type="button" class="btn soft wide" data-g="3">${icon('retry')}重新挑戰</button><a class="btn soft wide" target="_blank" rel="noopener" href="${WL.ORIGIN}${WL.COURSE.textbook(L)}">讀完整教材（原網站）</a></div>`;
         $$('[data-g]', pb).forEach(b => { b.onclick = () => go(+b.dataset.g); });
         foot(nx ? `下一關：${esc(nx.title)}` : '去解開密碼任務', true, () => { location.hash = nx ? 'level-' + nx.id : 'vault'; });
       };
@@ -3448,6 +3752,7 @@ WL.viewVault = root => {
 /* ../wave-lab/js/app.js */
 /*
  * app.js：首頁、學習成果、使用說明與換頁。網址用 #home、#level-rope、#free-rope、#vault、#results、#know-1（第幾章的知識點）；#level-rope-3 直接開到第 3 步。
+ * 有 WL.viewLake 的科目（高一），#home 是滿版地圖、#home-photo 開啟那個地點的說明卡，原本的首頁改在 #list。
  */
 (function () {
   const { $, $$, esc, tex, icon, store, C } = WL, main = $('#main'), K = WL.COURSE; let leave = null;
@@ -3455,7 +3760,7 @@ WL.viewVault = root => {
   function home(root) {
     const Ls = WL.lessons, done = Ls.filter(L => WL.stars(L).every(Boolean)).length, nx = Ls.find(L => !WL.stars(L).every(Boolean)), begun = Object.keys(store.get().levels).some(k => store.get().levels[k].predict != null), O = WL.ORIGIN;
     root.innerHTML = `<section class="hero wrap"><div class="ht"><div><h1 tabindex="-1">${esc(K.h1)}${WL.spark}</h1><p>${esc(K.lead)}</p></div>
-        <div class="cta"><a class="btn big" href="#${nx ? 'level-' + nx.id : 'vault'}">${begun ? (nx ? '繼續：' + esc(nx.title) : '挑戰最後任務') : '從第 1 關開始'}${icon('next')}</a><a class="btn soft big" href="#free-${Ls[0].id}">直接玩實驗</a></div></div>
+        <div class="cta"><a class="btn big" href="#${nx ? 'level-' + nx.id : 'vault'}">${begun ? (nx ? '繼續：' + esc(nx.title) : '挑戰最後任務') : '從第 1 關開始'}${icon('next')}</a>${WL.viewLake ? `<a class="btn soft big" href="#home">${icon('map')}走進山中湖</a>` : `<a class="btn soft big" href="#free-${Ls[0].id}">直接玩實驗</a>`}</div></div>
         <div class="rope sheet"><canvas role="img" aria-label="${esc(K.heroAlt)}"></canvas><div class="grab${K.dark ? ' dk' : ''}" aria-hidden="true"><svg viewBox="0 0 120 70"><path d="M104 8C70 2 34 14 22 50M10 38l11 14 14-10"/></svg><span>${esc(K.heroTip)}</span></div></div></section>
       <section class="wrap route"><div class="sec"><h2>學習路線</h2><p>完成 ${done} / ${Ls.length} 關。卡片下面就是這一關的重點，想知道為什麼再點進去玩。</p></div>${K.chapters ? `<nav class="chnav" aria-label="章節">${K.chapters.map((c, k) => `<button type="button" data-ch="${k + 1}">第 ${k + 1} 章</button>`).join('')}</nav>` : ''}
         ${(K.chapters || [null]).map((c, k) => { const own = Ls.filter(L => !c || L.ch === k + 1), ok = own.filter(L => WL.stars(L).every(Boolean)).length; return (c ? `<h3 class="chap" id="ch${k + 1}"><i>第 ${k + 1} 章</i>${esc(c)}<a class="shl" href="#know-${k + 1}">${icon('book')}${K.sheets && K.sheets[k + 1] ? esc(K.sheets[k + 1].title) + '・' : ''}知識點</a><small>${ok} / ${own.length} 關</small></h3>` : '') + `<div class="cards ${Ls.length > 6 ? 'four' : ''}">` + own.map(L => { const i = Ls.indexOf(L); return `<a class="lcard" href="#level-${L.id}"><div class="pic">${WL.art[L.id]}</div><div class="tx-b"><p><b>${i + 1}</b>${esc(L.chapter)}</p><h3>${WL.clause(L.question)}</h3><ul class="kc" aria-label="這一關的知識點">${(L.top || []).map(q => `<li>${tex(WL.teach[L.id].steps[q - 1].note)}</li>`).join('')}</ul>${WL.starRow(WL.stars(L))}</div></a>`; }).join('') + '</div>'; }).join('')}</section>
@@ -3501,11 +3806,12 @@ WL.viewVault = root => {
   // ---------- 換頁 ----------
   function render() {
     if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
-    const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know' }[page] || 'home';
+    const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-    const L = WL.lessons.find(x => x.id === id);
-    if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
-    document.title = (L ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
+    const L = WL.lessons.find(x => x.id === id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake);
+    if (page === 'level' && L && WL.arrive) WL.arrive(id);
+    if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
+    document.title = (L && !lake ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
   }
   // 萬一某一頁畫不出來，留下說明和重新載入鈕，不讓畫面空白
   const draw = () => { try { render(); } catch (e) { main.innerHTML = '<div class="boot"><p>這一頁沒有打開成功。</p><button type="button" class="btn">重新載入</button></div>'; $('.btn', main).onclick = () => location.reload(); setTimeout(() => { throw e; }); } };
