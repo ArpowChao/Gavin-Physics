@@ -4,7 +4,9 @@
  */
 WL.labs.decay = () => {
   const { C, pen, clamp } = WL, EL = { 82: '鉛', 83: '鉍', 84: '釙', 85: '砈', 86: '氡', 87: '鍅', 88: '鐳', 89: '錒', 90: '釷', 91: '鏷', 92: '鈾', 93: '錼', 94: '鈽' }; let t = 0, n = 0, f = 1, A = 238, Z = 92, ev = null;
-  const rank = i => (i * 37 + 11) % 64;
+  // 哪一個先衰變是隨機的：每次重來都重新抽順序
+  let R = []; const draw64 = () => { R = Array.from({ length: 64 }, (_, i) => i); for (let i = 63; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [R[i], R[j]] = [R[j], R[i]]; } }, rank = i => R[i]; draw64();
+  const GAP = Array.from({ length: 12 }, (_, i) => (i % 6 + Math.random() * .75) / 6);   // 射線粒子的間隔也不固定
   const lab = WL.lab({
     note: '每次剛好衰變一半，是為了看清楚。真正的衰變時間是隨機的，數量很多時才會很接近一半。',
     p: { mode: 'shield', wall: 'none', hot: false },
@@ -20,12 +22,12 @@ WL.labs.decay = () => {
     emit(k) { if (Z < 84) return; ev = { k, t: 0 }; if (k === 'a') { A -= 4; Z -= 2; } else Z += 1; lab.seen[k] = true; }, A: () => A, Z: () => Z,
     blocked: r => ({ none: 0, paper: 1, al: 2, pb: 3 })[lab.p.wall] >= { a: 1, b: 2, g: 3 }[r],
     thorium() { A = 234; Z = 90; ev = null; },
-    reset() { n = 0; f = 1; A = 238; Z = 92; ev = null; }, onParam(k) { if (k.includes('mode')) lab.reset(); },
+    reset() { draw64(); n = 0; f = 1; A = 238; Z = 92; ev = null; }, onParam(k) { if (k.includes('mode')) lab.reset(); },
     update(dt) { t += dt; f = Math.min(1, f + dt * 1.1); if (ev) ev.t += dt; },
     draw(g, W, H) {
       const s = W < 520;
       if (lab.p.mode === 'shield') {
-        const x0 = W * .16, xw = W * .56, x1 = W * .95; [['a', 'α', '#FF793F', .32], ['b', 'β', '#395FE9', .54], ['g', 'γ', '#8A3FFC', .76]].forEach(([k, name, c, y]) => { y = H * y; const stop = lab.blocked(k), e = stop ? xw : x1; pen.dot(g, x0 - 24, y, 20, c); pen.text(g, name, x0 - 24, y, { align: 'center', size: 20, w: 800, color: '#fff', halo: false }); if (k === 'g') { g.beginPath(); for (let x = x0; x < e; x += 2) x > x0 ? g.lineTo(x, y + 8 * Math.sin((x - t * 160) / 7)) : g.moveTo(x, y); g.strokeStyle = c; g.lineWidth = 3; g.stroke(); } else for (let i = 0; i < 6; i++) { const x = x0 + ((t * 130 + i * (x1 - x0) / 6) % (x1 - x0)); if (x < e - 6) k === 'a' ? [[-5, -4], [5, -4], [-5, 5], [5, 5]].forEach(([a, b], j) => pen.dot(g, x + a, y + b, 5.5, j % 2 ? '#B4BDD4' : c)) : pen.dot(g, x, y, 5, c, '#fff'); } if (lab.on('res') && lab.p.wall !== 'none') pen.text(g, stop ? '擋住了' : '穿過去', x1 - 4, y - 24, { align: 'right', size: 14, w: 700, color: stop ? C.green : '#C43D3D' }); if (lab.on('who')) pen.text(g, { a: '氦原子核', b: '電子', g: '電磁波' }[k], x0 - 24, y + 34, { align: 'center', size: 13, w: 700, color: C.muted }); });
+        const x0 = W * .16, xw = W * .56, x1 = W * .95; [['a', 'α', '#FF793F', .32], ['b', 'β', '#395FE9', .54], ['g', 'γ', '#8A3FFC', .76]].forEach(([k, name, c, y]) => { y = H * y; const stop = lab.blocked(k), e = stop ? xw : x1; pen.dot(g, x0 - 24, y, 20, c); pen.text(g, name, x0 - 24, y, { align: 'center', size: 20, w: 800, color: '#fff', halo: false }); if (k === 'g') { g.beginPath(); for (let x = x0; x < e; x += 2) x > x0 ? g.lineTo(x, y + 8 * Math.sin((x - t * 160) / 7)) : g.moveTo(x, y); g.strokeStyle = c; g.lineWidth = 3; g.stroke(); } else for (let i = 0; i < 6; i++) { const x = x0 + ((t * 130 + GAP[i + (k === 'b' ? 6 : 0)] * (x1 - x0)) % (x1 - x0)); if (x < e - 6) k === 'a' ? [[-5, -4], [5, -4], [-5, 5], [5, 5]].forEach(([a, b], j) => pen.dot(g, x + a, y + b, 5.5, j % 2 ? '#B4BDD4' : c)) : pen.dot(g, x, y, 5, c, '#fff'); } if (lab.on('res') && lab.p.wall !== 'none') pen.text(g, stop ? '擋住了' : '穿過去', x1 - 4, y - 24, { align: 'right', size: 14, w: 700, color: stop ? C.green : '#C43D3D' }); if (lab.on('who')) pen.text(g, { a: '氦原子核', b: '電子', g: '電磁波' }[k], x0 - 24, y + 34, { align: 'center', size: 13, w: 700, color: C.muted }); });
         const w = { none: 0, paper: 4, al: 14, pb: 46 }[lab.p.wall]; if (w) { g.fillStyle = { paper: '#fff', al: '#B9C3D6', pb: '#4B5268' }[lab.p.wall]; g.strokeStyle = '#7E88A8'; g.lineWidth = 2; g.beginPath(); g.roundRect(xw, H * .2, w, H * .68, 4); g.fill(); g.stroke(); pen.text(g, { paper: '一張紙', al: '鋁板', pb: '厚鉛磚' }[lab.p.wall], xw + w / 2, H * .92, { align: 'center', size: 14, w: 700 }); }
       }
       if (lab.p.mode === 'half') {

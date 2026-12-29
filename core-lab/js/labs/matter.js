@@ -18,8 +18,8 @@ WL.labs.matter = () => {
     ],
     n: () => D.length, gap: () => .56 / lab.p.v, shoot(k) { acc += k; }, fill(k) { D = Array.from({ length: k }, () => lab.hit()); },
     hit() { for (;;) { const y = rnd() * 2 - 1; const env = Math.exp(-y * y * 2.4), p = lab.p.what === 'ball' ? (Math.abs(Math.abs(y) - .3) < .07 ? 1 : 0) : env * Math.cos(Math.PI * y / lab.gap()) ** 2; if (rnd() < p) return [y, rnd()]; } },
-    reset() { D = []; fly = []; acc = 0; seed = 7; }, onParam() { D = []; fly = []; acc = 0; },
-    update(dt) { t += dt; if (acc > 0) { const k = acc > 60 ? Math.ceil(dt * 420) : acc > 3 ? Math.max(1, Math.round(dt * 40)) : 1; for (let i = 0; i < k && acc > 0; i++) { acc--; const h = lab.hit(); fly.push({ t: -i * .01, h }); } } fly.forEach(q => { q.t += dt; }); fly = fly.filter(q => { if (q.t > .55) { D.push(q.h); return false; } return true; }); if (D.length > 4000) D = D.slice(-4000); },
+    reset() { D = []; fly = []; acc = 0; seed = 1 + Math.floor(Math.random() * 2e9); }, onParam() { D = []; fly = []; acc = 0; },
+    update(dt) { t += dt; if (acc > 0) { const k = acc > 60 ? Math.ceil(dt * 420) : acc > 3 ? (Math.random() < Math.min(1, dt * 36) ? 1 : 0) : 1; for (let i = 0; i < k && acc > 0; i++) { acc--; const h = lab.hit(); fly.push({ t: -i * .01, h }); } } fly.forEach(q => { q.t += dt; }); fly = fly.filter(q => { if (q.t > .55) { D.push(q.h); return false; } return true; }); if (D.length > 4000) D = D.slice(-4000); },
     draw(g, W, H) {
       const s = W < 520, cy = H * .55, hh = Math.min(H * .36, 210), xs = W * .07, xg = W * (s ? .3 : .32), xw = W * (s ? .58 : .58), ww = W * (s ? .36 : .34);
       g.fillStyle = '#7E88A8'; g.beginPath(); g.roundRect(xs - 12, cy - 16, 40, 32, 7); g.fill(); pen.text(g, lab.p.what === 'e' ? '電子槍' : '發球機', xs + 8, cy + 34, { align: 'center', size: 13, w: 700 });

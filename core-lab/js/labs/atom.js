@@ -3,8 +3,9 @@
  * 模型：core 用庫侖斥力積分 α 粒子的路徑；cake（正電平均散開）幾乎不偏折。原子核畫得比實際大很多。
  */
 WL.labs.atom = () => {
-  const { C, pen, clamp } = WL; let t = 0, P = [], next = 0, k = 0, pass = 0, back = 0, ang = null, L = 0, B = 0, bend = 0;
-  const N = 26, order = i => ((i * 11) % N + .5) / N * 2 - 1;      // 平均掃過整個原子
+  const { C, pen, clamp } = WL; let t = 0, P = [], next = 0, pass = 0, back = 0, ang = null, L = 0, B = 0, bend = 0;
+  // α 粒子的高度和時間都是隨機的。每 26 顆把整個原子各處都打過一次（順序打散），正中央不會一直輪不到。
+  const N = 26; let bag = []; const aimAt = () => { if (!bag.length) { bag = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return (bag.pop() + .5 + (Math.random() - .5) * .5) / N * 2 - 1; };
   const lab = WL.lab({
     note: '真正的原子核比畫面小很多：如果原子像操場，原子核只有一顆彈珠大。',
     p: { mode: 'shot', model: 'core', plate: 1, mat: 'cu', aim: null, lv: 0 },
@@ -17,10 +18,10 @@ WL.labs.atom = () => {
       { key: 'lv', type: 'range', label: '放大的層次', min: 0, max: 3, step: 1, color: C.orange, fmt: v => ['物質', '原子', '原子核', '質子和中子'][v] },
     ],
     pass: () => pass, back: () => back, ang: () => ang, bend: () => bend,
-    reset() { P = []; next = 0; k = 0; pass = 0; back = 0; ang = null; L = lab.p.lv; bend = 0; }, onParam(q) { if (q.includes('model') || q.includes('aim') || q.includes('mode')) lab.reset(); },
+    reset() { P = []; next = 0; pass = 0; back = 0; ang = null; L = lab.p.lv; bend = 0; }, onParam(q) { if (q.includes('model') || q.includes('aim') || q.includes('mode')) lab.reset(); },
     update(dt) {
       t += dt; L += clamp(lab.p.lv - L, -dt * 2, dt * 2); bend += (lab.p.plate - bend) * Math.min(1, dt * 4); if (lab.p.mode !== 'shot') return;
-      next -= dt; if (next <= 0) { next += lab.p.aim == null ? .22 : .8; P.push({ x: -2, y: lab.p.aim == null ? order(k++) : lab.p.aim, vx: 2.6, vy: 0, tr: [] }); }
+      next -= dt; if (next <= 0) { next += lab.p.aim == null ? .22 * Math.min(3, -Math.log(1 - Math.random())) / .95 : .8; P.push({ x: -2, y: lab.p.aim == null ? aimAt() : lab.p.aim, vx: 2.6, vy: 0, tr: [] }); }
       P.forEach(q => { for (let i = 0; i < 8; i++) { const h = dt / 8, r2 = q.x * q.x + q.y * q.y, r = Math.sqrt(r2) || 1e-3; let a = lab.p.model === 'core' ? .42 / Math.max(r2, .002) : .05 * Math.min(r, 1 / Math.max(r2, 1)); q.vx += a * q.x / r * h; q.vy += a * q.y / r * h; q.x += q.vx * h; q.y += q.vy * h; } q.tr.push([q.x, q.y]); if (q.tr.length > 90) q.tr.shift(); });
       P = P.filter(q => { if (Math.abs(q.x) < 2.1 && Math.abs(q.y) < 1.7) return true; const a = Math.abs(Math.atan2(q.vy, q.vx)) * 180 / Math.PI; ang = a; a > 90 ? back++ : pass++; return false; });
     },

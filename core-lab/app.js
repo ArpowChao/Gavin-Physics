@@ -682,8 +682,9 @@ WL.labs.scale = () => {
  * 模型：core 用庫侖斥力積分 α 粒子的路徑；cake（正電平均散開）幾乎不偏折。原子核畫得比實際大很多。
  */
 WL.labs.atom = () => {
-  const { C, pen, clamp } = WL; let t = 0, P = [], next = 0, k = 0, pass = 0, back = 0, ang = null, L = 0, B = 0, bend = 0;
-  const N = 26, order = i => ((i * 11) % N + .5) / N * 2 - 1;      // 平均掃過整個原子
+  const { C, pen, clamp } = WL; let t = 0, P = [], next = 0, pass = 0, back = 0, ang = null, L = 0, B = 0, bend = 0;
+  // α 粒子的高度和時間都是隨機的。每 26 顆把整個原子各處都打過一次（順序打散），正中央不會一直輪不到。
+  const N = 26; let bag = []; const aimAt = () => { if (!bag.length) { bag = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return (bag.pop() + .5 + (Math.random() - .5) * .5) / N * 2 - 1; };
   const lab = WL.lab({
     note: '真正的原子核比畫面小很多：如果原子像操場，原子核只有一顆彈珠大。',
     p: { mode: 'shot', model: 'core', plate: 1, mat: 'cu', aim: null, lv: 0 },
@@ -696,10 +697,10 @@ WL.labs.atom = () => {
       { key: 'lv', type: 'range', label: '放大的層次', min: 0, max: 3, step: 1, color: C.orange, fmt: v => ['物質', '原子', '原子核', '質子和中子'][v] },
     ],
     pass: () => pass, back: () => back, ang: () => ang, bend: () => bend,
-    reset() { P = []; next = 0; k = 0; pass = 0; back = 0; ang = null; L = lab.p.lv; bend = 0; }, onParam(q) { if (q.includes('model') || q.includes('aim') || q.includes('mode')) lab.reset(); },
+    reset() { P = []; next = 0; pass = 0; back = 0; ang = null; L = lab.p.lv; bend = 0; }, onParam(q) { if (q.includes('model') || q.includes('aim') || q.includes('mode')) lab.reset(); },
     update(dt) {
       t += dt; L += clamp(lab.p.lv - L, -dt * 2, dt * 2); bend += (lab.p.plate - bend) * Math.min(1, dt * 4); if (lab.p.mode !== 'shot') return;
-      next -= dt; if (next <= 0) { next += lab.p.aim == null ? .22 : .8; P.push({ x: -2, y: lab.p.aim == null ? order(k++) : lab.p.aim, vx: 2.6, vy: 0, tr: [] }); }
+      next -= dt; if (next <= 0) { next += lab.p.aim == null ? .22 * Math.min(3, -Math.log(1 - Math.random())) / .95 : .8; P.push({ x: -2, y: lab.p.aim == null ? aimAt() : lab.p.aim, vx: 2.6, vy: 0, tr: [] }); }
       P.forEach(q => { for (let i = 0; i < 8; i++) { const h = dt / 8, r2 = q.x * q.x + q.y * q.y, r = Math.sqrt(r2) || 1e-3; let a = lab.p.model === 'core' ? .42 / Math.max(r2, .002) : .05 * Math.min(r, 1 / Math.max(r2, 1)); q.vx += a * q.x / r * h; q.vy += a * q.y / r * h; q.x += q.vx * h; q.y += q.vy * h; } q.tr.push([q.x, q.y]); if (q.tr.length > 90) q.tr.shift(); });
       P = P.filter(q => { if (Math.abs(q.x) < 2.1 && Math.abs(q.y) < 1.7) return true; const a = Math.abs(Math.atan2(q.vy, q.vx)) * 180 / Math.PI; ang = a; a > 90 ? back++ : pass++; return false; });
     },
@@ -790,7 +791,9 @@ WL.labs.forces = () => {
  */
 WL.labs.decay = () => {
   const { C, pen, clamp } = WL, EL = { 82: '鉛', 83: '鉍', 84: '釙', 85: '砈', 86: '氡', 87: '鍅', 88: '鐳', 89: '錒', 90: '釷', 91: '鏷', 92: '鈾', 93: '錼', 94: '鈽' }; let t = 0, n = 0, f = 1, A = 238, Z = 92, ev = null;
-  const rank = i => (i * 37 + 11) % 64;
+  // 哪一個先衰變是隨機的：每次重來都重新抽順序
+  let R = []; const draw64 = () => { R = Array.from({ length: 64 }, (_, i) => i); for (let i = 63; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [R[i], R[j]] = [R[j], R[i]]; } }, rank = i => R[i]; draw64();
+  const GAP = Array.from({ length: 12 }, (_, i) => (i % 6 + Math.random() * .75) / 6);   // 射線粒子的間隔也不固定
   const lab = WL.lab({
     note: '每次剛好衰變一半，是為了看清楚。真正的衰變時間是隨機的，數量很多時才會很接近一半。',
     p: { mode: 'shield', wall: 'none', hot: false },
@@ -806,12 +809,12 @@ WL.labs.decay = () => {
     emit(k) { if (Z < 84) return; ev = { k, t: 0 }; if (k === 'a') { A -= 4; Z -= 2; } else Z += 1; lab.seen[k] = true; }, A: () => A, Z: () => Z,
     blocked: r => ({ none: 0, paper: 1, al: 2, pb: 3 })[lab.p.wall] >= { a: 1, b: 2, g: 3 }[r],
     thorium() { A = 234; Z = 90; ev = null; },
-    reset() { n = 0; f = 1; A = 238; Z = 92; ev = null; }, onParam(k) { if (k.includes('mode')) lab.reset(); },
+    reset() { draw64(); n = 0; f = 1; A = 238; Z = 92; ev = null; }, onParam(k) { if (k.includes('mode')) lab.reset(); },
     update(dt) { t += dt; f = Math.min(1, f + dt * 1.1); if (ev) ev.t += dt; },
     draw(g, W, H) {
       const s = W < 520;
       if (lab.p.mode === 'shield') {
-        const x0 = W * .16, xw = W * .56, x1 = W * .95; [['a', 'α', '#FF793F', .32], ['b', 'β', '#395FE9', .54], ['g', 'γ', '#8A3FFC', .76]].forEach(([k, name, c, y]) => { y = H * y; const stop = lab.blocked(k), e = stop ? xw : x1; pen.dot(g, x0 - 24, y, 20, c); pen.text(g, name, x0 - 24, y, { align: 'center', size: 20, w: 800, color: '#fff', halo: false }); if (k === 'g') { g.beginPath(); for (let x = x0; x < e; x += 2) x > x0 ? g.lineTo(x, y + 8 * Math.sin((x - t * 160) / 7)) : g.moveTo(x, y); g.strokeStyle = c; g.lineWidth = 3; g.stroke(); } else for (let i = 0; i < 6; i++) { const x = x0 + ((t * 130 + i * (x1 - x0) / 6) % (x1 - x0)); if (x < e - 6) k === 'a' ? [[-5, -4], [5, -4], [-5, 5], [5, 5]].forEach(([a, b], j) => pen.dot(g, x + a, y + b, 5.5, j % 2 ? '#B4BDD4' : c)) : pen.dot(g, x, y, 5, c, '#fff'); } if (lab.on('res') && lab.p.wall !== 'none') pen.text(g, stop ? '擋住了' : '穿過去', x1 - 4, y - 24, { align: 'right', size: 14, w: 700, color: stop ? C.green : '#C43D3D' }); if (lab.on('who')) pen.text(g, { a: '氦原子核', b: '電子', g: '電磁波' }[k], x0 - 24, y + 34, { align: 'center', size: 13, w: 700, color: C.muted }); });
+        const x0 = W * .16, xw = W * .56, x1 = W * .95; [['a', 'α', '#FF793F', .32], ['b', 'β', '#395FE9', .54], ['g', 'γ', '#8A3FFC', .76]].forEach(([k, name, c, y]) => { y = H * y; const stop = lab.blocked(k), e = stop ? xw : x1; pen.dot(g, x0 - 24, y, 20, c); pen.text(g, name, x0 - 24, y, { align: 'center', size: 20, w: 800, color: '#fff', halo: false }); if (k === 'g') { g.beginPath(); for (let x = x0; x < e; x += 2) x > x0 ? g.lineTo(x, y + 8 * Math.sin((x - t * 160) / 7)) : g.moveTo(x, y); g.strokeStyle = c; g.lineWidth = 3; g.stroke(); } else for (let i = 0; i < 6; i++) { const x = x0 + ((t * 130 + GAP[i + (k === 'b' ? 6 : 0)] * (x1 - x0)) % (x1 - x0)); if (x < e - 6) k === 'a' ? [[-5, -4], [5, -4], [-5, 5], [5, 5]].forEach(([a, b], j) => pen.dot(g, x + a, y + b, 5.5, j % 2 ? '#B4BDD4' : c)) : pen.dot(g, x, y, 5, c, '#fff'); } if (lab.on('res') && lab.p.wall !== 'none') pen.text(g, stop ? '擋住了' : '穿過去', x1 - 4, y - 24, { align: 'right', size: 14, w: 700, color: stop ? C.green : '#C43D3D' }); if (lab.on('who')) pen.text(g, { a: '氦原子核', b: '電子', g: '電磁波' }[k], x0 - 24, y + 34, { align: 'center', size: 13, w: 700, color: C.muted }); });
         const w = { none: 0, paper: 4, al: 14, pb: 46 }[lab.p.wall]; if (w) { g.fillStyle = { paper: '#fff', al: '#B9C3D6', pb: '#4B5268' }[lab.p.wall]; g.strokeStyle = '#7E88A8'; g.lineWidth = 2; g.beginPath(); g.roundRect(xw, H * .2, w, H * .68, 4); g.fill(); g.stroke(); pen.text(g, { paper: '一張紙', al: '鋁板', pb: '厚鉛磚' }[lab.p.wall], xw + w / 2, H * .92, { align: 'center', size: 14, w: 700 }); }
       }
       if (lab.p.mode === 'half') {
@@ -1143,8 +1146,8 @@ WL.labs.matter = () => {
     ],
     n: () => D.length, gap: () => .56 / lab.p.v, shoot(k) { acc += k; }, fill(k) { D = Array.from({ length: k }, () => lab.hit()); },
     hit() { for (;;) { const y = rnd() * 2 - 1; const env = Math.exp(-y * y * 2.4), p = lab.p.what === 'ball' ? (Math.abs(Math.abs(y) - .3) < .07 ? 1 : 0) : env * Math.cos(Math.PI * y / lab.gap()) ** 2; if (rnd() < p) return [y, rnd()]; } },
-    reset() { D = []; fly = []; acc = 0; seed = 7; }, onParam() { D = []; fly = []; acc = 0; },
-    update(dt) { t += dt; if (acc > 0) { const k = acc > 60 ? Math.ceil(dt * 420) : acc > 3 ? Math.max(1, Math.round(dt * 40)) : 1; for (let i = 0; i < k && acc > 0; i++) { acc--; const h = lab.hit(); fly.push({ t: -i * .01, h }); } } fly.forEach(q => { q.t += dt; }); fly = fly.filter(q => { if (q.t > .55) { D.push(q.h); return false; } return true; }); if (D.length > 4000) D = D.slice(-4000); },
+    reset() { D = []; fly = []; acc = 0; seed = 1 + Math.floor(Math.random() * 2e9); }, onParam() { D = []; fly = []; acc = 0; },
+    update(dt) { t += dt; if (acc > 0) { const k = acc > 60 ? Math.ceil(dt * 420) : acc > 3 ? (Math.random() < Math.min(1, dt * 36) ? 1 : 0) : 1; for (let i = 0; i < k && acc > 0; i++) { acc--; const h = lab.hit(); fly.push({ t: -i * .01, h }); } } fly.forEach(q => { q.t += dt; }); fly = fly.filter(q => { if (q.t > .55) { D.push(q.h); return false; } return true; }); if (D.length > 4000) D = D.slice(-4000); },
     draw(g, W, H) {
       const s = W < 520, cy = H * .55, hh = Math.min(H * .36, 210), xs = W * .07, xg = W * (s ? .3 : .32), xw = W * (s ? .58 : .58), ww = W * (s ? .36 : .34);
       g.fillStyle = '#7E88A8'; g.beginPath(); g.roundRect(xs - 12, cy - 16, 40, 32, 7); g.fill(); pen.text(g, lab.p.what === 'e' ? '電子槍' : '發球機', xs + 8, cy + 34, { align: 'center', size: 13, w: 700 });
@@ -1683,6 +1686,7 @@ WL.labs.energy = () => {
 /*
  * 第 8 關：光電效應。
  * 模型：一顆光子最多交給一個電子；E > W 時射出電子，最大動能 = E − W。為了看清楚，假設每顆能量足夠的光子都打出一個電子。
+ * 光子到達是隨機的（間隔取指數分布，平均每秒 I 顆），落點、電子的方向也隨機；電子的動能介於 0 和最大動能之間。
  */
 WL.labs.photo = () => {
   const { C, pen, clamp } = WL, MET = { a: ['金屬甲', 2], b: ['金屬乙', 3], c: ['金屬丙', 4] }; let t = 0, ph = [], el = [], fl = [], next = 0, out = 0, hits = 0;
@@ -1700,30 +1704,38 @@ WL.labs.photo = () => {
     Wv: () => MET[lab.p.W][1], Ek: () => Math.max(0, +(lab.p.E - lab.Wv()).toFixed(2)), can: () => lab.p.E > lab.Wv() + 1e-9, out: () => out, hits: () => hits,
     reset() { ph = []; el = []; fl = []; next = 0; out = 0; hits = 0; }, onParam() { out = 0; hits = 0; },
     update(dt) {
-      t += dt; next -= dt; if (next <= 0) { next += 1 / lab.p.I; ph.push({ k: 0, d: ((ph.length * 37 + Math.floor(t * 10)) % 11 - 5) / 5, E: lab.p.E }); }
-      ph.forEach(q => { q.k += dt / 1.1; if (q.k >= 1 && !q.x) { q.x = 1; hits++; if (lab.can()) { out++; el.push({ d: q.d, k: 0, v: .35 + Math.sqrt(lab.Ek()) * .5, a: -.5 + (out * 53 % 17) / 17 }); } else fl.push({ d: q.d, k: 0 }); } });
-      ph = ph.filter(q => !q.x); el.forEach(q => { q.k += dt * q.v; }); el = el.filter(q => q.k < 1.6); fl.forEach(q => { q.k += dt * 2.6; }); fl = fl.filter(q => q.k < 1);
+      t += dt; next -= dt; while (next <= 0) { next += Math.min(2.5, -Math.log(1 - Math.random())) / .918 / lab.p.I; ph.push({ k: 0, d: Math.random() * 2 - 1, E: lab.p.E }); }   // 間隔最長限制 2.5 倍，除以 .918 讓平均維持 1/I
+      ph.forEach(q => { q.k += dt / 1.1; if (q.k >= 1 && !q.x) { q.x = 1; hits++; if (lab.can()) { out++; const u = Math.random(), sn = (Math.random() * 2 - 1) * .8; el.push({ d: q.d, k: 0, v: .35 + Math.sqrt(lab.Ek() * (1 - .8 * u * u)) * .5, sn, cs: Math.sqrt(1 - sn * sn) }); } else fl.push({ d: q.d, k: 0 }); } });
+      ph = ph.filter(q => !q.x); el.forEach(q => { q.k += dt * q.v; }); el = el.filter(q => q.k * q.cs < 1.6); fl.forEach(q => { q.k += dt * 2.6; }); fl = fl.filter(q => q.k < 1);
     },
     draw(g, W, H) {
       const s = W < 520, py = H * (s && lab.on('bill') ? .62 : .74), px = W * .1, pw = W * (s ? .8 : .52), mid = px + pw * .5, lx = W * (s ? .2 : .12), ly = 104, col = lab.rgb(lab.p.E);
       // 金屬板
       const G = g.createLinearGradient(0, py, 0, py + 34); G.addColorStop(0, '#E8ECF6'); G.addColorStop(.5, '#A9B3CD'); G.addColorStop(1, '#7C87A8'); g.fillStyle = G; g.beginPath(); g.roundRect(px, py, pw, 34, 7); g.fill(); for (let i = 0; i < 12; i++) pen.dot(g, px + pw * (i + .5) / 12, py + 12 + (i % 2) * 9, 4, '#395FE9', '#DCE6FF');
-      pen.text(g, `${MET[lab.p.W][0]}${lab.on('Wt') ? `　脫離需要 ${lab.Wv()} eV` : ''}`, px, py + 52, { size: 14, w: 700 });
+      pen.text(g, `${MET[lab.p.W][0]}${lab.on('Wt') ? `　電子要 ${lab.Wv()} eV 才能離開` : ''}`, px, py + 52, { size: 14, w: 700 });
       // 燈
       const T = d => [mid + d * pw * .34, py]; g.beginPath(); g.moveTo(lx, ly); g.lineTo(...T(-1.15)); g.lineTo(...T(1.15)); g.closePath(); g.globalAlpha = .05 + lab.p.I * .014; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
       g.save(); g.translate(lx, ly); g.rotate(Math.atan2(py - ly, mid - lx)); g.fillStyle = C.ink; g.beginPath(); g.roundRect(-40, -17, 48, 34, 10); g.fill(); g.fillStyle = col; g.beginPath(); g.roundRect(4, -13, 9, 26, 4); g.fill(); g.restore();
       // 光子：小波包，能量越大波越密
       if (lab.on('ph')) ph.forEach(q => { const [X, Yp] = T(q.d), x = lx + (X - lx) * q.k, y = ly + (Yp - ly) * q.k, a = Math.atan2(Yp - ly, X - lx); g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); const L = 17, w = 1.1 + lab.p.E * .32; for (let i = -L; i <= L; i++) { const yy = 7 * Math.cos(i / L * Math.PI / 2) * Math.sin(i / L * Math.PI * w * 1.6); i > -L ? g.lineTo(i, yy) : g.moveTo(i, yy); } g.strokeStyle = col; g.lineWidth = 3.4; g.stroke(); g.restore(); });
       fl.forEach(q => { const [X, Yp] = T(q.d); g.beginPath(); g.arc(X, Yp, 6 + q.k * 12, Math.PI, 0); g.strokeStyle = `rgba(120,130,160,${1 - q.k})`; g.lineWidth = 3; g.stroke(); });
-      el.forEach(q => { const [X, Yp] = T(q.d), x = X + (q.a * .5 + .45) * q.k * W * .3, y = Yp - q.k * H * .52; pen.line(g, x - (q.a * .5 + .45) * 16 * q.v, y + 18 * q.v, x, y, 'rgba(57,95,233,.3)', 4); pen.dot(g, x, y, 8.5, C.blue, '#fff'); pen.text(g, '−', x, y + .5, { align: 'center', size: 15, w: 800, color: '#fff', halo: false }); });
+      el.forEach(q => { const [X, Yp] = T(q.d), x = X + q.sn * q.k * H * .55, y = Yp - q.cs * q.k * H * .55; pen.line(g, x - q.sn * 22 * q.v, y + q.cs * 22 * q.v, x, y, 'rgba(57,95,233,.3)', 4); pen.dot(g, x, y, 8.5, C.blue, '#fff'); pen.text(g, '−', x, y + .5, { align: 'center', size: 15, w: 800, color: '#fff', halo: false }); });
       if (!lab.can() && lab.on('none') && hits > 2) pen.pill(g, '沒有電子跑出來', mid, H * .4, C.ink, '#fff', 15);
-      // 能量帳單
-      if (lab.on('bill')) { const X = s ? W * .1 : W * .67, w = s ? W * .8 : W * .29, y = s ? H * .9 : H * .28, u = w / 6.2, E = lab.p.E, h = s ? 18 : 30; if (s) { const w0 = lab.Wv(), h2 = 26, ok = lab.can(); pen.text(g, `一顆光子 ${E.toFixed(1)} eV，怎麼分配？`, X, y - 18, { size: 13, w: 700 }); g.fillStyle = '#A9B3CD'; g.beginPath(); g.roundRect(X, y, w0 * u, h2, 6); g.fill(); pen.text(g, `脫離金屬 ${w0}`, X + w0 * u / 2, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); if (ok) { g.fillStyle = C.orange; g.beginPath(); g.roundRect(X + w0 * u, y, lab.Ek() * u, h2, 6); g.fill(); if (lab.Ek() > 1.4) pen.text(g, `動能 ${lab.Ek().toFixed(1)}`, X + (w0 + lab.Ek() / 2) * u, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); } else pen.line(g, X + E * u, y - 5, X + E * u, y + h2 + 5, '#C43D3D', 3); return; }
-        pen.text(g, '一顆光子的能量', X, y - 18, { size: 14, w: 700 }); g.fillStyle = col; g.beginPath(); g.roundRect(X, y, E * u, h, 7); g.fill(); pen.text(g, E.toFixed(1), X + E * u / 2, y + h / 2, { align: 'center', size: 14, w: 800, color: '#fff', halo: false });
-        if (!s) { const y2 = y + 74, w0 = lab.Wv(); pen.text(g, '怎麼分配', X, y2 - 18, { size: 14, w: 700 }); g.fillStyle = '#A9B3CD'; g.beginPath(); g.roundRect(X, y2, w0 * u, h, 7); g.fill(); pen.text(g, w0 * u > 84 ? '脫離金屬 ' + w0 : String(w0), X + w0 * u / 2, y2 + h / 2, { align: 'center', size: 13, w: 700, halo: false }); if (lab.can()) { g.fillStyle = C.orange; g.beginPath(); g.roundRect(X + w0 * u, y2, lab.Ek() * u, h, 7); g.fill(); if (lab.Ek() > .5) pen.text(g, lab.Ek().toFixed(1), X + (w0 + lab.Ek() / 2) * u, y2 + h / 2, { align: 'center', size: 13, w: 800, halo: false }); pen.text(g, '灰色：脫離金屬', X, y2 + h + 18, { size: 13, w: 700, color: '#5B6685' }); pen.text(g, '橘色：電子的動能', X, y2 + h + 38, { size: 13, w: 700, color: '#B23F12' }); } else { pen.line(g, X + E * u, y2 - 6, X + E * u, y2 + h + 6, '#C43D3D', 3); pen.text(g, '能量不夠，跑不出來', X, y2 + h + 18, { size: 13, w: 700, color: '#C43D3D' }); } } }
+      // 能量去哪了：光子給的 ＝ 離開金屬用掉的 ＋ 剩下的動能
+      if (lab.on('bill')) { const X = s ? W * .1 : W * .67, w = s ? W * .8 : W * .29, y = s ? H * .9 : H * .28, u = w / 6.2, E = lab.p.E, h = s ? 18 : 30; if (s) { const w0 = lab.Wv(), h2 = 26, ok = lab.can(); pen.text(g, `一顆光子給 ${E.toFixed(1)} eV，去哪了？`, X, y - 18, { size: 13, w: 700 }); g.fillStyle = '#A9B3CD'; g.beginPath(); g.roundRect(X, y, Math.min(w0, E) * u, h2, 6); g.fill(); pen.text(g, ok ? `離開金屬 ${w0}` : '不夠用', X + Math.min(w0, E) * u / 2, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); if (ok) { g.fillStyle = C.orange; g.beginPath(); g.roundRect(X + w0 * u, y, lab.Ek() * u, h2, 6); g.fill(); if (lab.Ek() > 1.4) pen.text(g, `動能 ${lab.Ek().toFixed(1)}`, X + (w0 + lab.Ek() / 2) * u, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); } else { g.setLineDash([5, 5]); g.strokeStyle = '#C43D3D'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(X, y, w0 * u, h2, 6); g.stroke(); g.setLineDash([]); pen.text(g, `要 ${w0} 才能離開`, X + w0 * u + 8, y + h2 / 2, { size: 13, w: 700, color: '#C43D3D' }); } return; }
+        const free = lab.on('line'), x0 = W * .665, bw = W * .315, top = free ? 74 : H * .13, yb = free ? H * .5 : H * .84, v = (yb - top - 62) / 6.2, w0 = lab.Wv(), ok = lab.can(), c1 = x0 + bw * .07, c2 = x0 + bw * .4, wb = bw * .22, tx = c2 + wb + 9;
+        g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(x0, top, bw, yb - top + 34, 18); g.fill(); g.lineWidth = 1.5; g.strokeStyle = C.line; g.stroke();
+        pen.text(g, '光子的能量去哪了？（eV）', x0 + bw / 2, top + 22, { align: 'center', size: Math.min(15, bw / 13), w: 800, halo: false });
+        const bar = (x, y0, e, fill, txt, tc) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y0 - e * v, wb, e * v, 7); g.fill(); if (e * v > 20) pen.text(g, txt, x + wb / 2, y0 - e * v / 2, { align: 'center', size: 17, w: 800, color: tc, halo: false }); };
+        bar(c1, yb, E, col, E.toFixed(1), '#fff'); pen.text(g, '光子給的', c1 + wb / 2, yb + 17, { align: 'center', size: 13, w: 700, halo: false });
+        pen.line(g, c1 + wb, yb - w0 * v, tx + bw * .26, yb - w0 * v, '#8A93AD', 2, [5, 5]);
+        if (ok) { bar(c2, yb, w0, '#A9B3CD', String(w0), C.ink); bar(c2, yb - w0 * v, lab.Ek(), C.orange, lab.Ek().toFixed(1), C.ink); pen.text(g, '離開金屬', tx, yb - w0 * v / 2 - 9, { size: 13, w: 700, color: '#4C5674', halo: false }); pen.text(g, '用掉的 W', tx, yb - w0 * v / 2 + 9, { size: 13, w: 700, color: '#4C5674', halo: false }); if (lab.Ek() * v > 14) { const my = yb - (w0 + lab.Ek() / 2) * v; pen.text(g, '剩下的', tx, my - 9, { size: 13, w: 700, color: '#B23F12', halo: false }); pen.text(g, '變動能', tx, my + 9, { size: 13, w: 700, color: '#B23F12', halo: false }); } }
+        else { bar(c2, yb, E, '#A9B3CD', '', C.ink); g.setLineDash([5, 5]); g.strokeStyle = '#C43D3D'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(c2, yb - w0 * v, wb, w0 * v, 7); g.stroke(); g.setLineDash([]); pen.text(g, `要 ${w0} 才能`, tx, yb - w0 * v / 2 - 9, { size: 13, w: 700, color: '#C43D3D', halo: false }); pen.text(g, '離開金屬', tx, yb - w0 * v / 2 + 9, { size: 13, w: 700, color: '#C43D3D', halo: false }); }
+        pen.text(g, '電子怎麼用', c2 + wb / 2, yb + 17, { align: 'center', size: 13, w: 700, halo: false });
+      }
       if (lab.on('line') && !s) { const X = W * .68, Yb = H * .9, w = W * .27, hh = H * .26, w0 = lab.Wv(), fx = e => X + e / 6 * w, fy = k => Yb - k / 4 * hh; pen.line(g, X, Yb, X + w, Yb, '#5B6685', 2); pen.line(g, X, Yb, X, Yb - hh, '#5B6685', 2); pen.line(g, fx(w0), Yb, fx(6), fy(6 - w0), C.brand, 3.5); if (lab.can()) pen.dot(g, fx(lab.p.E), fy(lab.Ek()), 8, C.orange, '#fff'); pen.text(g, '電子最大動能', X, Yb - hh - 13, { size: 13, w: 700, color: '#B23F12' }); pen.text(g, '光子能量（頻率）→', X + w, Yb + 15, { align: 'right', size: 13, w: 700, color: C.muted }); }
     },
-    readouts: () => [['一顆光子的能量', lab.p.E.toFixed(1) + ' eV', C.brand, 'ER'], ['每秒跑出的電子', (lab.can() ? lab.p.I : 0) + ' 個', C.blue, 'nR'], ['電子最大動能', lab.can() ? lab.Ek().toFixed(1) + ' eV' : '沒有電子', '#C2491A', 'kR']],
+    readouts: () => [['一顆光子的能量', lab.p.E.toFixed(1) + ' eV', C.brand, 'ER'], ['平均每秒跑出的電子', (lab.can() ? lab.p.I : 0) + ' 個', C.blue, 'nR'], ['電子最大動能', lab.can() ? lab.Ek().toFixed(1) + ' eV' : '沒有電子', '#C2491A', 'kR']],
     describe: () => `${lab.color(lab.p.E)}，光子能量 ${lab.p.E.toFixed(1)} 電子伏特，照射${MET[lab.p.W][0]}，${lab.can() ? `電子最大動能 ${lab.Ek().toFixed(1)} 電子伏特` : '沒有電子射出'}。`,
   };
   return lab;
@@ -2139,8 +2151,8 @@ WL.lessons = [
     id: 'photo', top: [3, 9, 11], ch: 6, lab: 'photo', chapter: '6-1 光電效應', title: '把電子打出來', question: '光夠亮，就一定打得出電子嗎？', goal: '說明光的顏色和亮度，各自決定了什麼。', origin: 'node-N23',
     predict: { story: '用紅光照一塊金屬板，沒有電子跑出來。', q: '怎麼做才能讓電子跑出來？', setup: {}, opts: ['把紅光開到最亮', '照久一點，讓能量累積', '再亮、再久都沒用，要換顏色'], truth: 2, reveal: '紅光再亮、照再久都沒用，換成頻率比較高的光就可以。' },
     tries: ['紅光開到最強', '慢慢換顏色，找到剛好有電子的地方', '同一種光，換三種金屬'],
-    op: { text: '金屬乙的電子脫離需要 3 eV。讓電子的最大動能是 1.5 eV，而且每秒跑出 8 個。', setup: { W: 'b', E: 2, I: 1 }, controls: ['E', 'I'], test: l => l.p.W === 'b' && Math.abs(l.Ek() - 1.5) < .01 && l.p.I === 8, prog: l => l.can() ? `最大動能 ${l.Ek().toFixed(1)} eV，每秒 ${l.p.I} 個` : '還沒有電子跑出來', hint: '光子能量 = 脫離需要的 + 剩下的動能。個數由光的強度決定。', done: '3 + 1.5 = 4.5 eV 決定動能，強度 8 決定個數，兩件事分開管。' },
-    bank: [{ stem: '愛因斯坦光電效應方程', back: 'W', hint: '光子的能量先付了一筆錢，剩下的才變成動能。' }, { stem: '光電效應實驗中，增強入射光的「強度」', back: 'int', hint: '強度變大，是光子變多，還是每顆光子的能量變大？' }, { stem: '關於光電效應實驗及其意義', back: 'why', hint: '先看頻率夠不夠，再看強度。', bonus: true }],
+    op: { text: '金屬乙的電子脫離需要 3 eV。讓電子的最大動能是 1.5 eV，而且平均每秒跑出 8 個。', setup: { W: 'b', E: 2, I: 1 }, controls: ['E', 'I'], test: l => l.p.W === 'b' && Math.abs(l.Ek() - 1.5) < .01 && l.p.I === 8, prog: l => l.can() ? `最大動能 ${l.Ek().toFixed(1)} eV，每秒 ${l.p.I} 個` : '還沒有電子跑出來', hint: '光子能量 = 脫離需要的 + 剩下的動能。個數由光的強度決定。', done: '3 + 1.5 = 4.5 eV 決定動能，強度 8 決定個數，兩件事分開管。' },
+    bank: [{ stem: '愛因斯坦光電效應方程', back: 'W', hint: '光子的能量先用掉一部分離開金屬，剩下的才變成動能。' }, { stem: '光電效應實驗中，增強入射光的「強度」', back: 'int', hint: '強度變大，是光子變多，還是每顆光子的能量變大？' }, { stem: '關於光電效應實驗及其意義', back: 'why', hint: '先看頻率夠不夠，再看強度。', bonus: true }],
     vault: { spot: '太陽能板', text: '每顆光子的能量是 10 eV，照在功函數 3 eV 的金屬上。', ask: '跑出來的電子，最大動能是幾 eV？', ans: 7, preset: { W: 'b', E: 5, I: 3 }, back: '光子的能量減掉脫離需要的能量。' },
   },
   {
@@ -2859,25 +2871,25 @@ WL.lessons = [
         ask: { q: '為什麼紅光再多顆都沒用？', opts: [['因為紅光的光子太少', '現在每秒有 6 顆，也沒有電子出來。'], ['因為每一顆的能量都不夠，又不能湊在一起'], ['因為紅光沒有能量', '紅光有能量，只是每一顆的能量比較小。']], ans: 1 }, got: '像投幣機只收一枚 10 元，丟再多枚 5 元都不會動。每一顆不夠就是不夠。', note: '一顆光子只交給一個電子，不能累加。' },
       { t: '每一顆的能量', say: '一顆光子的能量，就是普朗克說的那一份：$E=hf$。這麼小的能量用 eV（電子伏特）當單位。現在是紫光，每一顆 3.0 eV。', was: true, set: { E: 3, I: 4, W: 'a' }, see: ['ph', 'ER'], ctl: ['E'], wait: { text: '往右拉，換成紫外光，看一顆光子的能量變多少。', test: l => l.p.E >= 3.5 },
         ask: { q: '換成頻率更高的紫外光，每一顆光子的能量會？', opts: [['變大'], ['變小', '看 $E=hf$，h 固定，f 變大，E 呢？'], ['不變', '看 $E=hf$，h 固定，f 變大，E 呢？']], ans: 0 }, got: '頻率越高，每一顆越有力。同樣是光，紫外光的一顆比紅光的一顆能量大得多。', note: '光子能量 $E=hf$：頻率決定每一顆的能量。' },
-      { sec: '能量的帳單', t: '電子拿到多少？', say: '用三種光照金屬甲，記下電子跑出來時的最大動能。', set: { E: 2.6, I: 4, W: 'a' }, see: ['ph', 'ER', 'kR'], ctl: ['E'],
+      { sec: '能量去哪了', t: '電子拿到多少？', say: '用三種光照金屬甲。跑出來的電子有快有慢，我們記最快的那些，叫「最大動能」。', set: { E: 2.6, I: 4, W: 'a' }, see: ['ph', 'ER', 'kR'], ctl: ['E'],
         rec: { id: 'p1', cols: ['光子能量', '電子最大動能'], rows: [3, 4, 5].map(E => ({ name: `換顏色，讓光子能量變成 ${E.toFixed(1)} eV`, test: l => near(l.p.E, E, .01), vals: l => [E + ' eV', l.Ek().toFixed(0) + ' eV'], def: [E + ' eV', E - 2 + ' eV'] })) }, got: '電子拿到的比光子給的少。少了多少？' },
-      { key: 'W', t: '少掉的能量', say: '一排一排看，把光子能量減掉電子動能。', keep: true, set: { E: 5, I: 4, W: 'a' }, see: ['ph'], ctl: [], tab: 'p1',
-        ask: { q: '每次都少多少？', opts: [['1 eV', '3 − 1、4 − 2、5 − 3，各是多少？'], ['2 eV'], ['每次不一樣', '3 − 1、4 − 2、5 − 3，各是多少？']], ans: 1 }, after: ['bill', 'Wt'], got: '固定少 2 eV。這是電子要離開金屬必須先付的「門票」，叫功函數 W。', note: '功函數 W：電子脫離金屬需要的最小能量。' },
-      { key: 'eq', t: '寫成公式', say: '看右邊的能量分配圖：紫色是光子給的，下面是怎麼分。', keep: true, set: { E: 5, I: 4, W: 'a' }, see: ['ph', 'bill', 'Wt'], ctl: [],
+      { key: 'W', t: '少掉的能量', say: '電子被金屬抓住，要先用掉一些能量才能離開。用了多少？一排一排看，把光子能量減掉電子動能。', keep: true, set: { E: 5, I: 4, W: 'a' }, see: ['ph'], ctl: [], tab: 'p1',
+        ask: { q: '每次都少多少？', opts: [['1 eV', '3 − 1、4 − 2、5 − 3，各是多少？'], ['2 eV'], ['每次不一樣', '3 − 1、4 − 2、5 − 3，各是多少？']], ans: 1 }, after: ['bill', 'Wt'], got: '固定少 2 eV。這 2 eV 被用來離開金屬，叫做「功函數」，記作 W。剩下的才變成動能。', note: '功函數 W：電子脫離金屬需要的最小能量。' },
+      { key: 'eq', t: '寫成公式', say: '一顆光子給電子 5 eV。電子先用掉 2 eV 離開金屬（功函數 W），最多剩下 3 eV 變成動能（$E_k$）。', keep: true, set: { E: 5, I: 4, W: 'a' }, see: ['ph', 'bill', 'Wt'], ctl: [],
         build: [
-          { q: '光子的能量 $hf$ 分成哪兩份？', opts: [['門票 $W$ 和剩下的動能'], ['兩份動能', '灰色那一份是付給金屬的門票。']], ans: 0, add: '$hf=W+E_k$' },
-          { q: '所以最大動能是？', opts: [['$hf+W$', '門票是「付出去」的，要減掉。'], ['$hf-W$']], ans: 1, add: '$E_k=hf-W$' },
-          { q: '如果 $hf$ 剛好等於 $W$，電子的動能是？', opts: [['0，剛好跑得出來'], ['$W$', '全部拿去付門票，就沒有剩了。']], ans: 0, add: '底限頻率：$hf_0=W$' }],
-        got: '這個式子讓愛因斯坦拿到諾貝爾獎。它就是一張能量守恆的帳單。', note: '光電方程式：$hf=W+E_k$' },
-      { sec: '亮度管什麼', t: '同一種光，開亮一點', say: '光子能量固定 4 eV，只改強度。', set: { E: 4, I: 1, W: 'a' }, see: ['ph', 'nR', 'kR'], ctl: ['I'],
-        rec: { id: 'p2', cols: ['強度', '每秒電子數', '最大動能'], rows: [2, 4, 8].map(I => ({ name: `把強度調到 ${I}`, test: l => l.p.I === I, vals: l => [I + '', I + ' 個', l.Ek().toFixed(0) + ' eV'], def: [I + '', I + ' 個', '2 eV'] })) }, got: '有一欄變了，有一欄沒變。' },
+          { q: '寫成式子，光子的能量 $hf$ 等於？', opts: [['離開金屬用掉的 $W$，加上剩下的動能 $E_k$'], ['只有動能 $E_k$', '有一部分先用來離開金屬了，就是灰色那一段。']], ans: 0, add: '$hf=W+E_k$' },
+          { q: '那麼，剩下的動能 $E_k$ 是？', opts: [['$hf+W$', 'W 已經用掉了，要減掉還是加上？'], ['$hf-W$']], ans: 1, add: '$E_k=hf-W$' },
+          { q: '如果 $hf$ 剛好等於 $W$，電子的動能是？', opts: [['0，剛好跑得出來'], ['$W$', '能量全部用來離開金屬，就沒有剩了。']], ans: 0, add: '底限頻率：$hf_0=W$' }],
+        got: '這個式子讓愛因斯坦拿到諾貝爾獎。它說的就是能量守恆：給的 ＝ 用掉的 ＋ 剩下的。', note: '光電方程式：$hf=W+E_k$' },
+      { sec: '亮度管什麼', t: '同一種光，開亮一點', say: '光子能量固定 4 eV，只改強度。光子什麼時候來是隨機的，所以要看「平均」每秒幾個。', set: { E: 4, I: 1, W: 'a' }, see: ['ph', 'nR', 'kR'], ctl: ['I'],
+        rec: { id: 'p2', cols: ['強度', '平均每秒電子數', '最大動能'], rows: [2, 4, 8].map(I => ({ name: `把強度調到 ${I}`, test: l => l.p.I === I, vals: l => [I + '', I + ' 個', l.Ek().toFixed(0) + ' eV'], def: [I + '', I + ' 個', '2 eV'] })) }, got: '有一欄變了，有一欄沒變。' },
       { key: 'int', t: '兩件事分開管', say: '看表格：強度變大時，哪一欄跟著變？', keep: true, set: { E: 4, I: 8, W: 'a' }, see: ['ph'], ctl: [], tab: 'p2',
         ask: { q: '光變亮，改變的是？', opts: [['電子的動能', '看最右邊那一欄，都是 2 eV。'], ['電子的數量'], ['兩個都變', '看最右邊那一欄，都是 2 eV。']], ans: 1 }, got: '亮度代表光子的「數量」，光子多，跑出來的電子就多。每顆的能量由頻率決定，和亮度無關。', note: '頻率決定動能，強度決定數量。' },
-      { key: 'metal', t: '換一種金屬', say: '金屬丙的電子抓得比較緊，門票要 4 eV。現在的光只有 3 eV。', set: { E: 3, I: 4, W: 'c' }, see: ['ph', 'none', 'bill', 'Wt'], ctl: ['E'],
-        do: { text: '調整光子能量，讓金屬丙也跑出電子。', test: l => l.p.W === 'c' && l.can() && l.out() >= 1, tip: '要超過 4 eV。' }, got: '門票越貴，需要的頻率越高。每種金屬的底限頻率都不一樣。', note: '不同金屬的功函數不同，底限頻率也不同。' },
+      { key: 'metal', t: '換一種金屬', say: '金屬丙把電子抓得比較緊，要 4 eV 才能離開，也就是功函數 W 是 4 eV。現在的光子只有 3 eV。', set: { E: 3, I: 4, W: 'c' }, see: ['ph', 'none', 'bill', 'Wt'], ctl: ['E'],
+        do: { text: '調整光子能量，讓金屬丙也跑出電子。', test: l => l.p.W === 'c' && l.can() && l.out() >= 1, tip: '要超過 4 eV。' }, got: '功函數越大，需要的頻率越高。每種金屬的底限頻率都不一樣。', note: '不同金屬的功函數不同，底限頻率也不同。' },
     ], ex: { stem: '以光子能量 $5$ eV 的紫外光', title: '算出最大動能', set: { E: 5, I: 4, W: 'a' }, see: ['ph'], after: ['ph', 'bill', 'Wt', 'kR'], lines: [
-      { q: '先確認電子跑得出來嗎？光子 5 eV，門票 2 eV：', opts: [['可以，5 比 2 大'], ['不行', '光子的能量比門票多，付得起。']], ans: 0, add: '5 eV > 2 eV，有電子跑出來' },
-      { q: '用能量帳單，最大動能是？', opts: [['5 + 2', '門票是付出去的，要減掉。'], ['5 − 2'], ['5 ÷ 2', '是分成兩份，用減的，不是平分。']], ans: 1, add: '$E_k=hf-W=5-2=3\\,\\mathrm{eV}$' }] } },
+      { q: '先確認電子跑得出來嗎？光子有 5 eV，離開金屬要 2 eV：', opts: [['可以，5 比 2 大'], ['不行', '光子的能量比 2 eV 多，夠用。']], ans: 0, add: '5 eV > 2 eV，有電子跑出來' },
+      { q: '離開金屬之後，剩下的動能最大是？', opts: [['5 + 2', '離開金屬用掉的能量，要減掉。'], ['5 − 2'], ['5 ÷ 2', '不是平分。先用掉 2，再看剩多少。']], ans: 1, add: '$E_k=hf-W=5-2=3\\,\\mathrm{eV}$' }] } },
 
     // ───────── matter ─────────
     matter: { steps: [
@@ -3148,8 +3160,8 @@ WL.lessons = [
 
   // ---------- 第 6 章 ----------
   const metal = (x, y, w, h, t) => R(x, y, w, h, '#A9B4CF', '#5B6685', 8, 4) + (t ? T(x + w / 2, y + h / 2 + 9, t, { s: 24, halo: false }) : ''), photon = (x1, y1, x2, y2, c, n) => { const l = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI; return `<g transform="translate(${x1} ${y1}) rotate(${a})">${sin(0, l - 24, 0, 10, n || 22, c, 5)}${A(l - 26, 0, l, 0, c, 6)}</g>`; };
-  F['photo.ex'] = () => svg(metal(60, 280, 420, 90, '金屬：電子要付 2 eV 才能離開') + photon(70, 80, 250, 262, VIO) + T(196, 110, '光子 5 eV', { c: VIO, s: 27, a: 'start' }) + elec(262, 270, 13) + pre(L(280, 256, 420, 150, '#9AB4F5', 5, '4 10') + T(440, 140, '動能最多 ？ eV', { s: 25, c: K.blue })) + at(1, elec(420, 160, 13) + T(440, 218, '跑得出來', { c: K.mut })) + ans(A(282, 256, 404, 170, K.blue, 8) + T(450, 128, '動能 3 eV', { s: 28, c: K.blue })));
-  F['photo.0'] = () => svg(L(60, 330, 540, 330, K.mut, 4) + R(110, 100, 110, 230, '#D9C6FF', VIO, 8) + T(165, 224, 'hf', { s: 34, halo: false, c: '#4B1FA8' }) + T(165, 366, '光子的能量') + T(270, 230, '=', { s: 40 }) + R(330, 210, 110, 120, '#C6CEE6', K.mut, 8) + T(385, 282, 'W', { s: 36, halo: false }) + R(330, 100, 110, 106, '#BBD0FF', K.blue, 8) + T(385, 164, 'Eₖ', { s: 34, halo: false, c: K.navy }) + T(456, 162, '電子的動能', { a: 'start', s: 22, c: K.blue }) + pre(q(478, 270, 26)) + ans(T(456, 262, '功函數', { a: 'start', c: K.red, s: 26 }) + T(456, 292, '離開金屬', { a: 'start', s: 21 }) + T(456, 318, '至少要付的', { a: 'start', s: 21 })) + T(270, 58, '一個光子的能量，分成兩份', { s: 25 }));
+  F['photo.ex'] = () => svg(metal(60, 280, 420, 90, '金屬：電子要用掉 2 eV 才能離開') + photon(70, 80, 250, 262, VIO) + T(196, 110, '光子 5 eV', { c: VIO, s: 27, a: 'start' }) + elec(262, 270, 13) + pre(L(280, 256, 420, 150, '#9AB4F5', 5, '4 10') + T(440, 140, '動能最多 ？ eV', { s: 25, c: K.blue })) + at(1, elec(420, 160, 13) + T(440, 218, '跑得出來', { c: K.mut })) + ans(A(282, 256, 404, 170, K.blue, 8) + T(450, 128, '動能 3 eV', { s: 28, c: K.blue })));
+  F['photo.0'] = () => svg(L(60, 330, 540, 330, K.mut, 4) + R(110, 100, 110, 230, '#D9C6FF', VIO, 8) + T(165, 224, 'hf', { s: 34, halo: false, c: '#4B1FA8' }) + T(165, 366, '光子的能量') + T(270, 230, '=', { s: 40 }) + R(330, 210, 110, 120, '#C6CEE6', K.mut, 8) + T(385, 282, 'W', { s: 36, halo: false }) + R(330, 100, 110, 106, '#BBD0FF', K.blue, 8) + T(385, 164, 'Eₖ', { s: 34, halo: false, c: K.navy }) + T(456, 162, '電子的動能', { a: 'start', s: 22, c: K.blue }) + pre(q(478, 270, 26)) + ans(T(456, 262, '功函數', { a: 'start', c: K.red, s: 26 }) + T(456, 292, '離開金屬', { a: 'start', s: 21 }) + T(456, 318, '至少要用的', { a: 'start', s: 21 })) + T(270, 58, '一個光子的能量，分成兩份', { s: 25 }));
   F['photo.1'] = () => { const pn = (x, n, t) => metal(x - 110, 290, 220, 58) + N(n, i => photon(x - 104 + i * 24, 104, x - 60 + i * 24, 240, VIO, 20)) + T(x, 386, t, { s: 26 }); return svg(T(270, 60, '顏色一樣，只是光變強', { s: 26 }) + pn(140, 2, '弱光') + pn(440, 5, '強光') + pre(T(290, 220, '電子呢？', { s: 25, c: K.blue })) + ans([200].map(x => elec(x, 282, 12) + A(x + 8, 270, x + 40, 206, K.blue, 6)).join('') + [482, 508, 534].map(x => elec(x, 282, 11) + A(x + 8, 270, x + 40, 206, K.blue, 6)).join('') + T(290, 412, '電子變多，但一樣快', { c: K.red, s: 24 }))); };
   F['photo.2'] = () => { const pn = (x, n, t, t2, c, l) => metal(x - 110, 270, 220, 58) + N(n, i => photon(x - 104 + i * 36, 100, x - 60 + i * 36, 226, c, l)) + T(x, 362, t, { s: 23, c }) + T(x, 392, t2, { s: 22 }); return svg(T(270, 60, '兩種光照同一塊金屬', { s: 26 }) + pn(140, 5, '低於底限頻率', '光很強', '#D43A2B', 40) + pn(440, 2, '高於底限頻率', '光很弱', VIO, 18) + pre(q(300, 230, 24)) + ans(T(292, 236, '沒有電子', { s: 22, c: K.mut }) + elec(480, 262, 12) + A(488, 250, 524, 180, K.blue, 6) + T(540, 168, '有！', { s: 25, c: K.blue }))); };
 
