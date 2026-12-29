@@ -982,7 +982,7 @@
                 <div class="edu-card" style="margin-bottom: 2rem;">
                     <div style="font-weight: 700; color: var(--accent-orange); margin-bottom: 0.5rem;">⚡ 電磁爐與電磁煞車的物理本質</div>
                     <p style="font-size: 0.92rem; line-height: 1.6; color: var(--text-main);">
-                        電磁爐與電磁煞車同样是結合了電流磁效應與電磁感應的生活實例：
+                        電磁爐與電磁煞車同樣是結合了電流磁效應與電磁感應的生活實例：
                     </p>
                     <ul style="font-size:0.92rem; line-height:1.6; color:var(--text-main); padding-left:1.25rem; margin-bottom:1rem;">
                         <li><b>電磁爐加熱 (Induction Cooker)</b>：

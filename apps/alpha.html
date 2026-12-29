@@ -46,6 +46,13 @@
             margin-top: 2.5rem;
             margin-bottom: 1.5rem;
         }
+        /* 超出高中範圍的內容：預設收起來 */
+        .uni > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .9rem 1.1rem; border: 2px solid #d87d59; border-radius: .75rem; background: #fdf3ec; }
+        .uni > summary::before { content: "▸"; font-size: 1.2em; line-height: 1; color: #a84a26; }
+        .uni[open] > summary::before { content: "▾"; }
+        .uni > summary::-webkit-details-marker { display: none; }
+        .uni > summary b { background: #a84a26; color: #fff; border-radius: .5rem; padding: .1rem .7rem; }
+        .uni[open] > summary { margin-bottom: 1.5rem; }
         /* 設計一個精緻的載入中動畫 */
         .loader {
             border: 4px solid #ebe8e5; /* bg-gray-200 */
@@ -86,8 +93,8 @@
         </header>
 
         <section id="intro-section">
-            <p class="mb-4 text-lg">1909年，在拉塞福的指導下，蓋格和馬斯登進行了 berühmten 金箔實驗。他們用α粒子（氦原子核）轟擊一片極薄的金箔，並觀察粒子的散射角度。實驗結果大大出乎意料：絕大多數粒子直接穿過，少數發生大角度偏轉，甚至有極少數被反彈回來。</p>
-            <p class="text-lg">這個現象無法用當時主流的「梅子布丁模型」解釋。拉塞福基於此實驗結果，提出了革命性的原子核模型：原子大部分的質量與所有的正電荷，都集中在一個體積非常小的「原子核」中。以下，我們將推導描述此現象的兩個關鍵物理公式。</p>
+            <p class="mb-4 text-lg">1909年，在拉塞福的指導下，蓋格和馬斯登進行了著名的金箔實驗。他們用α粒子（氦原子核）轟擊一片極薄的金箔，並觀察粒子的散射角度。實驗結果大大出乎意料：絕大多數粒子直接穿過，少數發生大角度偏轉，甚至有極少數被反彈回來。</p>
+            <p class="text-lg">這個現象無法用當時主流的「梅子布丁模型」解釋。拉塞福基於此實驗結果，提出了革命性的原子核模型：原子大部分的質量與所有的正電荷，都集中在一個體積非常小的「原子核」中。以下，我們將推導描述此現象的兩個關鍵物理公式（第 2 個屬於大學內容）。</p>
         </section>
 
         <!-- Section 1: 最近距離 -->
@@ -131,6 +138,7 @@
         <!-- Section 2: 微分散射截面 -->
         <section id="cross-section-section">
             <h2 class="text-3xl font-bold text-slate-800">2. 拉塞福微分散射截面</h2>
+            <details class="uni"><summary><b>大學延伸，高中不考</b><span>這一節會用到立體角和微積分。想挑戰的人再點開看。</span></summary>
             <p class="mb-4">這個公式描述了入射粒子被散射到特定角度的機率，是粒子物理學中的一個核心概念。其推導過程較為複雜，涉及幾何學與微積分。</p>
             <div class="grid md:grid-cols-2 gap-8 items-center mb-8">
                 <div class="p-4 rounded-lg bg-slate-50 border">
@@ -146,7 +154,7 @@
             <h3 class="text-xl font-semibold mt-8 mb-2">推導步驟</h3>
             <div class="space-y-6">
                 <div class="p-4 border rounded-lg"><strong class="text-lg">步驟一：建立碰撞參數 $b$ 與散射角 $\theta$ 的關係</strong><p>通過對α粒子受到的庫侖力進行動量分析，可以證明碰撞參數 $b$ 與散射角 $\theta$ 之間存在一個精確的關係式（此處直接引用結果）：</p><div class="katex-display">$b = \frac{qQ}{8\pi\epsilon_0 K} \cot\left(\frac{\theta}{2}\right)$ </div><p>其中 $K$ 是α粒子的初始動能 $\frac{1}{2}mv_0^2$。</p></div>
-                <div class="p-4 border rounded-lg"><strong class="text-lg">步驟二：定義微分散射截面 $\frac{d\sigma}{d\Omega}$</strong><p>我們關心的是單位立體角內有多少粒子被散射。這個量被定義為微分散射截面 $\frac{d\sigma}{d\Omega}$。</p><div class="grid md:grid-cols-2 gap-8 items-center"><div><p>入射粒子中，碰撞參數介于 $b$ 和 $b+db$ 之間的粒子（形成一個環狀面積 $d\sigma$），將會被散射到 $\theta$ 和 $\theta+d\theta$ 角度之間的環状立體角 $d\Omega$ 中。</p><ul><li>入射環面積: $d\sigma = 2\pi b |db|$</li><li>散射立體角: $d\Omega = 2\pi \sin\theta d\theta$</li></ul></div><div class="p-2"><svg viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto"><circle cx="60" cy="60" r="40" stroke="gray" fill="none"/><circle cx="60" cy="60" r="50" stroke="gray" fill="none"/><path d="M60,10 A50,50 0 0 1 60,110 A40,40 0 0 0 60,20 Z" fill="#3b82f6" fill-opacity="0.3"/><text x="20" y="20" font-size="10">$d\sigma=2\pi b|db|$</text><path d="M60,60 L 100,60" stroke-dasharray="2 2" stroke="black"/><text x="75" y="55" font-size="10">b</text><path d="M 120 60 L 180 60" stroke="black" stroke-width="2"/><path d="M 175 55 L 180 60 L 175 65" fill="none" stroke="black" stroke-width="2"/><text x="135" y="50" font-size="10">散射</text><path d="M 240 60 A 40 40 0 0 1 274.6 85.6" fill="none" stroke="gray"/><path d="M 240 60 A 50 50 0 0 1 288.3 97" fill="none" stroke="gray"/><path d="M240,60 L288.3,97 A50,50 0 0 0 274.6,85.6 L240,60 Z" fill="#f59e0b" fill-opacity="0.3"/><text x="210" y="20" font-size="10">$d\Omega=2\pi \sin\theta d\theta$</text><path d="M 240,60 L 280,60" stroke-dasharray="2 2" stroke="black"/><path d="M 255 60 A 15 15 0 0 1 268 70" fill="none" stroke="black"/><text x="260" y="80" font-size="10">$\theta$</text></svg></div></div><p class="mt-4">因此，定義式為：</p><div class="katex-display"> $\frac{d\sigma}{d\Omega} = \frac{2\pi b |db|}{2\pi \sin\theta d\theta} = \frac{b}{\sin\theta} \left| \frac{db}{d\theta} \right|$ </div></div>
+                <div class="p-4 border rounded-lg"><strong class="text-lg">步驟二：定義微分散射截面 $\frac{d\sigma}{d\Omega}$</strong><p>我們關心的是單位立體角內有多少粒子被散射。這個量被定義為微分散射截面 $\frac{d\sigma}{d\Omega}$。</p><div class="grid md:grid-cols-2 gap-8 items-center"><div><p>入射粒子中，碰撞參數介于 $b$ 和 $b+db$ 之間的粒子（形成一個環狀面積 $d\sigma$），將會被散射到 $\theta$ 和 $\theta+d\theta$ 角度之間的環狀立體角 $d\Omega$ 中。</p><ul><li>入射環面積: $d\sigma = 2\pi b |db|$</li><li>散射立體角: $d\Omega = 2\pi \sin\theta d\theta$</li></ul></div><div class="p-2"><svg viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto"><circle cx="60" cy="60" r="40" stroke="gray" fill="none"/><circle cx="60" cy="60" r="50" stroke="gray" fill="none"/><path d="M60,10 A50,50 0 0 1 60,110 A40,40 0 0 0 60,20 Z" fill="#3b82f6" fill-opacity="0.3"/><text x="20" y="20" font-size="10">$d\sigma=2\pi b|db|$</text><path d="M60,60 L 100,60" stroke-dasharray="2 2" stroke="black"/><text x="75" y="55" font-size="10">b</text><path d="M 120 60 L 180 60" stroke="black" stroke-width="2"/><path d="M 175 55 L 180 60 L 175 65" fill="none" stroke="black" stroke-width="2"/><text x="135" y="50" font-size="10">散射</text><path d="M 240 60 A 40 40 0 0 1 274.6 85.6" fill="none" stroke="gray"/><path d="M 240 60 A 50 50 0 0 1 288.3 97" fill="none" stroke="gray"/><path d="M240,60 L288.3,97 A50,50 0 0 0 274.6,85.6 L240,60 Z" fill="#f59e0b" fill-opacity="0.3"/><text x="210" y="20" font-size="10">$d\Omega=2\pi \sin\theta d\theta$</text><path d="M 240,60 L 280,60" stroke-dasharray="2 2" stroke="black"/><path d="M 255 60 A 15 15 0 0 1 268 70" fill="none" stroke="black"/><text x="260" y="80" font-size="10">$\theta$</text></svg></div></div><p class="mt-4">因此，定義式為：</p><div class="katex-display"> $\frac{d\sigma}{d\Omega} = \frac{2\pi b |db|}{2\pi \sin\theta d\theta} = \frac{b}{\sin\theta} \left| \frac{db}{d\theta} \right|$ </div></div>
                 <div class="p-4 border rounded-lg"><strong class="text-lg">步驟三：計算與代入</strong><p>我們需要對步驟一的關係式求導，得到 $\frac{db}{d\theta}$：</p><div class="katex-display"> $\frac{db}{d\theta} = \frac{d}{d\theta} \left[ \frac{qQ}{8\pi\epsilon_0 K} \cot\left(\frac{\theta}{2}\right) \right] = -\frac{qQ}{16\pi\epsilon_0 K} \csc^2\left(\frac{\theta}{2}\right)$</div><p>將 $b$ 和 $|\frac{db}{d\theta}|$ 代入定義式，並使用三角恆等式 $\sin\theta = 2\sin(\frac{\theta}{2})\cos(\frac{\theta}{2})$ 進行化簡。</p></div>
             </div>
             <div class="mt-8 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
@@ -162,6 +170,7 @@
                 </div>
                 <div id="gemini-output-2" class="mt-4 p-4 bg-slate-50 rounded-lg min-h-[50px] whitespace-pre-wrap border"></div>
             </div>
+            </details>
         </section>
 
         <!-- Gemini Q&A Section -->
