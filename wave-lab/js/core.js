@@ -3,7 +3,7 @@
  * 全部掛在 window.WL 底下，其他檔案依 index.html 的順序載入。
  */
 (function () {
-  const WL = window.WL = { labs: {} };
+  const WL = window.WL = { labs: {}, ORIGIN: '../' };
 
   WL.C = {
     brand: '#5547DC', brandSoft: '#A9A1F2', brandPale: '#E4E1FB', bg: '#F7F8FC', card: '#FFFFFF', lab: '#EFF3FF',
@@ -25,17 +25,19 @@
   // ---------- 公式排版：只處理本站題庫用到的 TeX 語法，不依賴外部程式庫 ----------
   const SYM = {
     lambda: 'λ', theta: 'θ', mu: 'μ', Delta: 'Δ', delta: 'δ', ell: 'ℓ', pi: 'π', propto: ' ∝ ', times: ' × ', div: ' ÷ ', Rightarrow: ' ⇒ ', to: ' → ', implies: ' ⇒ ', bar: '', Omega: 'Ω', alpha: 'α', beta: 'β', gamma: 'γ', rho: 'ρ', nu: 'ν', phi: 'φ', omega: 'ω', sigma: 'σ', tau: 'τ', varepsilon: 'ε', epsilon: 'ε', eta: 'η', Sigma: 'Σ', sum: 'Σ', infty: '∞', neq: ' ≠ ', ll: ' ≪ ', gg: ' ≫ ', ldots: '…', cdots: '⋯', hbar: 'ħ',
-    ge: ' ≥ ', geq: ' ≥ ', le: ' ≤ ', leq: ' ≤ ', approx: ' ≈ ', cdot: '·', dots: '…', circ: '°', sin: 'sin ', cos: 'cos ', tan: 'tan ', quad: '  ', pm: ' ± ', ne: ' ≠ ',
+    ge: ' ≥ ', geq: ' ≥ ', le: ' ≤ ', leq: ' ≤ ', approx: ' ≈ ', cdot: '·', dots: '…', circ: '°', sin: '\u2009sin ', cos: '\u2009cos ', tan: '\u2009tan ', quad: '  ', pm: ' ± ', ne: ' ≠ ', left: '', right: '',
   };
+  const op = c => `<span class="op">${WL.esc(c)}</span>`;
   function texInner(src) {
-    let i = 0;
+    let i = 0, prev = 'op';           // prev：前一個符號；在開頭、運算符號或左括號之後的 − 是負號，不留空
     const group = () => {            // 讀一個 {...} 或單一符號
       while (src[i] === ' ') i++;
       if (src[i] === '{') { i++; const out = run('}'); i++; return out; }
       return atom();
     };
+    let next = 'x';
     const atom = () => {
-      const ch = src[i];
+      const ch = src[i]; next = 'x';
       if (ch === '\\') {
         const m = /^\\([a-zA-Z]+|.)/.exec(src.slice(i)); i += m[0].length; const c = m[1];
         if (c === 'frac' || c === 'dfrac') { const a = group(), b = group(); return `<span class="fr"><span>${a}</span><span>${b}</span></span>`; }
@@ -44,22 +46,25 @@
         if (c === 'text' || c === 'mathrm') { const end = src.indexOf('}', i), t = src.slice(i + 1, end); i = end + 1; return `<span class="up">${WL.esc(t.replace(/\\,/g, ' ')).replace(/\^\{?(\w+)\}?/g, '<sup>$1</sup>')}</span>`; }
         if (c === ',' || c === ';' || c === ' ') return ' ';
         if (c === '%') return '%';
-        return SYM[c] != null ? SYM[c] : c;
+        const s = SYM[c] != null ? SYM[c] : c;
+        if (/^ \S+ $/.test(s)) { next = 'op'; return op(s.trim()); }
+        return s;
       }
       i++;
       if (/[a-zA-Z]/.test(ch)) return `<i>${ch}</i>`;
-      if (ch === '-') return '−';
-      if (ch === '=') return ' = ';
-      if (ch === '<' || ch === '>') return ` ${WL.esc(ch)} `;
+      if (ch === ' ') { next = prev; return ''; }
+      if (ch === '-' || ch === '+') { const c = ch === '-' ? '−' : '+'; if (prev === 'op') return c; next = 'op'; return op(c); }
+      if (ch === '=' || ch === '<' || ch === '>') { next = 'op'; return op(ch); }
+      if (ch === '(' || ch === '[' || ch === '|') next = 'op';
       return WL.esc(ch);
     };
     const run = stop => {
-      let out = '';
+      let out = ''; prev = 'op';
       while (i < src.length && src[i] !== stop) {
         if (src[i] === '_' || src[i] === '^') {
           const up = src[i] === '^'; i++;
-          const g = group(); out += g === '°' ? '°' : up ? `<sup>${g}</sup>` : `<sub>${g}</sub>`;
-        } else if (src[i] === '{') { i++; out += run('}'); i++; } else out += atom();
+          const g = group(); out += g === '°' ? '°' : up ? `<sup>${g}</sup>` : `<sub>${g}</sub>`; prev = 'x';
+        } else if (src[i] === '{') { i++; out += run('}'); i++; prev = 'x'; } else { out += atom(); prev = next; }
       }
       return out;
     };

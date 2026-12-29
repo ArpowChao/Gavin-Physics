@@ -8,7 +8,7 @@
 <meta name="claude:search" content="高中選修物理Ⅲ（波動、聲音與光）的互動學習網站。學生先猜，再拖曳與調整六個即時模擬實驗：繩波、駐波、共鳴空氣柱、全反射、透鏡成像、雙狹縫干涉，然後回答題庫題、解開六位數密碼鎖。淺藍紫底、白色圓角卡片，有一隻紫色圓球吉祥物。Interactive high school physics wave and optics lab.">
 <meta name="description" content="動手玩，看懂波與光：選修物理Ⅲ 的六個互動實驗、題庫挑戰與密碼任務。">
 <meta name="theme-color" content="#F7F8FC">
-<link rel="stylesheet" href="css/app.css?v=9fee07b6">
+<link rel="stylesheet" href="css/app.css?v=8b8ffada" onerror="this.onerror=null;this.href+='&r=1'">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -27,7 +27,7 @@
     <button type="button" class="ib" id="open-guide"><i data-ic="book"></i><span>使用說明</span></button>
   </div>
 </header>
-<main id="main"></main>
+<main id="main"><div class="boot"><img src="img/logo.svg?v=30605cc9" alt="" width="92" height="92"><p>載入中…</p><noscript>這個網頁需要開啟 JavaScript。</noscript></div></main>
 <footer class="foot"><div class="wrap"><p>選修物理Ⅲ 波動、光及聲音。教材與題目沿用 Gavin Physics 原網站。</p><p>水波干涉與單狹縫探究工具的原始設計者為新竹市立成德高中陳家騏老師，請由原網站開啟。</p></div></footer>
 <dialog id="guide" aria-labelledby="g-t">
   <div class="g-head"><h2 id="g-t">使用說明</h2><button type="button" id="close-guide" class="ib" aria-label="關閉"><i data-ic="x"></i></button></div>
@@ -38,31 +38,31 @@
     <ul><li><b>投影模式</b>（右上角）會放大字體；實驗台上的<b>全螢幕</b>會連控制面板一起放大。</li><li><b>空白鍵</b>可以暫停或播放。</li><li>「一步步學」上方的小格子可以直接點，跳到任何一步；每一步畫面上只會出現已經教過的標示。</li><li>想只做示範、不照步驟，用「自由實驗」。</li><li>學生登入練習帳號後，題庫題的作答會送到原本的線上練習後台，和 IRT 分析共用。學習步驟和密碼任務不上傳。</li><li>「我的成果」可以複製成文字，讓學生貼到 Google Classroom，內容不含姓名。</li></ul></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<!-- 沿用原網站的題庫、導讀與練習帳號（唯讀取用，不修改） -->
-<script src="../wave-optics/data/questionBank.js"></script>
-<script src="../wave-optics/data/learningGuide.js"></script>
-<script src="../practice/config.js"></script>
-<script src="../practice/api.js"></script>
-<script src="../practice/item-key.js"></script>
-<!-- 本頁程式 -->
-<script src="js/core.js?v=af598733"></script>
-<script>WL.ORIGIN = '../';</script>
-<script src="js/course.js?v=0495b698"></script>
-<script src="js/mascot.js?v=14029528"></script>
-<script src="js/stage.js?v=8733c937"></script>
-<script src="js/art.js?v=e6b98481"></script>
-<script src="js/labs/rope.js?v=8b248b24"></script>
-<script src="js/labs/string.js?v=8488125f"></script>
-<script src="js/labs/tube.js?v=f1dc19fb"></script>
-<script src="js/labs/light.js?v=17744e68"></script>
-<script src="js/labs/lens.js?v=b9c1e397"></script>
-<script src="js/labs/slit.js?v=4294894e"></script>
-<script src="js/lessons.js?v=bf3addf9"></script>
-<script src="js/teach.js?v=695b7e1b"></script>
-<script src="js/figs.js?v=bf7cd77e"></script>
-<script src="js/figs-wave.js?v=3972a10b"></script>
-<script src="js/lesson.js?v=f6de6451"></script>
-<script src="js/vault.js?v=275e93f9"></script>
-<script src="js/app.js?v=42e59dde"></script>
+<!-- 沿用原網站的題庫與練習帳號（唯讀取用，不修改） -->
+<!-- 一次抓完、依序執行。程式都合併在 app.js（由 wave-lab/tools/stamp.py 產生，請改 js/ 裡的原始檔）。
+     抓不到會自動重試兩次，還是不行就顯示說明和重新載入鈕，不會停在空白畫面。最後一欄 1 代表缺了就不能用。 -->
+<script>
+(function () {
+  var L = [
+    ['../wave-optics/data/questionBank.js', 1],
+    ['../wave-optics/data/learningGuide.js', 0],
+    ['../practice/config.js', 0],
+    ['../practice/api.js', 0],
+    ['../practice/item-key.js', 0],
+    ['app.js?v=51740f49', 1]
+  ];
+  function get(u, n) {
+    var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 20000);
+    return fetch(n ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now() : u, c ? { signal: c.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (x) { clearTimeout(t); return x; }, function (e) { clearTimeout(t); if (n >= 2) throw e; return new Promise(function (k) { setTimeout(k, 700 * (n + 1)); }).then(function () { return get(u, n + 1); }); });
+  }
+  function fail() { var m = document.getElementById('main'); m.innerHTML = '<div class="boot"><p>畫面沒有載入成功，多半是網路不順。</p><button type="button" class="btn">重新載入</button></div>'; m.querySelector('button').onclick = function () { location.reload(); }; }
+  function put(o) { var s = document.createElement('script'); for (var k in o) s[k] = o[k]; document.body.appendChild(s); return s; }
+  if (location.protocol === 'file:') { L.reduce(function (p, f) { return p.then(function () { return new Promise(function (ok, no) { put({ src: f[0], onload: ok, onerror: f[1] ? no : ok }); }); }); }, Promise.resolve()).catch(fail); return; }
+  Promise.all(L.map(function (f) { return get(f[0], 0).catch(function (e) { if (f[1]) throw e; return ''; }); }))
+    .then(function (x) { x.forEach(function (t, i) { put({ text: t + '\n//# sourceURL=' + L[i][0].split('?')[0] }); }); }).catch(fail);
+})();
+</script>
 </body>
 </html>

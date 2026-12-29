@@ -44,4 +44,4 @@
 - 溫室氣體與地表溫度用簡化模型，只看變化的方向。
 - 情境圖畫的是題目的情況，大小沒有按比例。
 
-改過 js 或 css 之後，執行 `python3 wave-lab/tools/stamp.py` 更新版本號，學生才不會看到舊的快取。
+改過 js 或 css 之後，執行 `python3 wave-lab/tools/stamp.py`：它會依 `js/files.txt` 把程式合併成 `app.js`（網頁只載入這一個檔），並更新版本號。沒有執行，改動不會出現在網頁上。

@@ -59,7 +59,9 @@
     if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
     document.title = (L ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
   }
-  addEventListener('hashchange', () => { render(); const t = $('h1', main); if (t) t.focus({ preventScroll: true }); });
+  // 萬一某一頁畫不出來，留下說明和重新載入鈕，不讓畫面空白
+  const draw = () => { try { render(); } catch (e) { main.innerHTML = '<div class="boot"><p>這一頁沒有打開成功。</p><button type="button" class="btn">重新載入</button></div>'; $('.btn', main).onclick = () => location.reload(); setTimeout(() => { throw e; }); } };
+  addEventListener('hashchange', () => { draw(); const t = $('h1', main); if (t) t.focus({ preventScroll: true }); });
 
   // ---------- 頁首：說明、投影模式、登入狀態 ----------
   const dlg = $('#guide'); $('#open-guide').onclick = () => dlg.showModal(); $('#close-guide').onclick = () => dlg.close(); dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
@@ -69,5 +71,5 @@
   const user = () => { const a = $('#user'), u = window.PhyAPI && PhyAPI.user(); if (WL.PREVIEW || !window.PhyAPI || !PhyAPI.ready()) { a.hidden = true; return; } a.hidden = false; a.querySelector('span').textContent = u ? u.nick : '登入'; a.title = u ? '題庫題作答會記錄到線上練習' : '登入後，題庫題作答會記錄到線上練習'; a.href = WL.ORIGIN + 'practice/' + (u ? '' : '?back=' + encodeURIComponent(location.pathname)); };
   if (window.PhyAPI) PhyAPI.onChange(user); user();
   $$('[data-bird]').forEach(n => { n.innerHTML = WL.bird(n.dataset.bird); }); $$('[data-ic]').forEach(n => { n.outerHTML = icon(n.dataset.ic); });
-  render(); if (document.fonts && document.fonts.load) document.fonts.load(`700 16px "WL Sans"`, '波').catch(() => {});
+  draw(); if (document.fonts && document.fonts.load) document.fonts.load(`700 16px "WL Sans"`, '波').catch(() => {});
 })();

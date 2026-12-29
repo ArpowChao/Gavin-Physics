@@ -49,4 +49,4 @@
 
 `css/`、`fonts/` 和 `js/` 裡的 core、mascot、stage、art（圖示）、lesson、vault、app 也給 `../core-lab/`（高一物理實驗室）使用；`js/figs.js` 和 rope、light、slit 三個實驗台也共用。每一科的名稱、題庫、首頁文字寫在各自的 `js/course.js`。改這些檔案時，兩邊都要測。
 
-改過 js 或 css 之後，執行 `python3 wave-lab/tools/stamp.py` 更新版本號，學生才不會看到舊的快取。
+改過 js 或 css 之後，執行 `python3 wave-lab/tools/stamp.py`：它會依 `js/files.txt` 把程式合併成 `app.js`（網頁只載入這一個檔），並更新版本號。沒有執行，改動不會出現在網頁上。
