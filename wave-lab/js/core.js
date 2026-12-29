@@ -80,7 +80,7 @@
     reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
   };
   /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
-  WL.stars = L => { const s = WL.store.level(L.id); return [s.learn >= WL.teach[L.id].steps.length - (WL.teach[L.id].added || 0), !!s.op, !!s.quiz]; };
+  WL.stars = L => { const s = WL.store.level(L.id); return [s.had || s.learn >= WL.teach[L.id].steps.length, !!s.op, !!s.quiz]; };
 
   // ---------- 作答紀錄：沿用原站的題目雜湊鍵與 Apps Script 後端 ----------
   WL.recordAnswer = async (q, letters) => {

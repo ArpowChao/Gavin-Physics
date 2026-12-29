@@ -10,12 +10,21 @@
         <div class="cta"><a class="btn big" href="#${nx ? 'level-' + nx.id : 'vault'}">${begun ? (nx ? '繼續：' + esc(nx.title) : '挑戰最後任務') : '從第 1 關開始'}${icon('next')}</a><a class="btn soft big" href="#free-${Ls[0].id}">直接玩實驗</a></div></div>
         <div class="rope sheet"><canvas role="img" aria-label="${esc(K.heroAlt)}"></canvas><div class="grab${K.dark ? ' dk' : ''}" aria-hidden="true"><svg viewBox="0 0 120 70"><path d="M104 8C70 2 34 14 22 50M10 38l11 14 14-10"/></svg><span>${esc(K.heroTip)}</span></div></div></section>
       <section class="wrap route"><div class="sec"><h2>學習路線</h2><p>完成 ${done} / ${Ls.length} 關。可以照順序，也可以挑想知道的問題先玩。</p></div>${K.chapters ? `<nav class="chnav" aria-label="章節">${K.chapters.map((c, k) => `<button type="button" data-ch="${k + 1}">第 ${k + 1} 章</button>`).join('')}</nav>` : ''}
-        ${(K.chapters || [null]).map((c, k) => { const own = Ls.filter(L => !c || L.ch === k + 1), ok = own.filter(L => WL.stars(L).every(Boolean)).length; return (c ? `<h3 class="chap" id="ch${k + 1}"><i>第 ${k + 1} 章</i>${esc(c)}<small>${ok} / ${own.length} 關</small></h3>` : '') + `<div class="cards ${Ls.length > 6 ? 'four' : ''}">` + own.map(L => { const i = Ls.indexOf(L); return `<a class="lcard" href="#level-${L.id}"><div class="pic">${WL.art[L.id]}</div><div class="tx-b"><p><b>${i + 1}</b>${esc(L.chapter)}</p><h3>${WL.clause(L.question)}</h3>${WL.starRow(WL.stars(L))}</div></a>`; }).join('') + '</div>'; }).join('')}</section>
+        ${(K.chapters || [null]).map((c, k) => { const own = Ls.filter(L => !c || L.ch === k + 1), ok = own.filter(L => WL.stars(L).every(Boolean)).length; return (c ? `<h3 class="chap" id="ch${k + 1}"><i>第 ${k + 1} 章</i>${esc(c)}${K.sheets && K.sheets[k + 1] ? `<a class="shl" href="#sheet-${k + 1}">${icon('book')}${esc(K.sheets[k + 1].title)}</a>` : ''}<small>${ok} / ${own.length} 關</small></h3>` : '') + `<div class="cards ${Ls.length > 6 ? 'four' : ''}">` + own.map(L => { const i = Ls.indexOf(L); return `<a class="lcard" href="#level-${L.id}"><div class="pic">${WL.art[L.id]}</div><div class="tx-b"><p><b>${i + 1}</b>${esc(L.chapter)}</p><h3>${WL.clause(L.question)}</h3>${WL.starRow(WL.stars(L))}</div></a>`; }).join('') + '</div>'; }).join('')}</section>
       <section class="wrap"><a class="vbanner" href="#vault"><div><h2>${store.get().vault.solved ? '密碼已解開' : '最後任務：' + esc(K.vault.title)}</h2><p>${esc(K.vault.banner)}</p><span class="btn light">${store.get().vault.solved ? '再看一次' : esc(K.vault.enter)}${icon('next')}</span></div>${WL.room()}</a></section>
       <section class="wrap origin"><div class="sec"><h2>原本的教材都還在</h2><p>這裡是新版的試作，原網站完全沒有更動。想讀完整說明、例題和歷屆試題，從這裡過去。</p></div>
         <div class="links">${K.links.map(l => `<a href="${O + l[0]}" ${WL.PREVIEW ? 'target="_blank" rel="noopener"' : ''}><b>${l[1]}</b><span>${l[2]}</span></a>`).join('')}</div></section>`;
     $$('[data-ch]', root).forEach(b => { b.onclick = () => $('#ch' + b.dataset.ch).scrollIntoView({ behavior: WL.reduced() ? 'auto' : 'smooth' }); });
     return K.hero($('.rope canvas', root));
+  }
+
+  /** 一章一頁的總整理：複習、投影、列印都用這頁 */
+  function sheet(root, n) {
+    const s = K.sheets[n], own = WL.lessons.filter(L => L.ch === +n);
+    root.innerHTML = `<div class="wrap sheetp"><header class="lv-head"><div><a class="crumb" href="#home">${icon('back')}學習路線</a><h1 tabindex="-1">${esc(s.title)}${WL.spark}</h1><p>第 ${n} 章・${esc(K.chapters[n - 1])}</p></div><div class="cta"><button type="button" class="btn soft" data-full>${icon('full')}全螢幕投影</button></div></header>
+      <div class="shbox"><div class="coach">${WL.bird('teach')}<div class="bub"><p>${esc(s.intro)}</p></div></div><div class="shgrid">${s.html}</div></div>
+      <div class="cta">${own.map(L => `<a class="btn" href="#level-${L.id}">一步步學這些單位${icon('next')}</a>`).join('')}</div></div>`;
+    $('[data-full]', root).onclick = () => WL.fullscreen($('.shbox', root));
   }
 
   function results(root) {
@@ -36,14 +45,17 @@
     const w = $('#wipe'); w.onclick = () => { if (w.dataset.sure) { store.reset(); render(); WL.toast('已清除'); } else { w.dataset.sure = 1; w.textContent = '確定清除？再按一次就會全部刪掉'; setTimeout(() => { if (w.isConnected) { delete w.dataset.sure; w.textContent = '清除這台裝置的學習紀錄'; } }, 5000); } };
   }
 
+  // 關卡後來加了步驟（added）：之前已經學完的人，星星保留（had），只做一次
+  { const d = store.get(); if (!d.up) { WL.lessons.forEach(L => { const T = WL.teach[L.id], s = d.levels[L.id]; if (T.added && s && s.learn >= T.steps.length - T.added) s.had = true; }); d.up = 1; store.save(); } }
+
   // ---------- 換頁 ----------
   function render() {
     if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
-    const h = location.hash.slice(1) || 'home', [page, id] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results' }[page] || 'home';
+    const h = location.hash.slice(1) || 'home', [page, id] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', sheet: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     const L = WL.lessons.find(x => x.id === id);
-    if (page === 'level' && L) leave = WL.viewLevel(main, id); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else leave = home(main);
-    document.title = (L ? L.title + '｜' : '') + K.name; scrollTo(0, 0);
+    if (page === 'level' && L) leave = WL.viewLevel(main, id); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (page === 'sheet' && K.sheets && K.sheets[id]) sheet(main, id); else leave = home(main);
+    document.title = (L ? L.title + '｜' : page === 'sheet' && K.sheets && K.sheets[id] ? K.sheets[id].title + '｜' : '') + K.name; scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { render(); const t = $('h1', main); if (t) t.focus({ preventScroll: true }); });
 
