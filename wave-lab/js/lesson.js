@@ -10,7 +10,7 @@
   const askq = (html, t) => `<h3 class="askq">${tag('bulb', t || '換你答', '答對了')}<span class="qt">${html}</span></h3>`;
   WL.starRow = st => `<span class="stars" role="img" aria-label="${st.filter(Boolean).length} 顆星，共 3 顆">${st.map(s => `<svg viewBox="0 0 24 24" class="${s ? 'on' : ''}">${WL.ICONS.star}</svg>`).join('')}</span>`;
 
-  WL.viewLevel = (root, id) => {
+  WL.viewLevel = (root, id, at) => {
     const L = WL.lessons.find(x => x.id === id), no = WL.lessons.indexOf(L) + 1, T = WL.teach[id].steps, save = () => WL.store.level(id);
     let step = 0, S = null, off = [], resume = -1;
     const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz];
@@ -126,7 +126,7 @@
     /** 學完：把自己找到的規律列成筆記 */
     function recap() {
       S.lab.see = null; if (WL.teach[id].end) S.preset(WL.teach[id].end); else S.reset(); S.slow(false); S.inputs = []; toBench(); WL.confetti();
-      coach('joy', '這些都是你一步一步找出來的。', '我的筆記'); pb.innerHTML = `${WL.teach[id].sheet ? `<a class="btn soft wide shb" href="#sheet-${WL.teach[id].sheet}">${icon('book')}打開${esc(WL.COURSE.sheets[WL.teach[id].sheet].title)}</a>` : ''}<ol class="notes">${T.map((x, i) => x.note ? `<li><button type="button" data-n="${i}">${tex(x.note)}</button></li>` : '').join('')}</ol><p class="note">想不起來的，點一下就會回到那一步。</p>`;
+      coach('joy', '這些都是你一步一步找出來的。', '我的筆記'); pb.innerHTML = `${WL.teach[id].sheet ? `<a class="btn soft wide shb" href="#know-${WL.teach[id].sheet}">${icon('book')}打開${esc(WL.COURSE.sheets[WL.teach[id].sheet].title)}</a>` : ''}<ol class="notes">${T.map((x, i) => x.note ? `<li><button type="button" data-n="${i}">${tex(x.note)}</button></li>` : '').join('')}</ol><p class="note">想不起來的，點一下就會回到那一步。</p>`;
       $$('[data-n]', pb).forEach(n => { n.onclick = () => learn(+n.dataset.n); }); foot('帶我解一題', true, () => go(2));
     }
 
@@ -166,7 +166,7 @@
     }
 
     $$('.steps button', root).forEach((b, i) => { b.onclick = () => go(i); });
-    const s = save(); go(s.predict == null ? 0 : s.learn < T.length && !(s.had && s.ex) ? 1 : !s.ex ? 2 : 3);
+    const s = save(); if (at > 0 && at <= T.length) { go(1); learn(at - 1); } else go(s.predict == null ? 0 : s.learn < T.length && !(s.had && s.ex) ? 1 : !s.ex ? 2 : 3);
     if (step > 0) requestAnimationFrame(toBench);                    // 接著上次的進度時，直接看到老師的指示
     return () => { ro.disconnect(); clean(); };
   };

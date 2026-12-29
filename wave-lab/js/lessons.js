@@ -8,7 +8,7 @@
  */
 WL.lessons = [
   {
-    id: 'rope', lab: 'rope', chapter: '1-1・1-2 繩波與週期波', title: '繩波賽跑', question: '甩得快一點，波會跑得比較快嗎？',
+    id: 'rope', top: [7, 9, 14], lab: 'rope', chapter: '1-1・1-2 繩波與週期波', title: '繩波賽跑', question: '甩得快一點，波會跑得比較快嗎？',
     goal: '分清楚「甩多快」和「波跑多快」是兩件事。', origin: 'node-N02',
     predict: {
       story: '兩條一模一樣的繩子，水宮鳥每秒甩 1 次，你每秒甩 2 次，同時開始。', q: '誰的波會先到終點？', setup: { f: 1 },
@@ -25,7 +25,7 @@ WL.lessons = [
     vault: { spot: '捲起來的繩子', text: '繩子的標籤寫著：線密度 0.25 kg/m，用 16 N 的力拉緊。手每秒甩 2 次。', ask: '相鄰波峰相距幾公尺？', ans: 4, preset: { f: 1, F: 4, mu: 'thin', race: false }, back: '分兩步：先用 v = √(F/μ) 求波速，再用 v = fλ 求波長。' },
   },
   {
-    id: 'string', lab: 'string', chapter: '1-4・1-5 疊加原理與駐波', title: '站著不走的波', question: '繩子一直抖，波形怎麼會停在原地？',
+    id: 'string', top: [3, 9, 10], lab: 'string', chapter: '1-4・1-5 疊加原理與駐波', title: '站著不走的波', question: '繩子一直抖，波形怎麼會停在原地？',
     goal: '找出什麼頻率會形成駐波，並由波腹數算出波長。', origin: 'node-N04',
     predict: {
       story: '把繩子一端綁在柱子上，手拿著另一端小小地抖。', q: '抖得越快，繩子的擺動就會越大嗎？', setup: { f: 1.4 },
@@ -42,7 +42,7 @@ WL.lessons = [
     vault: { spot: '兩端綁好的長繩', text: '長 5.0 m 的繩子兩端固定，正在振動，數一數有 5 個波腹。', ask: '波長是幾公尺？', ans: 2, preset: { f: 5, L: 5, v: 10, split: false, env: true }, back: '每個波腹是半個波長，5 個波腹剛好 5.0 m。' },
   },
   {
-    id: 'tube', lab: 'tube', chapter: '2-2・2-3 空氣柱與共鳴', title: '會唱歌的水管', question: '水面慢慢下降，聲音怎麼會突然變大？',
+    id: 'tube', top: [2, 6, 12], lab: 'tube', chapter: '2-2・2-3 空氣柱與共鳴', title: '會唱歌的水管', question: '水面慢慢下降，聲音怎麼會突然變大？',
     goal: '用共鳴的位置，找出看不見的聲波波長。', origin: 'node-N12',
     predict: {
       story: '音叉在管口響著，水面慢慢下降。到了某個位置，聲音突然變大。', q: '水面繼續往下，會怎麼樣？', setup: { l: .06, f: 342 },
@@ -59,7 +59,7 @@ WL.lessons = [
     vault: { spot: '裝了水的玻璃管', text: '共鳴管長 100 cm，音叉 684 Hz，聲速 342 m/s，管口恰為波腹。', ask: '最多可以找到幾個共鳴位置？', ans: 4, preset: { f: 684, l: .06, sound: false, wave: true }, back: '先算 λ = v/f，再從 λ/4 開始，每次加 λ/2。' },
   },
   {
-    id: 'light', lab: 'light', chapter: '3-1・3-2 折射與全反射', title: '逃不出去的光', question: '潛到水裡往上照手電筒，光一定照得出去嗎？',
+    id: 'light', top: [5, 7, 13], lab: 'light', chapter: '3-1・3-2 折射與全反射', title: '逃不出去的光', question: '潛到水裡往上照手電筒，光一定照得出去嗎？',
     goal: '預測光往哪邊偏，並判斷什麼時候會全反射。', origin: 'node-N15',
     predict: {
       story: '你在水裡拿著手電筒，往水面照。先直直往上，再慢慢斜過去。', q: '光一定能照出水面嗎？', setup: { a: 25, top: 'air', bot: 'water', from: 'bot' },
@@ -76,7 +76,7 @@ WL.lessons = [
     vault: { spot: '發光的玻璃磚', text: '光在玻璃（n = 1.5）裡射向空氣，四道光的入射角分別是 30°、40°、50°、60°。', ask: '有幾道光會全反射？', ans: 2, preset: { a: 30, top: 'air', bot: 'glass', from: 'bot' }, back: '先求臨界角：sin θc = 1 ÷ 1.5，再數有幾個角度超過它。' },
   },
   {
-    id: 'lens', lab: 'lens', chapter: '3-4 薄透鏡成像', title: '顛倒的水宮鳥', question: '放大鏡拿遠一點，世界怎麼倒過來了？',
+    id: 'lens', top: [7, 8, 11], lab: 'lens', chapter: '3-4 薄透鏡成像', title: '顛倒的水宮鳥', question: '放大鏡拿遠一點，世界怎麼倒過來了？',
     goal: '由物體的位置，預測像在哪裡、是正是倒、變大變小。', origin: 'node-N16',
     predict: {
       story: '放大鏡拿遠一點，看到的水宮鳥是倒過來的。現在讓水宮鳥慢慢走近放大鏡。', q: '倒立的水宮鳥會怎麼變？', setup: { type: 'convex', f: 20, p: 40 },
@@ -92,7 +92,7 @@ WL.lessons = [
     vault: { spot: '燭台前的透鏡', text: '高 10 cm 的物體，放在焦距 20 cm 的凸透鏡前 30 cm。像在鏡後 □0 公分的地方。', ask: '方框裡的數字是多少？', ans: 6, preset: { type: 'convex', f: 20, p: 40 }, back: '用 1/30 + 1/q = 1/20 求 q，或直接把水宮鳥拖到 30 cm。' },
   },
   {
-    id: 'slit', lab: 'slit', chapter: '4-1 雙狹縫干涉', title: '光加光變暗', question: '兩道光疊在一起，怎麼反而變暗了？',
+    id: 'slit', top: [9, 11, 14], lab: 'slit', chapter: '4-1 雙狹縫干涉', title: '光加光變暗', question: '兩道光疊在一起，怎麼反而變暗了？',
     goal: '用光程差判斷亮紋、暗紋，並預測條紋變寬或變窄。', origin: 'node-N19',
     predict: {
       story: '兩道光照到同一個屏幕，有些地方卻是全暗的，叫做暗紋。', q: '在暗紋的位置遮掉其中一道光，那裡會？', setup: { nm: 600, d: .2, L: 1, y: 1.9, cover: false },
