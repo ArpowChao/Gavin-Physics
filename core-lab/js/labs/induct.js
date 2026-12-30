@@ -46,7 +46,7 @@ WL.labs.induct = () => {
       if (lab.see && lab.on('hand') && W >= 520) lab.hand(g, W - 92, H - 92);
       const G = g.createRadialGradient(cx - 9, cy - 9, 3, cx, cy, 27); G.addColorStop(0, '#FFD8B8'); G.addColorStop(.6, '#F07F45'); G.addColorStop(1, '#A33B18'); pen.dot(g, cx, cy, 27, G, '#7E2C10');
       if (I > 0) pen.dot(g, cx, cy, 7, '#fff'); else if (I < 0) { pen.line(g, cx - 9, cy - 9, cx + 9, cy + 9, '#fff', 4); pen.line(g, cx - 9, cy + 9, cx + 9, cy - 9, '#fff', 4); }
-      pen.text(g, I ? (I > 0 ? '電流朝你流出來' : '電流往畫面裡流') : '導線（從正上方看）', cx, cy + 46, { align: 'center', size: 14, w: 700, color: '#8E3413' }); pen.text(g, '橘色是磁針的 N 極', 18, H - 20, { size: 13, color: C.muted });
+      pen.text(g, I ? (I > 0 ? '電流朝你流出來' : '電流往畫面裡流') : '導線（從正上方看）', W < 520 ? W - 14 : cx, W < 520 ? H - 20 : cy + 46, { align: W < 520 ? 'right' : 'center', size: 14, w: 700, color: '#8E3413' }); pen.text(g, '橘色是磁針的 N 極', 18, H - 20, { size: 13, color: C.muted });
     },
     draw(g, W, H) {
       if (lab.p.mode === 'wire') return lab.wire(g, W, H);

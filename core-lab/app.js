@@ -229,10 +229,11 @@
         <div class="circles"><button type="button" class="circle" data-t="pause" aria-label="暫停">${WL.icon('pause')}</button><button type="button" class="circle" data-t="full" aria-label="全螢幕">${WL.icon('full')}</button></div>
       </div><canvas role="img"></canvas><div class="readouts"></div>`;
     const cv = $('canvas', host), g = cv.getContext('2d'), ro = $('.readouts', host);
-    let W = 0, H = 0, raf = 0, base0 = null, last = 0, paused = false, slow = false, tick = 0, subs = [];
+    let W = 0, H = 0, Z = 1, raf = 0, base0 = null, last = 0, paused = false, slow = false, tick = 0, subs = [];
     const fit = () => {
       const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-      if (!r.width) return; W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); paint();
+      if (!r.width) return; const k = Math.min(r.width / 820, r.height / 500); Z = !host.closest('.grow') ? 1 : r.width < 520 ? clamp(r.height / 350, .82, 1) : clamp(k, 1, 1.900);      // 滿版時整張圖連字一起放大，實驗台只看到「邏輯大小」
+      W = r.width / Z; H = r.height / Z; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); g.setTransform(d * Z, 0, 0, d * Z, 0, 0); paint();
     };
     const paint = () => { if (!W) return; g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; lab.draw(g, W, H); };
     const showReadouts = () => {
@@ -247,7 +248,7 @@
       if (++tick % 6 === 0) { showReadouts(); subs.forEach(f => f(lab)); }
     };
     const obs = new ResizeObserver(fit); obs.observe(cv);
-    const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / Z, (e.clientY - r.top) / Z]; };
     let drag = false;
     cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); if (lab.down && lab.down(x, y, W, H)) { drag = true; cv.setPointerCapture(e.pointerId); e.preventDefault(); S.changed(); } });
     cv.addEventListener('pointermove', e => { const [x, y] = pos(e); if (drag) { lab.move && lab.move(x, y, W, H); S.changed(); } else cv.style.cursor = lab.hover && lab.hover(x, y, W, H) ? 'grab' : ''; });
@@ -263,7 +264,7 @@
     btn('pause').onclick = () => setPause(!paused);
     const setSlow = v => { slow = v; btn('slow').setAttribute('aria-pressed', v); btn('norm').setAttribute('aria-pressed', !v); };
     btn('slow').onclick = () => setSlow(true); btn('norm').onclick = () => setSlow(false);
-    btn('full').onclick = () => WL.fullscreen(host.closest('.bench') || host);
+    btn('full').onclick = WL.fullPage;
     const key = e => {
       if (e.code === 'Space' && !/^(INPUT|BUTTON|SELECT|TEXTAREA|A|SUMMARY)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); setPause(!paused); }
     };
@@ -288,6 +289,13 @@
     return S;
   };
   WL.stopStage = () => { if (live) live.destroy(); };
+
+  /** 整個網頁全螢幕：換頁、換關都不會跳出來。瀏覽器規定一定要使用者按一下才能進去；iPhone 沒有這個功能，按鈕會藏起來 */
+  const DE = document.documentElement; WL.canFull = !!(DE.requestFullscreen || DE.webkitRequestFullscreen); if (!WL.canFull) DE.classList.add('no-full');
+  WL.isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  WL.fullPage = () => { if (WL.isFull()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document); const r = (DE.requestFullscreen || DE.webkitRequestFullscreen).call(DE); if (r && r.catch) r.catch(() => WL.toast('瀏覽器沒有允許全螢幕，也可以按鍵盤的 F11。')); };
+  const fsc = () => { DE.classList.toggle('is-full', WL.isFull()); $$('[data-fp] span').forEach(n => { n.textContent = WL.isFull() ? '離開全螢幕' : '全螢幕'; }); }; WL.fullSync = fsc; ['fullscreenchange', 'webkitfullscreenchange'].forEach(k => document.addEventListener(k, fsc));
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-fp]')) WL.fullPage(); });
 
   WL.fullscreen = el => {
     if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
@@ -1504,7 +1512,7 @@ WL.labs.induct = () => {
       if (lab.see && lab.on('hand') && W >= 520) lab.hand(g, W - 92, H - 92);
       const G = g.createRadialGradient(cx - 9, cy - 9, 3, cx, cy, 27); G.addColorStop(0, '#FFD8B8'); G.addColorStop(.6, '#F07F45'); G.addColorStop(1, '#A33B18'); pen.dot(g, cx, cy, 27, G, '#7E2C10');
       if (I > 0) pen.dot(g, cx, cy, 7, '#fff'); else if (I < 0) { pen.line(g, cx - 9, cy - 9, cx + 9, cy + 9, '#fff', 4); pen.line(g, cx - 9, cy + 9, cx + 9, cy - 9, '#fff', 4); }
-      pen.text(g, I ? (I > 0 ? '電流朝你流出來' : '電流往畫面裡流') : '導線（從正上方看）', cx, cy + 46, { align: 'center', size: 14, w: 700, color: '#8E3413' }); pen.text(g, '橘色是磁針的 N 極', 18, H - 20, { size: 13, color: C.muted });
+      pen.text(g, I ? (I > 0 ? '電流朝你流出來' : '電流往畫面裡流') : '導線（從正上方看）', W < 520 ? W - 14 : cx, W < 520 ? H - 20 : cy + 46, { align: W < 520 ? 'right' : 'center', size: 14, w: 700, color: '#8E3413' }); pen.text(g, '橘色是磁針的 N 極', 18, H - 20, { size: 13, color: C.muted });
     },
     draw(g, W, H) {
       if (lab.p.mode === 'wire') return lab.wire(g, W, H);
@@ -1717,7 +1725,7 @@ WL.labs.photo = () => {
       ph = ph.filter(q => !q.x); el.forEach(q => { q.k += dt * q.v; }); el = el.filter(q => q.k * q.cs < 1.6); fl.forEach(q => { q.k += dt * 2.6; }); fl = fl.filter(q => q.k < 1);
     },
     draw(g, W, H) {
-      const s = W < 520, py = H * (s && lab.on('bill') ? .62 : .74), px = W * .1, pw = W * (s ? .8 : .52), mid = px + pw * .5, lx = W * (s ? .2 : .12), ly = 104, col = lab.rgb(lab.p.E);
+      const s = W < 520, py = H * (s && lab.on('bill') ? .57 : .74), px = W * .1, pw = W * (s ? .8 : .52), mid = px + pw * .5, lx = W * (s ? .2 : .12), ly = s && H < 380 ? 90 : 104, col = lab.rgb(lab.p.E);
       // 金屬板
       const G = g.createLinearGradient(0, py, 0, py + 34); G.addColorStop(0, '#E8ECF6'); G.addColorStop(.5, '#A9B3CD'); G.addColorStop(1, '#7C87A8'); g.fillStyle = G; g.beginPath(); g.roundRect(px, py, pw, 34, 7); g.fill(); for (let i = 0; i < 12; i++) pen.dot(g, px + pw * (i + .5) / 12, py + 12 + (i % 2) * 9, 4, '#395FE9', '#DCE6FF');
       pen.text(g, `${MET[lab.p.W][0]}${lab.on('Wt') ? `　電子要 ${lab.Wv()} eV 才能離開` : ''}`, px, py + 52, { size: 14, w: 700 });
@@ -1730,7 +1738,7 @@ WL.labs.photo = () => {
       el.forEach(q => { const [X, Yp] = T(q.d), x = X + q.sn * q.k * H * .55, y = Yp - q.cs * q.k * H * .55; pen.line(g, x - q.sn * 22 * q.v, y + q.cs * 22 * q.v, x, y, 'rgba(57,95,233,.3)', 4); pen.dot(g, x, y, 8.5, C.blue, '#fff'); pen.text(g, '−', x, y + .5, { align: 'center', size: 15, w: 800, color: '#fff', halo: false }); });
       if (!lab.can() && lab.on('none') && hits > 2) pen.pill(g, '沒有電子跑出來', mid, H * .4, C.ink, '#fff', 15);
       // 能量去哪了：光子給的 ＝ 離開金屬用掉的 ＋ 剩下的動能
-      if (lab.on('bill')) { const X = s ? W * .1 : W * .67, w = s ? W * .8 : W * .29, y = s ? H * .9 : H * .28, u = w / 6.2, E = lab.p.E, h = s ? 18 : 30; if (s) { const w0 = lab.Wv(), h2 = 26, ok = lab.can(); pen.text(g, `一顆光子給 ${E.toFixed(1)} eV，去哪了？`, X, y - 18, { size: 13, w: 700 }); g.fillStyle = '#A9B3CD'; g.beginPath(); g.roundRect(X, y, Math.min(w0, E) * u, h2, 6); g.fill(); pen.text(g, ok ? `離開金屬 ${w0}` : '不夠用', X + Math.min(w0, E) * u / 2, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); if (ok) { g.fillStyle = C.orange; g.beginPath(); g.roundRect(X + w0 * u, y, lab.Ek() * u, h2, 6); g.fill(); if (lab.Ek() > 1.4) pen.text(g, `動能 ${lab.Ek().toFixed(1)}`, X + (w0 + lab.Ek() / 2) * u, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); } else { g.setLineDash([5, 5]); g.strokeStyle = '#C43D3D'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(X, y, w0 * u, h2, 6); g.stroke(); g.setLineDash([]); pen.text(g, `要 ${w0} 才能離開`, X + w0 * u + 8, y + h2 / 2, { size: 13, w: 700, color: '#C43D3D' }); } return; }
+      if (lab.on('bill')) { const X = s ? W * .1 : W * .67, w = s ? W * .8 : W * .29, y = s ? H - 32 : H * .28, u = w / 6.2, E = lab.p.E, h = s ? 18 : 30; if (s) { const w0 = lab.Wv(), h2 = 26, ok = lab.can(); pen.text(g, `一顆光子給 ${E.toFixed(1)} eV，去哪了？`, X, y - 15, { size: 13, w: 700 }); g.fillStyle = '#A9B3CD'; g.beginPath(); g.roundRect(X, y, Math.min(w0, E) * u, h2, 6); g.fill(); pen.text(g, ok ? `離開金屬 ${w0}` : '不夠用', X + Math.min(w0, E) * u / 2, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); if (ok) { g.fillStyle = C.orange; g.beginPath(); g.roundRect(X + w0 * u, y, lab.Ek() * u, h2, 6); g.fill(); if (lab.Ek() > 1.4) pen.text(g, `動能 ${lab.Ek().toFixed(1)}`, X + (w0 + lab.Ek() / 2) * u, y + h2 / 2, { align: 'center', size: 13, w: 700, halo: false }); } else { g.setLineDash([5, 5]); g.strokeStyle = '#C43D3D'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(X, y, w0 * u, h2, 6); g.stroke(); g.setLineDash([]); pen.text(g, `要 ${w0} 才能離開`, X + w0 * u + 8, y + h2 / 2, { size: 13, w: 700, color: '#C43D3D' }); } return; }
         const free = lab.on('line'), x0 = W * .665, bw = W * .315, top = free ? 74 : H * .13, yb = free ? H * .5 : H * .84, v = (yb - top - 62) / 6.2, w0 = lab.Wv(), ok = lab.can(), c1 = x0 + bw * .07, c2 = x0 + bw * .4, wb = bw * .22, tx = c2 + wb + 9;
         g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(x0, top, bw, yb - top + 34, 18); g.fill(); g.lineWidth = 1.5; g.strokeStyle = C.line; g.stroke();
         pen.text(g, '光子的能量去哪了？（eV）', x0 + bw / 2, top + 22, { align: 'center', size: Math.min(15, bw / 13), w: 800, halo: false });
@@ -2233,7 +2241,7 @@ WL.lessons = [
       area(g, W, H, s) {
         const { t, v0, a } = lab.p, b = { x: s ? 42 : 70, y: s ? 96 : 92, w: W - (s ? 62 : 120), h: H - (s ? 146 : 160) }, A = axes(g, b, { x1: 5, dx: 1, y1: 28, dy: 4, xl: 't（秒）', yl: 'v（m/s）' }), v = lab.v1(t);
         if (lab.see && lab.on('under')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(0)]], 'rgba(255,200,61,.42)'); if (lab.on('sq')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v0)], [A.X(t), A.Y(0)]], 'rgba(57,95,233,.25)'); if (lab.on('tri')) poly(g, [[A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(v0)]], 'rgba(255,121,63,.38)');
-        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.line(g, A.X(t), A.Y(0), A.X(t), A.Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - 13, { size: 14, w: 800, color: C.blue });
+        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.line(g, A.X(t), A.Y(0), A.X(t), A.Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - (v > v0 ? 30 : 13), { size: 14, w: 800, color: C.blue });
         if (lab.on('sqV') && v0 > 1) pen.text(g, `長方形 ${v0} × ${t.toFixed(0)} = ${(v0 * t).toFixed(0)}`, A.X(t / 2), A.Y(v0 / 2), { align: 'center', size: s ? 13 : 15, w: 800 }); if (lab.on('triV') && a) pen.text(g, `三角形 ${(.5 * a * t * t).toFixed(0)}`, A.X(t * .7), A.Y(v0 + a * t * .3), { align: 'center', size: s ? 13 : 15, w: 800 });
         if (lab.on('dv') && a) pen.dim(g, A.X(t) + 15, A.Y(v0), A.X(t) + 15, A.Y(v), `多了 ${a} × ${t.toFixed(0)} = ${a * t}`, RED, { side: 10 });
       },
@@ -2626,7 +2634,7 @@ WL.lessons = [
   WL.baseId = id => WL.LAKE.spots[id] ? id : String(id).replace(/\d$/, '');
   WL.glyph = id => WL.LAKE.glyph[WL.baseId(id)];
   /** 這一關要先會什麼、學完可以去哪裡。普通版要先會的，是同一個地點的簡單版 */
-  WL.before = id => WL.baseId(id) !== id ? [{ id: WL.baseId(id), step: 1, why: '這個地方的簡單版，先把基本觀念弄懂' }].concat(WL.before(WL.baseId(id))) : WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
+  WL.before = id => WL.baseId(id) !== id ? [{ id: WL.baseId(id), step: 1, why: '簡單版的基本觀念' }].concat(WL.before(WL.baseId(id))) : WL.LAKE.links.filter(l => l[2] === id).map(l => ({ id: l[0], step: l[1], why: l[3] }));
   WL.next = id => WL.LAKE.links.filter(l => l[0] === WL.baseId(id)).map(l => ({ id: WL.baseId(id) !== id && WL.find(l[2] + '2') ? l[2] + '2' : l[2], step: l[1], why: l[3] }));
   WL.spotName = id => WL.LAKE.spots[WL.baseId(id)][2] + (WL.baseId(id) !== id ? '（普通）' : '');
 })();
@@ -2645,11 +2653,15 @@ WL.lessons = [
   WL.helpBind = (box, id, at) => {
     const h = box.querySelector('[data-help]'), k = box.querySelector('[data-back]'), b = WL.backTo(); if (k) k.onclick = () => { location.hash = `level-${b.id}-${b.at}`; };
     if (h) h.onclick = () => {
+      // 一次只推薦一個：先推還沒學過的，不是這個再換下一個
+      const P = WL.before(id).slice().sort((a, c) => WL.stars(WL.find(a.id))[0] - WL.stars(WL.find(c.id))[0]); let n = 0;
       const d = document.createElement('dialog'); d.className = 'helpd'; d.setAttribute('aria-labelledby', 'hd-t');
-      d.innerHTML = `<div class="g-head"><h2 id="hd-t">跟不上沒關係</h2><button type="button" class="ib" data-x aria-label="關閉">${WL.icon('x')}</button></div><div class="say">${WL.bird('think')}<p>可能是少了前面的一小塊。選一個走回去看，學完再走回來，這裡會幫你記住第 ${at} 步。</p></div>
-        <ul class="plist">${WL.before(id).map((q, i) => `<li><button type="button" data-i="${i}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.glyph(q.id)}</svg></i><span><b>${WL.esc(WL.spotName(q.id))}${WL.baseId(id) === q.id ? '（簡單）' : ''}</b><small>${WL.esc(q.why)}</small></span>${WL.icon('next')}</button></li>`).join('')}</ul><a class="link" href="#home-${id}">在地圖上看這些概念怎麼連</a>`;
-      document.body.appendChild(d); d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d || e.target.closest('[data-x],a')) d.close(); };
-      d.querySelectorAll('[data-i]').forEach(n => { n.onclick = () => { const q = WL.before(id)[n.dataset.i]; d.close(); WL.detour(id, at, q.id, q.step); }; }); d.showModal();
+      const paint = () => {
+        const q = P[n]; d.innerHTML = `<div class="g-head"><h2 id="hd-t">跟不上沒關係</h2><button type="button" class="ib" data-x aria-label="關閉">${WL.icon('x')}</button></div>
+          <div class="say">${WL.bird('think')}<p>是不是這裡還不熟？<br><b>${WL.esc(q.why)}</b></p></div><button type="button" class="btn big wide" data-go>走回${WL.esc(WL.spotName(q.id))}${WL.baseId(id) === q.id ? '（簡單版）' : ''}看一下${WL.icon('next')}</button><p class="hdn">學完按「走回」，就會回到這裡的第 ${at} 步。</p>${P.length > 1 ? '<button type="button" class="link" data-nx>不是這個，換一個</button>' : ''}`;
+        d.querySelector('[data-go]').onclick = () => { d.close(); WL.detour(id, at, q.id, q.step); }; const x = d.querySelector('[data-nx]'); if (x) x.onclick = () => { n = (n + 1) % P.length; paint(); };
+      };
+      document.body.appendChild(d); d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; paint(); d.showModal();
     };
   };
 })();
@@ -2770,6 +2782,7 @@ WL.lessons = [
     const Ls = tier === 2 ? WL.lessons2 : WL.lessons, no = id => WL.lessons.findIndex(L => L.id === id) + 1, LV = id => WL.find(BL(id) + sx) || WL.find(BL(id)), ready = id => tier === 1 || !!WL.find(BL(id) + '2'), full = id => ready(id) && tier === 1 && WL.stars(LV(id)).every(Boolean), got = id => ready(id) && !!WL.stars(LV(id))[0], K = WL.COURSE;
     const nx = Ls.find(L => !WL.stars(L)[0]) || (tier === 1 && Ls.find(L => !full(L.id))) || null, begun = Object.values(store.get().levels).some(s => s.predict != null), bk = WL.backTo && WL.backTo(), n = Ls.filter(L => got(L.id)).length;
     const cta = bk ? { id: bk.id, href: `#level-${bk.id}-${bk.at}`, t: `走回去：${WL.spotName(bk.id)} 第 ${bk.at} 步` } : nx ? { id: BL(nx.id), href: `#home-${nx.id}`, t: `${begun ? '下一站' : '第一站'}：${WL.spotName(BL(nx.id))}` } : { id: null, href: '#vault', t: '前往火箭發射台' }; if (bk) cta.id = BL(bk.id);
+    let ask = false; try { ask = !pick && WL.canFull && !WL.isFull() && !sessionStorage.getItem('gp_start'); } catch (e) {}      // 這個分頁第一次打開時，先問要不要全螢幕
     root.innerHTML = `<div class="lake"><h1 class="sr" tabindex="-1">${esc(K.lake.title)}</h1>
       <div class="world" style="width:${D.w}px;height:${D.h}px">${scenery()}
         <svg class="ways" viewBox="0 0 ${D.w} ${D.h}" aria-hidden="true">${ways.map((w, i) => { const q = lineOf(w); if (q.length < 2) return ''; const e = q[q.length - 1], r = q[Math.max(0, q.length - 4)], an = Math.atan2(e[1] - r[1], e[0] - r[0]) * 180 / Math.PI; return `<g data-i="${i}" class="${LV(w.a).ch === LV(w.b).ch ? '' : 'far'}" style="--c:${COL[LV(w.a).ch - 1]}"><path d="M${q.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L')}"/><path class="hd" transform="translate(${f1(e[0])} ${f1(e[1])}) rotate(${f1(an)})" d="M-3 -8L11 0L-3 8z"/></g>`; }).join('')}</svg>
@@ -2777,28 +2790,26 @@ WL.lessons = [
         ${WL.lessons.map(L => { const s = P(L.id); return `<button type="button" class="spot ${ready(L.id) ? '' : 'soon'} ${full(L.id) ? 'full' : got(L.id) ? 'got' : ''} ${cta.id === L.id ? 'nx' : ''}" data-id="${L.id}" style="left:${s[0]}px;top:${s[1]}px;--c:${COL[L.ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${D.glyph[L.id]}</svg></i><span>${esc(s[2])}</span></button>`; }).join('')}
         <a class="rk" href="#vault" style="left:${D.vault[0]}px;top:${D.vault[1]}px"><svg viewBox="0 0 60 96" aria-hidden="true"><path d="M30 4Q48 24 46 62H14Q12 24 30 4z" fill="#fff" stroke="#5B50B8" stroke-width="3"/><circle cx="30" cy="36" r="8" fill="#9CCBF2" stroke="#5B50B8" stroke-width="3"/><path d="M14 48L3 68L15 64M46 48L57 68L45 64M20 62h20l-4 9H24z" fill="#FF793F" stroke="#5B50B8" stroke-width="3" stroke-linejoin="round"/></svg><span>火箭發射台</span></a>
         <div class="bird"><i class="float"></i><div class="bd"></div>${begun ? '' : `<p class="tipl">${esc(K.lake.tip)}</p>`}</div></div>
-      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>${tier === 2 ? '普通版：' : ''}走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft" href="#list">${icon('list')}<span>清單</span></a></div>
+      <div class="bar"><div class="who"><b>${esc(K.lake.title)}</b><span>${tier === 2 ? '普通版：' : ''}走過 ${n} / ${Ls.length} 個地方</span></div><a class="btn" href="${cta.href}" data-cta>${esc(cta.t)}${icon('next')}</a><button type="button" class="btn soft" data-all aria-pressed="false">${icon('share')}<span>概念地圖</span></button><a class="btn soft ico" href="#list" title="照順序的清單" aria-label="照順序的清單">${icon('list')}</a></div>
       <div class="tiers" role="radiogroup" aria-label="難度">${TIER.map((q, i) => `<button type="button" role="radio" data-t="${i + 1}" aria-checked="${tier === i + 1}" ${q[2] ? 'class="lk"' : ''} title="${q[1]}">${q[2] ? icon('lock') : ''}${q[0]}</button>`).join('')}</div>
-      <div class="zoom"><button type="button" data-z="1.3" aria-label="放大">＋</button><button type="button" data-z=".77" aria-label="縮小">－</button><button type="button" data-f aria-label="全螢幕">${icon('full')}</button></div>
-      <aside class="card" hidden aria-live="polite"></aside></div>`;
+      <div class="zoom"><button type="button" data-z="1.3" aria-label="放大">＋</button><button type="button" data-z=".77" aria-label="縮小">－</button></div>
+      <aside class="card" hidden aria-live="polite"></aside>${ask ? `<div class="start"><div>${WL.bird('joy')}<h2>${esc(K.lake.title)}</h2><p>全螢幕看得最清楚，隨時可以離開。</p><button type="button" class="btn big" data-go="1">${icon('full')}全螢幕開始</button><button type="button" class="link" data-go="0">先不用全螢幕</button></div></div>` : ''}</div>`;
     const el = $('.lake', root), world = $('.world', root), card = $('.card', root), bird = $('.bird', root), bd = $('.bd', bird), water = $('#lkpath', root);
     let s = 1, ox = 0, oy = 0, fit = 1, W = 0, H = 0, raf = 0, cam = null, sel = null, walk = null, keys = {}, last = 0, face = '', dead = false;
 
     // ---------- 鏡頭 ----------
-    const wide = () => W >= 900, room = () => { if (card.hidden) return [0, 0]; return wide() ? [(card.classList.contains('left') ? 1 : -1) * (card.offsetWidth + 24), 0] : [0, card.offsetHeight]; };
+    const wide = () => W >= 900, room = () => card.hidden ? 0 : card.offsetHeight + (wide() ? 24 : 0);
     /** 地圖能移動的範圍 [左右最小, 最大, 上下最小, 最大]；說明卡打開時多讓一點，選到的地方才不會被蓋住 */
     const range = () => {
-      const vw = D.w * s, vh = D.h * s, h = H - pad(), q = room(), cw = !card.hidden && wide() ? card.offsetWidth + 14 : 0, left = card.classList.contains('left');
-      let x0 = Math.min(0, W - vw), x1 = Math.max(0, W - vw); if (vw <= W) x0 = x1 = (W - vw) / 2;
-      if (cw && left) { x1 = Math.max(x1, Math.min(cw, W - vw + 60)); if (vw <= W) x0 = x1; } else if (cw) { x0 = Math.min(x0, Math.max(W - cw - vw, -60)); if (vw <= W) x1 = x0; }
-      let y0 = Math.min(0, h - vh), y1 = 0; if (vh <= h) y0 = y1 = (h - vh) / 2; if (q[1]) y0 = Math.min(y0, H - q[1] - vh); return [x0, x1, y0, y1];
+      const vw = D.w * s, vh = D.h * s, h = H - pad(), q = room(), x = (W - vw) / 2; let y0 = Math.min(0, h - vh), y1 = 0; if (vh <= h) y0 = y1 = (h - vh) / 2; if (q) y0 = Math.min(y0, H - q - vh);
+      return vw <= W ? [x, x, y0, y1] : [W - vw, 0, y0, y1];
     };
     const hold = p => { const r = range(); return [Math.min(r[1], Math.max(r[0], p[0])), Math.min(r[3], Math.max(r[2], p[1]))]; };
     const pad = () => wide() ? 76 : 0;      // 桌機底部列佔的高度，地圖不會被它蓋住
     const paint = () => { if (!cam) [ox, oy] = hold([ox, oy]); world.style.setProperty('--ls', Math.min(1.450, Math.max(1, .9 / s)).toFixed(3)); world.style.transform = `translate(${f1(ox)}px,${f1(oy)}px) scale(${s.toFixed(4)})`; };
     const size = () => { const r = el.getBoundingClientRect(), first = !W; if (!r.width) return; const mid = [(W / 2 - ox) / s, (H / 2 - oy) / s]; W = r.width; H = r.height; fit = Math.max(wide() ? .58 : .68, Math.min(W / D.w, (H - pad()) / D.h)); const keep = !first && Math.abs(s - fit) > .001 && s > fit; if (!keep) s = fit; if (first) look(here, true); else { ox = W / 2 - mid[0] * s; oy = H / 2 - mid[1] * s; paint(); } };
     /** 把世界座標 p 帶到畫面中間（說明卡沒蓋到的那一塊） */
-    const look = (p, now) => { const q = room(), cx = (W + q[0]) / 2, cy = (H - q[1]) / 2, to = hold([cx - p[0] * s, cy - p[1] * s]); if (now || WL.reduced()) { [ox, oy] = to; cam = null; paint(); } else cam = to; };
+    const look = (p, now) => { const cx = W / 2, cy = (H - room()) / 2, to = hold([cx - p[0] * s, cy - p[1] * s]); if (now || WL.reduced()) { [ox, oy] = to; cam = null; paint(); } else cam = to; };
     // 縮放停下來後，讓瀏覽器用新的大小重畫一次，字才不會糊
     let ct = 0; const crisp = () => { clearTimeout(ct); ct = setTimeout(() => { el.classList.add('crisp'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('crisp'))); }, 180); };
     const zoom = (k, x, y) => { const z = Math.min(1.900, Math.max(Math.min(fit, Math.max(.5, W / D.w)), s * k)), wx = (x - ox) / s, wy = (y - oy) / s; s = z; ox = x - wx * s; oy = y - wy * s; cam = null; paint(); crisp(); };
@@ -2817,17 +2828,16 @@ WL.lessons = [
       el.classList.toggle('focus', !!sel); $$('.spot', root).forEach(b => { const i = b.dataset.id; b.classList.toggle('on', i === sel); b.classList.toggle('pre', pre.includes(i)); b.classList.toggle('aft', aft.includes(i)); });
       $$('.ways g', root).forEach(g => { const w = ways[g.dataset.i]; g.classList.toggle('pre', w.b === sel); g.classList.toggle('aft', w.a === sel); });
     };
-    const chip = (q, back) => `<li><button type="button" data-to="${q.id}" style="--c:${COL[LV(q.id).ch - 1]}"><i><svg viewBox="0 0 48 48" aria-hidden="true">${WL.glyph(q.id)}</svg></i><span><b>${esc(WL.spotName(q.id))}${back && got(q.id) ? '<em>學過了</em>' : ''}</b><small>${esc(q.why)}</small></span></button></li>`;
-    const close = () => { sel = null; card.hidden = true; el.classList.remove('carded', 'cardl'); mark(); if (WL.reduced()) paint(); else cam = hold([ox, oy]); };
+    const close = () => { sel = null; card.hidden = true; el.classList.remove('carded'); mark(); if (WL.reduced()) paint(); else cam = hold([ox, oy]); };
     const open = (id, quiet) => {
-      if (BL(id) !== id) id = BL(id); const lid = id + (ready(id) ? sx : ''), L = LV(id), pre = WL.before(id), aft = WL.next(id), old = sel, p = P(id), st = store.level(lid); sel = id;
-      card.hidden = false; el.classList.add('carded'); { const cut = v => [id, id, id, id, ...pre.map(q => q.id), ...aft.map(q => q.id)].filter(k => v ? P(k)[0] < 500 : P(k)[0] > 1100).length, a = cut(true), z = cut(false), l = a === z ? p[0] > D.w / 2 : a < z;   // 放在比較不會蓋到相關地點的那一邊
-        card.classList.toggle('left', l); el.classList.toggle('cardl', l); } card.style.setProperty('--c', COL[L.ch - 1]);
-      card.innerHTML = `<button type="button" class="cx" aria-label="關閉">${icon('x')}</button><p class="cn">${tier === 2 ? '<b class="tier">' + (ready(id) ? '普通版' : '簡單版') + '</b>' : ''}第 ${no(id)} 關・${esc(WL.spotName(id))}</p><h2>${WL.clause(L.question)}</h2>${ready(id) ? '' : '<p class="soonp">這裡的普通版還在準備，先走簡單版。</p>'}<div class="cgo"><a class="btn" href="#level-${lid}">${got(id) ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a><a class="link" href="#free-${lid}">直接玩實驗</a></div>${tier === 2 && ready(id) ? `<h3 class="hl">這裡會學到</h3><ol class="secs">${WL.teach[lid].steps.map((q, i) => [q.sec, i + 1]).filter(q => q[0]).map(q => `<li><a href="#level-${lid}-${q[1]}">${esc(q[0])}</a></li>`).join('')}</ol>` : ''}
-        ${pre.length ? `<h3 class="hp">先會這些，會比較好懂</h3><ul class="plist">${pre.map(q => chip(q, true)).join('')}</ul>` : '<p class="c0">這裡不用先學別的，可以直接開始。</p>'}
-        ${aft.length ? `<h3 class="ha">學完可以接著去</h3><ul class="plist">${aft.map(q => chip(q)).join('')}</ul>` : ''}
-        <details><summary>這一關的重點</summary><ul class="kc">${(L.top || []).map(q => `<li>${tex(WL.teach[lid].steps[q - 1].note)}</li>`).join('')}</ul></details>`;
-      card.scrollTop = 0; $('.cx', card).onclick = () => { close(); const b = $(`.spot[data-id="${id}"]`, root); if (b) b.focus({ preventScroll: true }); };
+      if (BL(id) !== id) id = BL(id); const lid = id + (ready(id) ? sx : ''), L = LV(id), old = sel, p = P(id), st = store.level(lid), learned = got(id); sel = id;
+      // 只給一個主要按鈕，最多再加一句建議：還沒學的看有沒有漏掉前面的，學過的指出下一個地方
+      const lack = learned ? null : tier === 2 && ready(id) && !WL.stars(WL.find(id))[0] ? { id, easy: 1 } : WL.before(id).find(q => !got(q.id)), then = learned && WL.next(id).find(q => !got(q.id) && ready(q.id));
+      const main = learned && then ? `<button type="button" class="btn big" data-to="${then.id}">接著去${esc(WL.spotName(BL(then.id)))}${icon('next')}</button>` : `<a class="btn big" href="#level-${lid}">${learned ? '再走一次' : st.predict != null ? '繼續學' : '進去學'}${icon('next')}</a>`;
+      const sub = learned && then ? `<a class="link" href="#level-${lid}">再走一次</a>` : !ready(id) ? '<p>這裡的普通版還在準備，先走簡單版。</p>' : lack && lack.easy ? `<p>第一次來？<a class="link" href="#level-${id}">先走簡單版</a></p>` : lack ? `<p>還沒學過${esc(WL.spotName(lack.id))}？<button type="button" class="link" data-to="${lack.id}">先去那裡</button></p>` : '';
+      card.hidden = false; el.classList.add('carded');
+      card.innerHTML = `${WL.bird(learned ? 'joy' : 'teach')}<div class="cb"><p class="cn">${tier === 2 ? '<b class="tier">' + (ready(id) ? '普通版' : '簡單版') + '</b>' : ''}第 ${no(id)} 關・${esc(WL.spotName(id))}</p><h2>${esc(L.question)}</h2>${sub ? `<div class="cs">${sub}</div>` : ''}</div>${main}<button type="button" class="cx" aria-label="關閉">${icon('x')}</button>`;
+      $('.cx', card).onclick = () => { close(); const b = $(`.spot[data-id="${id}"]`, root); if (b) b.focus({ preventScroll: true }); };
       $$('[data-to]', card).forEach(b => { b.onclick = () => open(b.dataset.to); });
       mark(); el.classList.add('used');
       // 兩地之間有概念連線，就沿著那條路走
@@ -2840,7 +2850,7 @@ WL.lessons = [
     // ---------- 操作 ----------
     const ptr = new Map(); let drag = null, pin = 0;
     const local = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom,.tiers')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
+    el.addEventListener('pointerdown', e => { if (e.target.closest('.card,.bar,.zoom,.tiers,.start')) return; ptr.set(e.pointerId, local(e)); if (ptr.size === 1) drag = { p: local(e), ox, oy, moved: false, on: e.target.closest('button,a') }; else { const q = [...ptr.values()]; pin = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (drag) drag.moved = true; } });
     const move = e => {
       if (!ptr.has(e.pointerId)) return; const p = local(e); ptr.set(e.pointerId, p);
       if (ptr.size === 2) { const q = [...ptr.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pin) zoom(d / pin, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); pin = d; return; }
@@ -2855,12 +2865,12 @@ WL.lessons = [
     el.addEventListener('scroll', () => { el.scrollLeft = el.scrollTop = 0; });      // 地圖只靠鏡頭移動，不讓瀏覽器自己捲
     el.addEventListener('focusin', e => { const b = e.target.closest('.spot'); if (b && b.matches(':focus-visible') && b.dataset.id !== sel) look(P(b.dataset.id)); });
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom,.tiers')) { e.preventDefault(); e.stopPropagation(); } }, true);
+    el.addEventListener('click', e => { if (el.dataset.dragged && !e.target.closest('.card,.bar,.zoom,.tiers,.start')) { e.preventDefault(); e.stopPropagation(); } }, true);
     el.addEventListener('wheel', e => { if (e.target.closest('.card')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0014), ...local(e)); }, { passive: false });
     $$('.spot', root).forEach(b => { b.onclick = () => open(b.dataset.id); });
     $$('.place', root).forEach(b => { b.onclick = () => { const c = +b.dataset.ch, first = WL.lessons.find(L => L.ch === c + 1 && !got(L.id)) || WL.lessons.find(L => L.ch === c + 1); open(first.id); }; });
     $$('[data-t]', root).forEach(b => { b.onclick = () => { const i = +b.dataset.t; if (TIER[i - 1][2]) return WL.toast(TIER[i - 1][2]); if (i === tier) return; store.get().tier = i; store.save(); if (location.hash.length > 5 && location.hash !== '#home') location.hash = 'home'; else dispatchEvent(new Event('hashchange')); }; });
-    $$('[data-z]', root).forEach(b => { b.onclick = () => zoom(+b.dataset.z, W / 2, H / 2); }); $('[data-f]', root).onclick = () => WL.fullscreen(el);
+    $$('[data-z]', root).forEach(b => { b.onclick = () => zoom(+b.dataset.z, W / 2, H / 2); });
     $('[data-cta]', root).onclick = e => { if (cta.href.startsWith('#home-')) { e.preventDefault(); open(cta.id); } };
     const all = $('[data-all]', root); all.onclick = () => { const v = !el.classList.contains('all'); el.classList.toggle('all', v); all.setAttribute('aria-pressed', v); el.classList.add('used'); if (v && sel) close(); if (v) { s = Math.min(fit, Math.max(.5, W / D.w)); look(W / D.w < .5 ? here : [D.w / 2, D.h / 2], true); } else { s = fit; look(here, true); } crisp(); };
     const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -2874,6 +2884,7 @@ WL.lessons = [
       const ks = Object.keys(keys); if (ks.length) { let dx = 0, dy = 0; ks.forEach(k => { dx += DIR[k][0]; dy += DIR[k][1]; }); const m = Math.hypot(dx, dy) || 1, p = [Math.min(D.w - 20, Math.max(20, here[0] + dx / m * 300 * dt)), Math.min(D.h - 6, Math.max(70, here[1] + dy / m * 300 * dt))]; put(p, Math.abs(Math.sin(t / 90)) * 9); look(p); return; }
       if (walk) { walk.t = Math.min(1, walk.t + dt / walk.d); const u = walk.t, e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, q = walk.f(e), z = Math.min(1, e * 5), p = [lerp(walk.from[0], q[0], z), lerp(walk.from[1], q[1], z)]; put(p, wet(p) ? 0 : Math.abs(Math.sin(u * walk.d * 11)) * 11); if (walk.t >= 1) { const w = walk; walk = null; put(w.to); if (w.end) w.end(); } }
     };
+    $$('[data-go]', root).forEach(b => { b.onclick = () => { try { sessionStorage.setItem('gp_start', '1'); } catch (e) {} if (b.dataset.go === '1') WL.fullPage(); $('.start', root).remove(); }; });
     if (!here) here = stand(cta.id || 'scale');
     const ob = new ResizeObserver(size); mood('happy'); put(here); size(); ob.observe(el);
     if (pick && P(pick)) open(pick, true); mark(); raf = requestAnimationFrame(tick);
@@ -3913,13 +3924,13 @@ WL.lessons = [
     const L = WL.find(id), base = L.base || id, no = WL.lessons.findIndex(x => x.id === base) + 1, ST = L.tier ? STEPS.slice(0, 2) : STEPS, T = WL.teach[id].steps, save = () => WL.store.level(id);
     let step = 0, S = null, off = [], resume = -1;
     const doneOf = () => [save().predict != null, WL.stars(L)[0], save().ex, save().op && save().quiz].slice(0, ST.length);
-    root.innerHTML = `<div class="wrap level">
-      <header class="lv-head"><div><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}${WL.viewLake ? '回山中湖' : '學習路線'}</a><h1 tabindex="-1">${WL.clause(L.question)}${WL.spark}</h1><p>${L.tier ? '<b class="tier">普通版</b>' : ''}第 ${no} 關・${esc(L.title)}。目標：${esc(L.goal)}</p></div>
-        <ol class="steps">${ST.map((s, i) => `<li><button type="button" data-s="${i}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol></header>
-      <section class="bench"><div class="coach" hidden></div><div class="stage"></div><aside class="panel"><div class="pb"></div><div class="pf"></div></aside></section><p class="foot-note"></p></div>`;
-    const co = $('.coach', root), bench = $('.bench', root), size = () => bench.style.setProperty('--ch', (co.hidden ? 0 : co.offsetHeight + 16) + 'px'), ro = new ResizeObserver(size); ro.observe(co);
-    /** 水宮鳥老師：固定在實驗台正上方說明這一步；不需要時收起來 */
-    const coach = (mood, html, title, side) => { co.hidden = !mood; co.innerHTML = mood ? `${WL.bird(mood)}<div class="bub">${title ? `<h2 class="st-t">${title}</h2>` : ''}<p>${html}</p></div>${side ? `<div class="cp">${side}</div>` : ''}` : ''; size(); };
+    root.innerHTML = `<div class="wrap level fit grow">
+      <header class="lv-head"><a class="crumb" href="#home${WL.viewLake ? '-' + id : ''}">${icon('back')}<span>${WL.viewLake ? '回地圖' : '回首頁'}</span></a><h1 tabindex="-1">${L.tier ? '<b class="tier">普通版</b>' : ''}第 ${no} 關　${esc(L.question)}</h1><div class="cp"></div>
+        <ol class="steps">${ST.map((s, i) => `<li><button type="button" data-s="${i}" title="${s[0]}">${icon(s[1])}<span>${s[0]}</span></button></li>`).join('')}</ol><button type="button" class="ib fp" data-fp>${icon('full')}<span>${WL.isFull() ? '離開全螢幕' : '全螢幕'}</span></button></header>
+      <section class="bench"><div class="stage"></div><p class="foot-note"></p><aside class="panel"><div class="pb"></div><div class="pf"></div></aside><div class="coach" hidden></div></section></div>`;
+    const co = $('.coach', root), cp = $('.cp', root);
+    /** 水宮鳥老師：固定在畫面最下方的對話框。ok 是學會之後的稱讚；side 是上方的進度；help 是「跟不上」那一列 */
+    const coach = (mood, html, title, side, ok) => { co.hidden = !mood; co.classList.toggle('ok', !!ok); if (side != null) cp.innerHTML = side; co.innerHTML = mood ? `${WL.bird(mood)}<div class="bub"><div class="bh">${title ? `<h2 class="st-t">${title}</h2>` : ''}<div class="cpb"></div></div><p>${html}</p></div>` : ''; };
     const stage = $('.stage', root), pb = $('.pb', root), pf = $('.pf', root);
     const NOTE = '這張圖畫的是這一題的情況，大小沒有按比例。', noteOf = t => { $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(t)}</span>`; };
     const clean = () => { off.forEach(f => f()); off = []; if (S) { S.was(false); S.mute(); } if ($('.fig', stage)) { WL.figOff(stage); if (S) { S.pause(false); noteOf(S.lab.note); } } };
@@ -3933,7 +3944,6 @@ WL.lessons = [
       clean(); step = n; $$('.steps button', root).forEach((b, i) => { b.setAttribute('aria-current', i === n ? 'step' : 'false'); b.classList.toggle('done', doneOf()[i]); });
       if (S) { S.lab.targets = null; S.lab.see = null; S.inputs = []; S.slow(false); }
       [guess, () => learn(), example, challenge][n](); pb.scrollTop = 0;
-      if (innerWidth < 900) { const y = $('.bench', root).getBoundingClientRect().top + scrollY - 68; if (scrollY > y) scrollTo({ top: y }); }
     };
     const compare = () => {
       const g = save().predict; if (g == null) return '';
@@ -3946,16 +3956,15 @@ WL.lessons = [
       if (S) { S.destroy(); S = null; } $('.foot-note', root).innerHTML = '';
       if (L.tier) { needLab(); S.preset(L.predict.setup); S.lab.see = L.predict.see || []; S.pause(false); S.changed(); }      // 普通版直接用這一關的實驗台當題目的圖
       else { stage.classList.add('scene'); stage.innerHTML = `${WL.art[base]}<p>先猜，再動手</p>`; }
-      coach('think', esc(L.predict.story)); pb.innerHTML = `${askq(esc(L.predict.q), '換你猜')}<div class="opts">${L.predict.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><p class="note" aria-live="polite"></p>`;
-      const paint = () => { const g = save().predict; $$('.opt', pb).forEach((b, i) => b.setAttribute('aria-pressed', g === i)); $('.note', pb).textContent = g == null ? '猜錯沒關係，後面會一步一步找到答案。' : '記下來了。學到那一步時，我們再拿出來看。'; foot('一步步找答案', g != null, () => go(1)); };
+      coach('think', esc(L.predict.story), esc(L.question), ''); pb.innerHTML = `${askq(esc(L.predict.q), '換你猜')}<div class="opts">${L.predict.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><p class="note" aria-live="polite"></p>`;
+      const paint = () => { const g = save().predict; $$('.opt', pb).forEach((b, i) => b.setAttribute('aria-pressed', g === i)); $('.note', pb).textContent = g == null ? `猜錯沒關係，後面會一步一步找到答案。這一關的目標：${L.goal}` : '記下來了。學到那一步時，我們再拿出來看。'; foot('一步步找答案', g != null, () => go(1)); };
       $$('.opt', pb).forEach((b, i) => { b.onclick = () => { WL.store.set(id, { predict: i }); paint(); }; }); paint();
     }
 
-    /** 每一步開始時，把實驗台整個帶進畫面 */
-    const toBench = () => { if (!document.fullscreenElement && !$('.fake-full')) scrollTo({ top: $('.bench', root).getBoundingClientRect().top + scrollY - (innerWidth >= 900 ? 88 : 68) }); };
+    /** 每一步開始時，作答區回到最上面；手機上表格太高就直接捲到題目 */
+    const toBench = () => { const a = $('.askq, .task', pb); pb.scrollTop = 0; if (a && innerWidth < 900 && a.getBoundingClientRect().bottom + 60 > pb.getBoundingClientRect().bottom) pb.scrollTop = a.getBoundingClientRect().top - pb.getBoundingClientRect().top - 10; };
     const mark = () => $$('.steps button', root).forEach((b, i) => b.classList.toggle('done', doneOf()[i]));
     const boardOf = lines => `<div class="board" aria-live="polite">${lines.map(x => `<p>${tex(x)}</p>`).join('')}</div>`;
-    const praise = t => `<div class="good">${WL.bird('joy')}<p>${tex(t)}</p></div>`;
     const reveal = n => n.scrollIntoView({ block: 'nearest', behavior: WL.reduced() ? 'auto' : 'smooth' });
     /** 一題選擇：選錯時給針對那個選項的引導，可以一直重選；選對才往下 */
     const choose = (box, a, ok) => {
@@ -3985,11 +3994,11 @@ WL.lessons = [
       if (seq && st.keep) { const d = Object.entries(st.set || {}).filter(([k, v]) => lab.p[k] !== v); if (d.length) S.set(Object.fromEntries(d)); }
       else S.preset(Object.assign({}, ...T.slice(b, at + 1).map(x => x.set || {}))); S.pause(false); S.slow(!!st.slow); lab.see = (st.see || []).slice(); lab.seen = {}; if (st.init) st.init(lab);
       if (lab.warm && !(seq && st.keep) && !lab.on('front')) for (let i = 0; i < lab.warm * 60; i++) lab.update(1 / 60);   // 一開始就有波可以看
-      coach('teach', tex(st.say), esc(st.t), `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>${WL.helpRow ? `<div class="cpb">${WL.helpRow(id, at + 1)}</div>` : ''}`); if (WL.helpBind) WL.helpBind(co, id, at + 1);
+      coach('teach', tex(st.say), esc(st.t), `<div class="st-top"><b>${esc(sec)}</b><span>第 ${at + 1} 步，共 ${total} 步</span></div><div class="track">${T.map((x, i) => `<button type="button" class="${i < save().learn ? 'ok' : ''} ${i === at ? 'on' : ''} ${x.sec && i ? 'gap' : ''}" aria-label="第 ${i + 1} 步：${esc(x.t)}"></button>`).join('')}</div>`); const help = () => { if (WL.helpRow) { $('.cpb', co).innerHTML = WL.helpRow(id, at + 1); WL.helpBind(co, id, at + 1); } }; help();
       pb.innerHTML = `${st.tab ? `<div class="tab">${tableOf(recOf(st.tab), recOf(st.tab).rows.map((r, i) => (tabs[st.tab] || [])[i] || r.def))}</div>` : ''}<div class="act"></div><div class="ctls"></div><div class="act2"></div><div class="fb" aria-live="polite"></div>`;
       const act = $('.act', pb), act2 = $('.act2', pb), fb = $('.fb', pb);
       if (st.ctl && st.ctl.length) WL.controls($('.ctls', pb), S, st.ctl, true); else { S.inputs = []; $('.ctls', pb).remove(); } S.changed(); S.was(st.was);
-      $$('.track button', co).forEach((n, i) => { n.onclick = () => learn(i); });
+      $$('.track button', cp).forEach((n, i) => { n.onclick = () => learn(i); });
       // 這一步要操作的控制項發亮，學生碰過就停
       const ctls = $('.ctls', pb), glow = v => ctls && ctls.classList.toggle('go', v); if (ctls && (st.do || st.rec || st.wait)) { glow(true); ctls.addEventListener('pointerdown', () => glow(false), { once: true }); ctls.addEventListener('input', () => glow(false), { once: true }); }
       const bar = () => {
@@ -3999,7 +4008,7 @@ WL.lessons = [
       };
       const done = () => {
         if (ok) return; ok = true; glow(false); if (save().learn < at + 1) WL.store.set(id, { learn: at + 1 }); if (st.after) lab.see.push(...st.after); if (st.run) st.run(lab, S); S.changed(); mark();
-        fb.innerHTML = praise(st.got) + (st.cmp ? compare() : ''); $$('.track button', co)[at].classList.add('ok'); bar(); setTimeout(() => fb.isConnected && reveal(fb), 60);
+        coach('joy', tex(st.got), '學會了！', null, true); help(); fb.innerHTML = st.cmp ? compare() : ''; $$('.track button', cp)[at].classList.add('ok'); bar(); setTimeout(() => fb.isConnected && reveal(fb), 60);
       };
       bar();
       if (st.ask && !st.wait) choose(act, st.ask, done);
@@ -4027,7 +4036,7 @@ WL.lessons = [
     /** 學完：把自己找到的規律列成筆記 */
     function recap() {
       S.lab.see = null; if (WL.teach[id].end) S.preset(WL.teach[id].end); else S.reset(); S.slow(false); S.inputs = []; toBench(); WL.confetti();
-      coach('joy', '這些都是你一步一步找出來的。', '我的筆記'); pb.innerHTML = `${WL.teach[id].sheet ? `<a class="btn soft wide shb" href="#know-${WL.teach[id].sheet}">${icon('book')}打開${esc(WL.COURSE.sheets[WL.teach[id].sheet].title)}</a>` : ''}<ol class="notes">${T.map((x, i) => x.note ? `<li><button type="button" data-n="${i}">${tex(x.note)}</button></li>` : '').join('')}</ol><p class="note">想不起來的，點一下就會回到那一步。</p>`;
+      coach('joy', '這些都是你一步一步找出來的。想不起來的，點一下就會回到那一步。', '我的筆記', ''); pb.innerHTML = `${WL.teach[id].sheet ? `<a class="btn soft wide shb" href="#know-${WL.teach[id].sheet}">${icon('book')}打開${esc(WL.COURSE.sheets[WL.teach[id].sheet].title)}</a>` : ''}<ol class="notes">${T.map((x, i) => x.note ? `<li><button type="button" data-n="${i}">${tex(x.note)}</button></li>` : '').join('')}</ol>`;
       $$('[data-n]', pb).forEach(n => { n.onclick = () => learn(+n.dataset.n); }); L.tier ? foot('回山中湖，看接著學什麼', true, () => { location.hash = 'home-' + id; }) : foot('帶我解一題', true, () => go(2));
     }
 
@@ -4035,9 +4044,9 @@ WL.lessons = [
     function example() {
       needLab(); const E = WL.teach[id].ex, X = WL.exampleOf(E); if (!X) return go(3);
       S.inputs = []; S.preset(E.set || {}); S.lab.see = E.see || []; S.pause(false); S.slow(false); S.changed(); fig('ex'); toBench();
-      coach('teach', '先讀題目，再跟著我一行一行做。', esc(X.title)); pb.innerHTML = `<div class="given"><b>題目</b><p>${tex(X.given)}</p></div><div class="act"></div><div class="fb" aria-live="polite"></div>`;
+      coach('teach', '先讀題目，再跟著我一行一行做。', esc(X.title), ''); pb.innerHTML = `<div class="given"><b>題目</b><p>${tex(X.given)}</p></div><div class="act"></div><div class="fb" aria-live="polite"></div>`;
       foot('一行一行做完', false, () => go(3), true);
-      derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); WL.figDone(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p><b>完成！</b><br>${tex(X.result)}</p></div>`; foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); }, WL.figStep);
+      derive($('.act', pb), E.lines, () => { WL.store.set(id, { ex: true }); mark(); S.lab.see = E.after || E.see || []; S.changed(); WL.figDone(); coach('joy', tex(X.result), '完成！', null, true); foot('換我自己來', true, () => go(3)); setTimeout(() => reveal($('.fb', pb)), 60); }, WL.figStep);
     }
 
     // ④ 挑戰：先在實驗台做到，再回答題庫題
@@ -4045,13 +4054,13 @@ WL.lessons = [
       needLab(); const lab = S.lab, op = L.op, Q = WL.questionsOf(L);
       const doOp = () => {
         clean(); S.base = Object.assign({}, lab.p, op.setup); if (op.targets) lab.targets = op.targets; if (op.clear) op.clear(lab); S.reset();
-        coach('happy', '換你自己來，用剛才學到的做到它。'); pb.innerHTML = `${task(esc(op.text), '挑戰')}<p class="prog" aria-live="polite"></p><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}給我提示</summary><p>${esc(op.hint)}</p></details><div class="fb" aria-live="polite"></div>`;
+        coach('happy', '換你自己來，用剛才學到的做到它。', '挑戰', ''); pb.innerHTML = `${task(esc(op.text), '挑戰')}<p class="prog" aria-live="polite"></p><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}給我提示</summary><p>${esc(op.hint)}</p></details><div class="fb" aria-live="polite"></div>`;
         WL.controls($('.ctls', pb), S, op.controls); foot('達成後繼續', false, () => ask(0), true); setTimeout(toBench, 0);
         let held = 0, done = false;
         off.push(S.onTick(l => {
           if (done) return; if (op.prog) { const t = op.prog(l); if ($('.prog', pb).textContent !== t) $('.prog', pb).textContent = t; }
           held = op.test(l) ? held + 1 : 0; if (held < 4) return;
-          done = true; $('.task', pb).classList.add('ok'); WL.store.set(id, { op: true }); WL.confetti(); mark(); $('.fb', pb).innerHTML = `<div class="good">${WL.bird('joy')}<p>${esc(op.done)}</p></div>`; foot('換你回答問題', true, () => ask(0));
+          done = true; $('.task', pb).classList.add('ok'); WL.store.set(id, { op: true }); WL.confetti(); mark(); coach('joy', esc(op.done), '做到了！', null, true); foot('換你回答問題', true, () => ask(0));
         }));
       };
       const ask = i => { clean(); coach(); lab.targets = null; if (i >= Q.length) return finish(); resume = i; fig(Q[i].no); setTimeout(toBench, 0); WL.quiz(pb, foot, Q[i], i, Q.length, id, () => { const need = Q.filter(x => !x.bonus); if (need.every(x => (WL.store.get().quiz[x.key] || {}).ok) && !save().quiz) { WL.store.set(id, { quiz: true }); } mark(); ask(i + 1); }, k => { const n = T.findIndex(x => x.key === k); $$('.steps button', root).forEach((b, q) => b.setAttribute('aria-current', q === 1 ? 'step' : 'false')); step = 1; learn(n); const f = $('.mini', pf); if (f) { const r = node('<button type="button" class="link">回到題目</button>'); r.onclick = () => go(3); f.prepend(r); } }); };
@@ -4067,9 +4076,9 @@ WL.lessons = [
     }
 
     $$('.steps button', root).forEach((b, i) => { b.onclick = () => go(i); });
-    const s = save(); if (at > 0 && at <= T.length) { go(1); learn(at - 1); } else go(s.predict == null ? 0 : s.learn < T.length && !(s.had && s.ex) ? 1 : !s.ex ? 2 : 3);
+    const s = save(); if (at > 0 && at <= T.length) { go(1); learn(at - 1); } else if (L.tier && s.learn >= T.length) { go(1); recap(); } else go(s.predict == null ? 0 : s.learn < T.length && !(s.had && s.ex) ? 1 : !s.ex ? 2 : 3);
     if (step > 0) requestAnimationFrame(toBench);                    // 接著上次的進度時，直接看到老師的指示
-    return () => { ro.disconnect(); clean(); };
+    return () => clean();
   };
 
   // ---------- 題庫題 ----------
@@ -4102,10 +4111,10 @@ WL.lessons = [
   // ---------- 自由實驗：給老師投影、學生隨手玩 ----------
   WL.viewFree = (root, id) => {
     const L = WL.find(id) || WL.lessons[0], CH = WL.COURSE.chapters;
-    root.innerHTML = `<div class="wrap level"><header class="lv-head"><div><h1 tabindex="-1">自由實驗${WL.spark}</h1><p>${esc(L.question)}直接拖、直接調，自己找答案。</p></div></header>
-      ${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x.id === (L.base || L.id) ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav>
-      <section class="bench"><div class="stage"></div><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${(L.tries || ['換一個實驗台', '每個滑桿都拉拉看']).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
-      <div class="pf flat"><a class="btn next" href="#level-${L.id}">照步驟學這一關${icon('next')}</a></div></aside></section><p class="foot-note"></p></div>`;
+    root.innerHTML = `<div class="wrap level free grow"><header class="lv-head"><div><h1 tabindex="-1">自由實驗${WL.spark}</h1><p>${esc(L.question)}直接拖、直接調，自己找答案。</p></div></header>
+      <div class="fnav">${CH ? `<nav class="chnav" aria-label="章節">${CH.map((c, k) => { const f = WL.lessons.find(x => x.ch === k + 1); return `<a href="#free-${f.id}" ${L.ch === k + 1 ? 'aria-current="true"' : ''}>第 ${k + 1} 章</a>`; }).join('')}</nav>` : ''}<nav class="picker" aria-label="選擇實驗台">${WL.lessons.filter(x => !CH || x.ch === L.ch).map(x => `<a href="#free-${x.id}" ${x.id === (L.base || L.id) ? 'aria-current="page"' : ''}>${esc(x.title)}</a>`).join('')}</nav></div>
+      <section class="bench"><div class="stage"></div><p class="foot-note"></p><aside class="panel"><div class="pb"><div class="ctls"></div><details class="hint"><summary>${icon('bulb')}可以試什麼？</summary><ul>${(L.tries || ['換一個實驗台', '每個滑桿都拉拉看']).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></div>
+      <div class="pf flat"><a class="btn next" href="#level-${L.id}">照步驟學這一關${icon('next')}</a></div></aside></section></div>`;
     const on = $('.picker [aria-current]', root); on.parentElement.scrollLeft = on.offsetLeft - 40;
     const lab = WL.labs[L.lab](), S = WL.Stage($('.stage', root), lab); $('.foot-note', root).innerHTML = icon('info') + `<span>${esc(lab.note)}</span>`; WL.controls($('.ctls', root), S);
   };
@@ -4216,7 +4225,7 @@ WL.viewVault = root => {
     if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
     const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-    const L = WL.find(id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake);
+    const L = WL.find(id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake); document.documentElement.classList.toggle('on-level', page === 'level' && !!L); document.documentElement.classList.toggle('on-free', page === 'free');
     if (page === 'level' && L && WL.arrive) WL.arrive(id);
     if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
     document.title = (L && !lake ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);

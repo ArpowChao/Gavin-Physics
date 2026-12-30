@@ -20,10 +20,11 @@
         <div class="circles"><button type="button" class="circle" data-t="pause" aria-label="暫停">${WL.icon('pause')}</button><button type="button" class="circle" data-t="full" aria-label="全螢幕">${WL.icon('full')}</button></div>
       </div><canvas role="img"></canvas><div class="readouts"></div>`;
     const cv = $('canvas', host), g = cv.getContext('2d'), ro = $('.readouts', host);
-    let W = 0, H = 0, raf = 0, base0 = null, last = 0, paused = false, slow = false, tick = 0, subs = [];
+    let W = 0, H = 0, Z = 1, raf = 0, base0 = null, last = 0, paused = false, slow = false, tick = 0, subs = [];
     const fit = () => {
       const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-      if (!r.width) return; W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); paint();
+      if (!r.width) return; const k = Math.min(r.width / 820, r.height / 500); Z = !host.closest('.grow') ? 1 : r.width < 520 ? clamp(r.height / 350, .82, 1) : clamp(k, 1, 1.900);      // 滿版時整張圖連字一起放大，實驗台只看到「邏輯大小」
+      W = r.width / Z; H = r.height / Z; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); g.setTransform(d * Z, 0, 0, d * Z, 0, 0); paint();
     };
     const paint = () => { if (!W) return; g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; lab.draw(g, W, H); };
     const showReadouts = () => {
@@ -38,7 +39,7 @@
       if (++tick % 6 === 0) { showReadouts(); subs.forEach(f => f(lab)); }
     };
     const obs = new ResizeObserver(fit); obs.observe(cv);
-    const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / Z, (e.clientY - r.top) / Z]; };
     let drag = false;
     cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); if (lab.down && lab.down(x, y, W, H)) { drag = true; cv.setPointerCapture(e.pointerId); e.preventDefault(); S.changed(); } });
     cv.addEventListener('pointermove', e => { const [x, y] = pos(e); if (drag) { lab.move && lab.move(x, y, W, H); S.changed(); } else cv.style.cursor = lab.hover && lab.hover(x, y, W, H) ? 'grab' : ''; });
@@ -54,7 +55,7 @@
     btn('pause').onclick = () => setPause(!paused);
     const setSlow = v => { slow = v; btn('slow').setAttribute('aria-pressed', v); btn('norm').setAttribute('aria-pressed', !v); };
     btn('slow').onclick = () => setSlow(true); btn('norm').onclick = () => setSlow(false);
-    btn('full').onclick = () => WL.fullscreen(host.closest('.bench') || host);
+    btn('full').onclick = WL.fullPage;
     const key = e => {
       if (e.code === 'Space' && !/^(INPUT|BUTTON|SELECT|TEXTAREA|A|SUMMARY)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); setPause(!paused); }
     };
@@ -79,6 +80,13 @@
     return S;
   };
   WL.stopStage = () => { if (live) live.destroy(); };
+
+  /** 整個網頁全螢幕：換頁、換關都不會跳出來。瀏覽器規定一定要使用者按一下才能進去；iPhone 沒有這個功能，按鈕會藏起來 */
+  const DE = document.documentElement; WL.canFull = !!(DE.requestFullscreen || DE.webkitRequestFullscreen); if (!WL.canFull) DE.classList.add('no-full');
+  WL.isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  WL.fullPage = () => { if (WL.isFull()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document); const r = (DE.requestFullscreen || DE.webkitRequestFullscreen).call(DE); if (r && r.catch) r.catch(() => WL.toast('瀏覽器沒有允許全螢幕，也可以按鍵盤的 F11。')); };
+  const fsc = () => { DE.classList.toggle('is-full', WL.isFull()); $$('[data-fp] span').forEach(n => { n.textContent = WL.isFull() ? '離開全螢幕' : '全螢幕'; }); }; WL.fullSync = fsc; ['fullscreenchange', 'webkitfullscreenchange'].forEach(k => document.addEventListener(k, fsc));
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-fp]')) WL.fullPage(); });
 
   WL.fullscreen = el => {
     if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
