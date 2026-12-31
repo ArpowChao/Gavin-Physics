@@ -9,7 +9,7 @@
     const X = v => b.x + (v - (o.x0 || 0)) / (o.x1 - (o.x0 || 0)) * b.w, Y = v => b.y + b.h - (v - (o.y0 || 0)) / (o.y1 - (o.y0 || 0)) * b.h; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(b.x, b.y, b.w, b.h);
     for (let v = o.x0 || 0; v <= o.x1 + 1e-9; v += o.dx) { pen.line(g, X(v), b.y, X(v), b.y + b.h, '#E4E8F5', 1); pen.text(g, neg(+v.toFixed(2)), X(v), Y(Math.max(0, o.y0 || 0)) + 13, { align: 'center', size: 12.500, color: C.muted }); }
     for (let v = o.y0 || 0; v <= o.y1 + 1e-9; v += o.dy) { pen.line(g, b.x, Y(v), b.x + b.w, Y(v), v ? '#E4E8F5' : '#5B6685', v ? 1 : 2); if (v) pen.text(g, neg(+v.toFixed(2)), b.x - 6, Y(v), { align: 'right', size: 12.500, color: C.muted }); }
-    pen.line(g, b.x, b.y, b.x, b.y + b.h, '#5B6685', 2); pen.text(g, o.yl, b.x + 7, b.y - 11, { size: 13, w: 700, color: o.yc || RED }); pen.text(g, o.xl, b.x + b.w, b.y + b.h + 28, { align: 'right', size: 13, w: 700, color: C.blue }); return { X, Y };
+    pen.line(g, b.x, b.y, b.x, b.y + b.h, '#5B6685', 2); pen.text(g, o.yl, b.x + 7, b.y - 11, { size: 13, w: 700, color: o.yc || RED }); pen.text(g, o.xl, b.x + b.w, b.y + b.h + 36, { align: 'right', size: 13, w: 700, color: C.blue }); return { X, Y };
   };
   const curve = (g, A, f, a, b, col, w) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const t = a + (b - a) * i / 60; g[i ? 'lineTo' : 'moveTo'](A.X(t), A.Y(f(t))); } g.strokeStyle = col; g.lineWidth = w || 4; g.lineJoin = 'round'; g.stroke(); };
   const poly = (g, pts, col) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = col; g.fill(); };
@@ -18,7 +18,7 @@
 
   // ───────── 運動 ─────────
   WL.labs.move2 = () => {
-    let run = false; const TE = { trip: 8, chase: 15, fall: 4, area: 5 };
+    let run = false, turn = 0, was = false; const TE = { trip: 8, chase: 15, fall: 4, area: 5 };
     const lab = WL.lab({
       note: '重力加速度取 10 m/s²，不計空氣阻力。車子和球的大小沒有按比例。',
       p: { mode: 'trip', t: 0, v0: 4, a: 2, ta: 4, vu: 0 },
@@ -34,37 +34,52 @@
       end: () => lab.p.mode === 'fall' ? (lab.p.vu ? lab.p.vu / 5 : 3) : TE[lab.p.mode], over: () => lab.p.t >= lab.end() - .01,
       go() { lab.p.t = 0; run = true; }, reset() { run = lab.p.mode !== 'area'; if (run && lab.p.t >= lab.end()) lab.p.t = 0; },
       onParam(k) { if (k.includes('t')) { run = false; lab.p.t = Math.min(lab.p.t, lab.end()); } else if (k.includes('mode')) { lab.p.t = lab.p.mode === 'area' ? 3 : 0; run = lab.p.mode !== 'area'; } else if (k.includes('vu') || k.includes('ta')) lab.go(); },
-      update(dt) { if (!run || (lab.see && lab.see.includes('hold'))) return; lab.p.t += dt * (lab.p.mode === 'chase' ? 1.700 : lab.p.mode === 'fall' ? .8 : 1.200); if (lab.p.t >= lab.end()) { lab.p.t = lab.end(); run = false; } },
+      // x–t 圖那一步：先讓路從橫的轉成直的，當作圖的直軸，再出發
+      update(dt) { const up = lab.p.mode === 'trip' && lab.on('xt'); if (up && !was) turn = WL.reduced && WL.reduced() ? 1 : 0; was = up; if (up && turn < 1) { turn = Math.min(1, turn + dt / 1.500); return; } if (!run || (lab.see && lab.see.includes('hold'))) return; lab.p.t += dt * (lab.p.mode === 'chase' ? 1.700 : lab.p.mode === 'fall' ? .8 : 1.200); if (lab.p.t >= lab.end()) { lab.p.t = lab.end(); run = false; } },
       x: t => t <= 4 ? 2 * t : 8 - (t - 4), y: t => lab.p.vu ? lab.p.vu * t - 5 * t * t : 45 - 5 * t * t,
       v1: t => lab.p.v0 + lab.p.a * t, dist: () => lab.p.v0 * lab.p.t + .5 * lab.p.a * lab.p.t ** 2,
       thief(t) { const a = lab.p.ta, q = 40 / a; return 250 + (t < q ? .5 * a * t * t : .5 * a * q * q + 40 * (t - q)); }, vth: t => Math.min(40, lab.p.ta * t), gap: t => lab.thief(t) - 40 * t, low: () => lab.gap(40 / lab.p.ta),
       draw(g, W, H) { g.save(); lab[lab.p.mode](g, W, H, W < 520); g.restore(); },
       trip(g, W, H, s) {
-        const t = lab.p.t, pad = s ? 30 : 60, gr = lab.on('xt'), ry = gr ? H * (s ? .36 : .34) : H * .56, X = v => pad + v / 10 * (W - pad * 2); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(10, ry, W - 20, 9, 5); g.fill();
+        if (lab.on('xt')) { lab.xt(g, W, H, s); return; }
+        const t = lab.p.t, pad = s ? 30 : 60, ry = H * .56, X = v => pad + v / 10 * (W - pad * 2); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(10, ry, W - 20, 9, 5); g.fill();
         for (let m = 0; m <= 10; m += 2) { pen.line(g, X(m), ry + 9, X(m), ry + 17, '#8993B0', 2); pen.text(g, m + (m === 10 ? ' m' : ''), X(m), ry + 29, { align: 'center', size: 13, color: C.muted }); }
         const x = lab.x(t); if (lab.on('path')) { const y = ry - (s ? 58 : 78); pen.line(g, X(0), y, X(Math.min(8, 2 * t)), y, C.orange, 6); if (t > 4) { pen.line(g, X(8), y, X(8), y - 15, C.orange, 6); pen.line(g, X(8), y - 15, X(x), y - 15, C.orange, 6); } pen.text(g, `走過的路 ${(t <= 4 ? 2 * t : 8 + t - 4).toFixed(1)} m`, X(0), y - (t > 4 ? 33 : 18), { size: 15, w: 800, color: RED }); }
         if (lab.on('disp') && x > .3) { const y = ry + 50; pen.arrow(g, X(0), y, X(x), y, C.brand, 6); pen.text(g, `位移 ${x.toFixed(1)} m（向右）`, X(0), y + 19, { size: 15, w: 800, color: C.brand }); }
-        car(g, X(x), ry, s ? .72 : .95, C.brand, t >= 8 ? 'happy' : 'joy'); if (!gr) return;
-        const b = { x: pad + 6, y: ry + (lab.on('disp') ? 104 : 76), w: W - pad * 2 - 10 }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 8, dx: 1, y1: 8, dy: 4, xl: 't（秒）', yl: '位置 x（m）' }); curve(g, A, lab.x, 0, Math.min(4, t), C.brand); if (t > 4) curve(g, A, lab.x, 4, t, C.orange); pen.dot(g, A.X(t), A.Y(x), 8, C.orange, '#fff');
+        car(g, X(x), ry, s ? .72 : .95, C.brand, t >= 8 ? 'happy' : 'joy');
+      },
+      xt(g, W, H, s) {
+        const t = lab.p.t, x = lab.x(t), k = 1 - Math.pow(1 - turn, 3), rx = s ? 58 : 118, b = { x: s ? 112 : 218, y: s ? 78 : 92 }; b.w = W - b.x - (s ? 22 : 48); b.h = H - b.y - (s ? 48 : 58);
+        g.globalAlpha = k * k; const A = axes(g, b, { x1: 8, dx: 1, y1: 8, dy: 2, xl: 't（秒）', yl: '位置 x（m）' }); g.globalAlpha = 1;
+        // 路：以起點為軸，從水平轉到鉛直；轉好以後刻度和直軸一樣高
+        const th = k * Math.PI / 2, L = (W - rx - 70) / 8 * (1 - k) + b.h / 8 * k, P = m => [rx + m * L * Math.cos(th), A.Y(0) - m * L * Math.sin(th)], n = [Math.sin(th), Math.cos(th)], w = s ? 13 : 17;
+        g.save(); g.lineCap = 'round'; pen.line(g, ...P(0), ...P(8.300), '#D5DBEE', w * 2); g.restore(); pen.line(g, ...P(0), ...P(8.300), '#fff', 2.500, [10, 10]);
+        for (let m = 0; m <= 8; m += 2) { const [px, py] = P(m), q = w + 6; pen.line(g, px - n[0] * w, py + n[1] * w, px - n[0] * q, py + n[1] * q, '#8993B0', 2); pen.text(g, m ? m + ' m' : '起點', px - n[0] * (q + 4), py + n[1] * (q + 12), { align: k > .5 ? 'right' : 'center', size: s ? 12 : 13, color: C.muted }); }
+        const [bx, by] = P(x);
+        if (turn >= 1) {
+          pen.line(g, bx + 20, by, A.X(t), by, C.orange, 2.500, [6, 6]); pen.now(g, A.X(t), by, A.Y(0), t);
+          curve(g, A, lab.x, 0, Math.min(4, t), C.brand); if (t > 4) curve(g, A, lab.x, 4, t, C.orange); pen.dot(g, A.X(t), by, 8, C.orange, '#fff');
+        }
+        const z = s ? 44 : 58; WL.drawBird(g, t >= 8 ? 'happy' : 'joy', bx, by + z * .46, z);
         if (lab.on('sl') && t >= 8) { pen.text(g, '往右上斜', A.X(1.200), A.Y(5.600), { align: 'center', size: 14, w: 800, color: C.brand }); pen.text(g, '往右下斜', A.X(6.700), A.Y(7.200), { align: 'center', size: 14, w: 800, color: RED }); }
       },
       area(g, W, H, s) {
         const { t, v0, a } = lab.p, b = { x: s ? 42 : 70, y: s ? 96 : 92, w: W - (s ? 62 : 120), h: H - (s ? 146 : 160) }, A = axes(g, b, { x1: 5, dx: 1, y1: 28, dy: 4, xl: 't（秒）', yl: 'v（m/s）' }), v = lab.v1(t);
         if (lab.see && lab.on('under')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(0)]], 'rgba(255,200,61,.42)'); if (lab.on('sq')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v0)], [A.X(t), A.Y(0)]], 'rgba(57,95,233,.25)'); if (lab.on('tri')) poly(g, [[A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(v0)]], 'rgba(255,121,63,.38)');
-        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.line(g, A.X(t), A.Y(0), A.X(t), A.Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - (v > v0 ? 30 : 13), { size: 14, w: 800, color: C.blue });
+        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.now(g, A.X(t), A.Y(v), A.Y(0), t); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - (v > v0 ? 30 : 13), { size: 14, w: 800, color: C.blue });
         if (lab.on('sqV') && v0 > 1) pen.text(g, `長方形 ${v0} × ${t.toFixed(0)} = ${(v0 * t).toFixed(0)}`, A.X(t / 2), A.Y(v0 / 2), { align: 'center', size: s ? 13 : 15, w: 800 }); if (lab.on('triV') && a) pen.text(g, `三角形 ${(.5 * a * t * t).toFixed(0)}`, A.X(t * .7), A.Y(v0 + a * t * .3), { align: 'center', size: s ? 13 : 15, w: 800 });
         if (lab.on('dv') && a) pen.dim(g, A.X(t) + 15, A.Y(v0), A.X(t) + 15, A.Y(v), `多了 ${a} × ${t.toFixed(0)} = ${a * t}`, RED, { side: 10 });
       },
       chase(g, W, H, s) {
         const t = lab.p.t, pad = s ? 26 : 44, ry = H * (s ? .33 : .31), X = v => pad + v / 860 * (W - pad * 2), P = 40 * t, Q = lab.thief(t); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(8, ry, W - 16, 9, 5); g.fill(); for (let m = 0; m <= 800; m += 200) { pen.line(g, X(m), ry + 9, X(m), ry + 16, '#8993B0', 2); pen.text(g, m + (m === 800 ? ' m' : ''), X(m), ry + 28, { align: 'center', size: 12.500, color: C.muted }); }
         const k = s ? .42 : .6; car(g, X(P), ry, k, C.blue, 'joy'); pen.text(g, '警車', X(P), ry - (s ? 46 : 62), { align: 'center', size: 13, w: 800, color: C.blue }); car(g, X(Q), ry, k, C.orange); pen.text(g, '匪車', X(Q), ry - (s ? 24 : 30), { align: 'center', size: 13, w: 800, color: RED }); if (lab.on('gap')) pen.dim(g, X(P), ry + 46, X(Q), ry + 46, `相距 ${lab.gap(t).toFixed(0)} m`, C.brand, { side: 14 });
-        const b = { x: pad + 14, y: ry + 98, w: W - pad * 2 - 20 }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 15, dx: s ? 5 : 1, y1: 50, dy: 10, xl: 't（秒）', yl: 'v（m/s）' }); curve(g, A, () => 40, 0, t, C.blue); curve(g, A, lab.vth, 0, t, C.orange); pen.dot(g, A.X(t), A.Y(lab.vth(t)), 7, C.orange, '#fff');
+        const b = { x: pad + 14, y: ry + 98, w: W - pad * 2 - 20 }; b.h = H - b.y - 50; const A = axes(g, b, { x1: 15, dx: s ? 5 : 1, y1: 50, dy: 10, xl: 't（秒）', yl: 'v（m/s）' }); curve(g, A, () => 40, 0, t, C.blue); curve(g, A, lab.vth, 0, t, C.orange); pen.now(g, A.X(t), 40 > lab.vth(t) ? A.Y(40) : A.Y(lab.vth(t)), A.Y(0), t); pen.dot(g, A.X(t), A.Y(40), 7, C.blue, '#fff'); pen.dot(g, A.X(t), A.Y(lab.vth(t)), 7, C.orange, '#fff');
       },
       fall(g, W, H, s) {
         const { t, vu } = lab.p, top = 50, gr = lab.on('vt'), x = W * (gr ? (s ? .31 : .25) : .5), rl = s ? 40 : 62, y0 = H - 46, Y = v => y0 - v / top * (y0 - 78); g.fillStyle = '#A5DDA6'; g.fillRect(0, y0, W, H - y0); for (let m = 0; m <= 50; m += 10) { pen.line(g, x - rl - 10, Y(m), x - rl, Y(m), '#8993B0', 2); pen.text(g, m + ' m', x - rl - 15, Y(m), { align: 'right', size: 13, color: C.muted }); } pen.line(g, x - rl, Y(0), x - rl, Y(50), '#8993B0', 2);
         for (let k = 0; k <= Math.floor(t + 1e-6); k++) { ball(g, x, Y(lab.y(k)), 11, .32); if (lab.on('sec')) pen.text(g, `${k} 秒`, x + 20, Y(lab.y(k)), { size: 13, w: 700, color: C.muted }); if (lab.on('seg') && k && !vu) pen.dim(g, x + 74, Y(lab.y(k - 1)) + 3, x + 74, Y(lab.y(k)) - 3, `${10 * k - 5} m`, RED, { side: 10 }); }
         ball(g, x, Y(lab.y(t)), 13); const v = vu - G * t; if (lab.on('vel') && Math.abs(v) > .5) pen.arrow(g, x - 22, Y(lab.y(t)), x - 22, Y(lab.y(t)) - v * 2.200, C.brand, 5); if (lab.on('acc')) { pen.arrow(g, x + 22, Y(lab.y(t)), x + 22, Y(lab.y(t)) + 34, C.green, 5); pen.text(g, 'g', x + 31, Y(lab.y(t)) + 22, { size: 15, w: 800, color: C.green }); }
-        if (!gr) return; const b = { x: W * (s ? .58 : .52), y: 96, w: W * (s ? .36 : .42), h: H - 190 }, e = lab.end(), A = axes(g, b, { x1: e, dx: 1, y0: vu ? -20 : -30, y1: vu ? 20 : 0, dy: 10, xl: 't（秒）', yl: 'v（向上為正）' }); curve(g, A, q => vu - G * q, 0, t, C.brand); pen.dot(g, A.X(t), A.Y(v), 7, C.orange, '#fff');
+        if (!gr) return; const b = { x: W * (s ? .58 : .52), y: 96, w: W * (s ? .36 : .42), h: H - 190 }, e = lab.end(), A = axes(g, b, { x1: e, dx: 1, y0: vu ? -20 : -30, y1: vu ? 20 : 0, dy: 10, xl: 't（秒）', yl: 'v（向上為正）' }); curve(g, A, q => vu - G * q, 0, t, C.brand); pen.now(g, A.X(t), A.Y(v), A.Y(0), t); pen.dot(g, A.X(t), A.Y(v), 7, C.orange, '#fff');
       },
       readouts: () => { const { t, mode, vu } = lab.p; return { trip: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], ['離起點', lab.x(t).toFixed(1) + ' m', C.brand, 'xR']], area: () => [['末速 v', lab.v1(t) + ' m/s', RED, 'vR'], ['位移', lab.dist().toFixed(0) + ' m', C.brand, 'dR']], chase: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], ['匪車速率', lab.vth(t).toFixed(0) + ' m/s', RED, 'vR'], ['相距', lab.gap(t).toFixed(0) + ' m', C.brand, 'gR']], fall: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], [vu ? '高度' : '落下的距離', (vu ? lab.y(t) : 45 - lab.y(t)).toFixed(0) + ' m', C.brand, 'hR'], ['速率', Math.abs(vu - G * t).toFixed(0) + ' m/s', RED, 'vR']] }[mode](); },
       describe: () => ({ trip: `水宮鳥走了 ${lab.p.t.toFixed(1)} 秒，離起點 ${lab.x(lab.p.t).toFixed(1)} 公尺。`, area: `速度時間圖，初速 ${lab.p.v0}，加速度 ${lab.p.a}，經過 ${lab.p.t} 秒。`, chase: `警車追匪車，第 ${lab.p.t.toFixed(1)} 秒相距 ${lab.gap(lab.p.t).toFixed(0)} 公尺。`, fall: `球在第 ${lab.p.t.toFixed(1)} 秒，高度 ${lab.y(lab.p.t).toFixed(0)} 公尺。` })[lab.p.mode],

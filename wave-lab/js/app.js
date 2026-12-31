@@ -34,7 +34,7 @@
     const d = store.get(), Ls = WL.lessons, all = Ls.map(L => WL.stars(L)), n = all.flat().filter(Boolean).length, q = Object.values(d.quiz), first = q.filter(x => x.first).length;
     const redo = Ls.flatMap(L => WL.questionsOf(L).filter(x => d.quiz[x.key] && !d.quiz[x.key].first).map(x => ({ L, x, ok: d.quiz[x.key].ok })));
     const guess = Ls.filter(L => store.level(L.id).predict != null);
-    root.innerHTML = `<div class="wrap res"><header class="lv-head"><div><h1 tabindex="-1">我的成果${WL.spark}</h1><p>紀錄只存在這台裝置的瀏覽器，不含姓名，也不會自動上傳。</p></div><div class="cta"><button type="button" class="btn soft" id="copy">${icon('copy')}複製成果文字</button></div></header>
+    root.innerHTML = `<div class="wrap res"><header class="lv-head"><div><h1 tabindex="-1">我的成果${WL.spark}</h1><p>紀錄只存在這台裝置的瀏覽器，不含姓名，也不會自動上傳。登入後，每個帳號分開記錄。</p></div><div class="cta"><a class="btn" href="#cert">${icon('star')}領取認證書</a><button type="button" class="btn soft" id="copy">${icon('copy')}複製成果文字</button></div></header>
       <div class="sum"><div class="ring">${WL.bird(n >= Ls.length * 3 ? 'joy' : n ? 'happy' : 'think')}<div><b>${n}<small> / ${Ls.length * 3} 顆星</small></b><p>${n >= Ls.length * 3 ? '全部拿到了！' : n ? '每一顆都是自己動手換來的。' : '還沒開始，先挑一關玩玩看。'}</p></div></div>
         <dl><div><dt>題庫題一次答對</dt><dd>${first}<small> / ${q.length} 題</small></dd></div><div><dt>實驗結果和直覺相同</dt><dd>${guess.filter(L => store.level(L.id).predict === L.predict.truth).length}<small> / ${guess.length} 關</small></dd></div><div><dt>密碼任務</dt><dd>${d.vault.solved ? `${d.vault.tries}<small> 次解開</small>` : '<small>還沒解開</small>'}</dd></div></dl></div>
       <div class="rows">${Ls.map((L, i) => `<a href="#level-${L.id}"><i>${i + 1}</i><span><b>${esc(L.title)}</b><small>${['一步步學', '實驗台挑戰', '題庫題'].filter((_, k) => !all[i][k]).map((t, k) => (k ? '、' : '還差：') + t).join('') || '全部完成'}</small></span>${WL.starRow(all[i])}</a>`).join('')}</div>
@@ -49,17 +49,24 @@
   }
 
   // 關卡後來加了步驟（added）：之前已經學完的人，星星保留（had），只做一次
-  { const d = store.get(); if (!d.up) { WL.lessons.forEach(L => { const T = WL.teach[L.id], s = d.levels[L.id]; if (T.added && s && s.learn >= T.steps.length - T.added) s.had = true; }); d.up = 1; store.save(); } }
+  const settle = () => { const d = store.get(); if (!d.up) { WL.lessons.forEach(L => { const T = WL.teach[L.id], s = d.levels[L.id]; if (T.added && s && s.learn >= T.steps.length - T.added) s.had = true; }); d.up = 1; store.save(); } };
+  /** 剛登入時，問清楚裝置上原有的紀錄是不是自己的，選了才繼續 */
+  const claim = () => {
+    const o = store.guest(); if (!o) { settle(); return; } const n = WL.lessons.filter(L => o.levels[L.id] && o.levels[L.id].learn >= WL.teach[L.id].steps.length).length;
+    const d = document.createElement('dialog'); d.className = 'helpd'; d.setAttribute('aria-labelledby', 'cl-t');
+    d.innerHTML = `<div class="g-head"><h2 id="cl-t">這是你的紀錄嗎？</h2></div><div class="say">${WL.bird('think')}<p>這台裝置上有還沒登入時的學習紀錄${n ? `，學完了 ${n} 個主題` : ''}。</p></div><button type="button" class="btn big wide" data-y>是我的，接著用</button><button type="button" class="link" data-n>不是我的，我從頭開始</button>`;
+    const end = y => { store.claim(y); settle(); d.close(); d.remove(); draw(); }; d.oncancel = e => e.preventDefault(); $('[data-y]', d).onclick = () => end(true); $('[data-n]', d).onclick = () => end(false); document.body.appendChild(d); d.showModal();
+  };
 
   // ---------- 換頁 ----------
   function render() {
-    if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
-    const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
+    if (typeof leave === 'function') leave(); leave = null; WL.stopStage(); $$('.confetti').forEach(c => c.remove());
+    const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', cert: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     const L = WL.find(id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake); document.documentElement.classList.toggle('on-level', page === 'level' && !!L); document.documentElement.classList.toggle('on-free', page === 'free');
     if (page === 'level' && L && WL.arrive) WL.arrive(id);
-    if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
-    document.title = (L && !lake ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
+    if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (page === 'cert') leave = WL.viewCert(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
+    document.title = (L && !lake ? L.title + '｜' : page === 'cert' ? '學習認證書｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
   }
   // 萬一某一頁畫不出來，留下說明和重新載入鈕，不讓畫面空白
   const draw = () => { try { render(); } catch (e) { main.innerHTML = '<div class="boot"><p>這一頁沒有打開成功。</p><button type="button" class="btn">重新載入</button></div>'; $('.btn', main).onclick = () => location.reload(); setTimeout(() => { throw e; }); } };
@@ -71,7 +78,9 @@
   const big = $('#big'), setBig = v => { document.documentElement.classList.toggle('big', v); big.setAttribute('aria-pressed', v); };
   big.onclick = () => { const d = store.get(); d.big = !d.big; store.save(); setBig(d.big); WL.toast(d.big ? '投影模式：字體放大' : '回到一般大小'); }; setBig(!!store.get().big);
   const user = () => { const a = $('#user'), u = window.PhyAPI && PhyAPI.user(); if (WL.PREVIEW || !window.PhyAPI || !PhyAPI.ready()) { a.hidden = true; return; } a.hidden = false; a.querySelector('span').textContent = u ? u.nick : '登入'; a.title = u ? '題庫題作答會記錄到線上練習' : '登入後，題庫題作答會記錄到線上練習'; a.href = WL.ORIGIN + 'practice/' + (u ? '' : '?back=' + encodeURIComponent(location.pathname)); };
-  if (window.PhyAPI) PhyAPI.onChange(user); user();
+  if (window.PhyAPI) PhyAPI.onChange(u => { user(); if (store.swap(u)) { draw(); claim(); } }); user();
   $$('[data-bird]').forEach(n => { n.innerHTML = WL.bird(n.dataset.bird); }); $$('[data-ic]').forEach(n => { n.outerHTML = icon(n.dataset.ic); });
-  draw(); if (document.fonts && document.fonts.load) document.fonts.load(`700 16px "WL Sans"`, '波').catch(() => {});
+  // 不讓人順手把圖存走；連結、輸入框和自己的證書不擋。網頁原始碼一定會送到瀏覽器，這只是提醒，不是保護
+  addEventListener('contextmenu', e => { if (e.target.closest && !e.target.closest('a,input,textarea,[data-cm]')) e.preventDefault(); });
+  draw(); claim(); if (document.fonts && document.fonts.load) document.fonts.load(`700 16px "WL Sans"`, '波').catch(() => {});
 })();

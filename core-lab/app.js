@@ -76,15 +76,24 @@
   WL.tex = s => String(s).replace(/<br\s*\/?>/g, '　').replace(/<\/?b>/g, '').split('$').map((p, k) => k % 2 ? `<span class="tx">${texInner(p)}</span>` : WL.esc(p)).join('');
 
   // ---------- 學習紀錄：只存在這台裝置的瀏覽器 ----------
-  const KEY = () => WL.COURSE.store;
-  let data = null;
+  // 登入練習帳號後，每個帳號分開存（鍵名只放暱稱的雜湊），共用電腦的教室才不會混在一起
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 無痕模式存不了也能玩 */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  const KEEP = 'gp_lab_keep', hash = s => { let h = 5381; for (const c of s) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+  const who = () => { const u = !WL.PREVIEW && window.PhyAPI && PhyAPI.user(); return u ? hash(u.nick.toLowerCase()) : ls.get(KEEP) || ''; };
+  const KEY = () => WL.COURSE.store + (who() ? '_' + who() : '');
+  let data = null, dkey = '';
   const blank = () => ({ v: 1, levels: {}, quiz: {}, vault: { solved: false, tries: 0 }, big: false });
   WL.store = {
-    get() { if (!data) { try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY()) || '{}')); } catch (e) { data = blank(); } } return data; },
-    save() { try { localStorage.setItem(KEY(), JSON.stringify(data)); } catch (e) { /* 無痕模式存不了也能玩 */ } },
+    get() { if (!data) { dkey = KEY(); try { data = Object.assign(blank(), JSON.parse(ls.get(dkey) || '{}')); } catch (e) { data = blank(); } } return data; },
+    save() { ls.set(dkey, JSON.stringify(this.get())); },
+    /** 登入狀態變了：回傳要不要換一份紀錄。作答時登入逾時（不是自己登出）就先留在原本那份，免得學到一半進度不見 */
+    swap(u) { if (u) ls.del(KEEP); else if (!(window.event && window.event.type === 'storage') && dkey !== WL.COURSE.store) ls.set(KEEP, dkey.slice(WL.COURSE.store.length + 1)); if (!data || KEY() === dkey) return false; data = null; return true; },
+    /** 剛登入、帳號還沒有紀錄，而這台裝置有沒登入時的紀錄：回傳那份，由學生決定是不是自己的 */
+    guest() { if (!who() || ls.get(KEY())) return null; try { const d = JSON.parse(ls.get(WL.COURSE.store)); return d && Object.values(d.levels || {}).some(s => s.learn || s.predict != null) ? d : null; } catch (e) { return null; } },
+    claim(mine) { if (mine) { ls.set(KEY(), ls.get(WL.COURSE.store)); ls.del(WL.COURSE.store); data = null; } else { data = null; this.get(); this.save(); } },
     level(id) { const d = this.get(); return d.levels[id] = Object.assign({ predict: null, learn: 0, ex: false, op: false, quiz: false }, d.levels[id]); },
     set(id, patch) { Object.assign(this.level(id), patch); this.save(); },
-    reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
+    reset() { const big = this.get().big; data = blank(); data.big = big; data.up = 1; this.save(); },
   };
   /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
   WL.stars = L => { const s = WL.store.level(L.id); const a = s.had || s.learn >= WL.teach[L.id].steps.length; return L.tier ? [a] : [a, !!s.op, !!s.quiz]; };   // 普通版目前只有知識學習，一顆星
@@ -373,6 +382,8 @@
     tube(g, path, base, dark, light, w) { path(0); g.lineWidth = w; g.strokeStyle = dark; g.stroke(); path(-w * .06); g.lineWidth = w * .72; g.strokeStyle = base; g.stroke(); path(-w * .2); g.lineWidth = w * .2; g.strokeStyle = light; g.stroke(); },
     shadow(g, x, y, rx, ry) { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(34,40,116,.24)'); q.addColorStop(1, 'rgba(34,40,116,0)'); g.save(); g.translate(x, y); g.scale(rx, ry); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fillStyle = q; g.fill(); g.restore(); },
     dot(g, x, y, r, col, ring) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); if (ring) { g.lineWidth = 2.5; g.strokeStyle = ring; g.stroke(); } },
+    /** 時間圖上標出「現在第幾秒」：從點往下拉虛線到時間軸，軸上放一個藍色標籤 */
+    now(g, x, y, y0, t) { this.line(g, x, y, x, y0, 'rgba(57,95,233,.55)', 2, [4, 5]); this.pill(g, `${(+t).toFixed(1)} 秒`, x, y0 + 14, WL.C.blue, '#fff', 13); },
     pill(g, s, x, y, bg, fg, size) {
       g.font = `700 ${size || 13}px ${WL.FONT}`; const w = g.measureText(s).width + 20, h = (size || 13) + 13;
       g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fillStyle = bg; g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg || '#fff'; g.fillText(s, x, y + .5);
@@ -396,7 +407,7 @@
     share: '<circle cx="5" cy="12" r="2.500"/><circle cx="18" cy="5" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M7.300 10.800L15.700 6.200M7.300 13.200l8.400 4.600"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.500 6v.1M4.500 12v.1M4.500 18v.1"/>',
     next: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', bulb: '<path d="M9 17.500h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.100 1 1.800h5c0-.7.400-1.300 1-1.800A6 6 0 0 0 12 3z"/>',
     sliders: '<path d="M3 7h5M13 7h8M3 17h9M17 17h4"/><circle cx="10.500" cy="7" r="2.500"/><circle cx="14.500" cy="17" r="2.500"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11.500v4.500M12 8v.1"/>',
-    retry: '<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v5h5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    retry: '<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v5h5"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   };
   const B = (m, x, y, s) => WL.bird(m, `x="${x}" y="${y}" width="${s}" height="${s}"`);
   const sin = (x0, x1, y, a, l, p) => { let d = ''; for (let x = x0; x <= x1; x += 3) d += (d ? 'L' : 'M') + x + ' ' + (y - a * Math.sin((x - x0) / l * 6.283 + (p || 0))).toFixed(1); return d; };
@@ -1333,7 +1344,7 @@ WL.labs.graph = () => {
       pen.text(g, 'v (m/s)', x0 + 8, y0 + 12, { size: 13, w: 700, color: '#B23F12' }); pen.text(g, 't (秒)', x1 + 4, Y(0) - 14, { align: 'right', size: 13, w: 700, color: C.blue });
       if (lab.on('area')) { g.beginPath(); g.moveTo(TX(0), Y(0)); g.lineTo(TX(0), Y(lab.v(0))); g.lineTo(TX(t), Y(v)); g.lineTo(TX(t), Y(0)); g.closePath(); g.fillStyle = 'rgba(255,200,61,.42)'; g.fill(); }
       if (lab.on('slope') && lab.p.a) { const a = 1, b = 3; if (t >= b - .01) { pen.line(g, TX(a), Y(lab.v(a)), TX(b), Y(lab.v(a)), C.blue, 2.5); pen.line(g, TX(b), Y(lab.v(a)), TX(b), Y(lab.v(b)), '#B23F12', 2.5); if (lab.on('slopeV')) pen.text(g, `過了 ${b - a} 秒`, TX(2), Y(lab.v(a)) + (lab.p.a > 0 ? 14 : -14), { align: 'center', size: 13, w: 700, color: C.blue }); if (lab.on('slopeV')) pen.text(g, `${lab.p.a > 0 ? '多' : '少'}了 ${Math.abs(lab.p.a * 2)}`, TX(b) + 7, (Y(lab.v(a)) + Y(lab.v(b))) / 2, { size: 13, w: 700, color: '#B23F12' }); } }
-      pen.line(g, TX(0), Y(lab.v(0)), TX(t), Y(v), C.brand, 4.5); pen.line(g, TX(t), Y(0), TX(t), Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, TX(t), Y(v), 8, C.orange, '#fff');
+      pen.line(g, TX(0), Y(lab.v(0)), TX(t), Y(v), C.brand, 4.5); pen.now(g, TX(t), Y(v), Y(0), t); pen.dot(g, TX(t), Y(v), 8, C.orange, '#fff');
     },
     hover: (x, y) => geo && lab.on('graph') && y > geo.y0 && y < geo.y1 && x > geo.x0 - 6 && x < geo.x1 + 6 && (!lab.see || lab.on('drag')),
     down(x, y) { if (!lab.hover(x, y)) return false; lab.move(x); return true; },
@@ -2199,7 +2210,7 @@ WL.lessons = [
     const X = v => b.x + (v - (o.x0 || 0)) / (o.x1 - (o.x0 || 0)) * b.w, Y = v => b.y + b.h - (v - (o.y0 || 0)) / (o.y1 - (o.y0 || 0)) * b.h; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(b.x, b.y, b.w, b.h);
     for (let v = o.x0 || 0; v <= o.x1 + 1e-9; v += o.dx) { pen.line(g, X(v), b.y, X(v), b.y + b.h, '#E4E8F5', 1); pen.text(g, neg(+v.toFixed(2)), X(v), Y(Math.max(0, o.y0 || 0)) + 13, { align: 'center', size: 12.500, color: C.muted }); }
     for (let v = o.y0 || 0; v <= o.y1 + 1e-9; v += o.dy) { pen.line(g, b.x, Y(v), b.x + b.w, Y(v), v ? '#E4E8F5' : '#5B6685', v ? 1 : 2); if (v) pen.text(g, neg(+v.toFixed(2)), b.x - 6, Y(v), { align: 'right', size: 12.500, color: C.muted }); }
-    pen.line(g, b.x, b.y, b.x, b.y + b.h, '#5B6685', 2); pen.text(g, o.yl, b.x + 7, b.y - 11, { size: 13, w: 700, color: o.yc || RED }); pen.text(g, o.xl, b.x + b.w, b.y + b.h + 28, { align: 'right', size: 13, w: 700, color: C.blue }); return { X, Y };
+    pen.line(g, b.x, b.y, b.x, b.y + b.h, '#5B6685', 2); pen.text(g, o.yl, b.x + 7, b.y - 11, { size: 13, w: 700, color: o.yc || RED }); pen.text(g, o.xl, b.x + b.w, b.y + b.h + 36, { align: 'right', size: 13, w: 700, color: C.blue }); return { X, Y };
   };
   const curve = (g, A, f, a, b, col, w) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const t = a + (b - a) * i / 60; g[i ? 'lineTo' : 'moveTo'](A.X(t), A.Y(f(t))); } g.strokeStyle = col; g.lineWidth = w || 4; g.lineJoin = 'round'; g.stroke(); };
   const poly = (g, pts, col) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = col; g.fill(); };
@@ -2208,7 +2219,7 @@ WL.lessons = [
 
   // ───────── 運動 ─────────
   WL.labs.move2 = () => {
-    let run = false; const TE = { trip: 8, chase: 15, fall: 4, area: 5 };
+    let run = false, turn = 0, was = false; const TE = { trip: 8, chase: 15, fall: 4, area: 5 };
     const lab = WL.lab({
       note: '重力加速度取 10 m/s²，不計空氣阻力。車子和球的大小沒有按比例。',
       p: { mode: 'trip', t: 0, v0: 4, a: 2, ta: 4, vu: 0 },
@@ -2224,37 +2235,52 @@ WL.lessons = [
       end: () => lab.p.mode === 'fall' ? (lab.p.vu ? lab.p.vu / 5 : 3) : TE[lab.p.mode], over: () => lab.p.t >= lab.end() - .01,
       go() { lab.p.t = 0; run = true; }, reset() { run = lab.p.mode !== 'area'; if (run && lab.p.t >= lab.end()) lab.p.t = 0; },
       onParam(k) { if (k.includes('t')) { run = false; lab.p.t = Math.min(lab.p.t, lab.end()); } else if (k.includes('mode')) { lab.p.t = lab.p.mode === 'area' ? 3 : 0; run = lab.p.mode !== 'area'; } else if (k.includes('vu') || k.includes('ta')) lab.go(); },
-      update(dt) { if (!run || (lab.see && lab.see.includes('hold'))) return; lab.p.t += dt * (lab.p.mode === 'chase' ? 1.700 : lab.p.mode === 'fall' ? .8 : 1.200); if (lab.p.t >= lab.end()) { lab.p.t = lab.end(); run = false; } },
+      // x–t 圖那一步：先讓路從橫的轉成直的，當作圖的直軸，再出發
+      update(dt) { const up = lab.p.mode === 'trip' && lab.on('xt'); if (up && !was) turn = WL.reduced && WL.reduced() ? 1 : 0; was = up; if (up && turn < 1) { turn = Math.min(1, turn + dt / 1.500); return; } if (!run || (lab.see && lab.see.includes('hold'))) return; lab.p.t += dt * (lab.p.mode === 'chase' ? 1.700 : lab.p.mode === 'fall' ? .8 : 1.200); if (lab.p.t >= lab.end()) { lab.p.t = lab.end(); run = false; } },
       x: t => t <= 4 ? 2 * t : 8 - (t - 4), y: t => lab.p.vu ? lab.p.vu * t - 5 * t * t : 45 - 5 * t * t,
       v1: t => lab.p.v0 + lab.p.a * t, dist: () => lab.p.v0 * lab.p.t + .5 * lab.p.a * lab.p.t ** 2,
       thief(t) { const a = lab.p.ta, q = 40 / a; return 250 + (t < q ? .5 * a * t * t : .5 * a * q * q + 40 * (t - q)); }, vth: t => Math.min(40, lab.p.ta * t), gap: t => lab.thief(t) - 40 * t, low: () => lab.gap(40 / lab.p.ta),
       draw(g, W, H) { g.save(); lab[lab.p.mode](g, W, H, W < 520); g.restore(); },
       trip(g, W, H, s) {
-        const t = lab.p.t, pad = s ? 30 : 60, gr = lab.on('xt'), ry = gr ? H * (s ? .36 : .34) : H * .56, X = v => pad + v / 10 * (W - pad * 2); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(10, ry, W - 20, 9, 5); g.fill();
+        if (lab.on('xt')) { lab.xt(g, W, H, s); return; }
+        const t = lab.p.t, pad = s ? 30 : 60, ry = H * .56, X = v => pad + v / 10 * (W - pad * 2); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(10, ry, W - 20, 9, 5); g.fill();
         for (let m = 0; m <= 10; m += 2) { pen.line(g, X(m), ry + 9, X(m), ry + 17, '#8993B0', 2); pen.text(g, m + (m === 10 ? ' m' : ''), X(m), ry + 29, { align: 'center', size: 13, color: C.muted }); }
         const x = lab.x(t); if (lab.on('path')) { const y = ry - (s ? 58 : 78); pen.line(g, X(0), y, X(Math.min(8, 2 * t)), y, C.orange, 6); if (t > 4) { pen.line(g, X(8), y, X(8), y - 15, C.orange, 6); pen.line(g, X(8), y - 15, X(x), y - 15, C.orange, 6); } pen.text(g, `走過的路 ${(t <= 4 ? 2 * t : 8 + t - 4).toFixed(1)} m`, X(0), y - (t > 4 ? 33 : 18), { size: 15, w: 800, color: RED }); }
         if (lab.on('disp') && x > .3) { const y = ry + 50; pen.arrow(g, X(0), y, X(x), y, C.brand, 6); pen.text(g, `位移 ${x.toFixed(1)} m（向右）`, X(0), y + 19, { size: 15, w: 800, color: C.brand }); }
-        car(g, X(x), ry, s ? .72 : .95, C.brand, t >= 8 ? 'happy' : 'joy'); if (!gr) return;
-        const b = { x: pad + 6, y: ry + (lab.on('disp') ? 104 : 76), w: W - pad * 2 - 10 }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 8, dx: 1, y1: 8, dy: 4, xl: 't（秒）', yl: '位置 x（m）' }); curve(g, A, lab.x, 0, Math.min(4, t), C.brand); if (t > 4) curve(g, A, lab.x, 4, t, C.orange); pen.dot(g, A.X(t), A.Y(x), 8, C.orange, '#fff');
+        car(g, X(x), ry, s ? .72 : .95, C.brand, t >= 8 ? 'happy' : 'joy');
+      },
+      xt(g, W, H, s) {
+        const t = lab.p.t, x = lab.x(t), k = 1 - Math.pow(1 - turn, 3), rx = s ? 58 : 118, b = { x: s ? 112 : 218, y: s ? 78 : 92 }; b.w = W - b.x - (s ? 22 : 48); b.h = H - b.y - (s ? 48 : 58);
+        g.globalAlpha = k * k; const A = axes(g, b, { x1: 8, dx: 1, y1: 8, dy: 2, xl: 't（秒）', yl: '位置 x（m）' }); g.globalAlpha = 1;
+        // 路：以起點為軸，從水平轉到鉛直；轉好以後刻度和直軸一樣高
+        const th = k * Math.PI / 2, L = (W - rx - 70) / 8 * (1 - k) + b.h / 8 * k, P = m => [rx + m * L * Math.cos(th), A.Y(0) - m * L * Math.sin(th)], n = [Math.sin(th), Math.cos(th)], w = s ? 13 : 17;
+        g.save(); g.lineCap = 'round'; pen.line(g, ...P(0), ...P(8.300), '#D5DBEE', w * 2); g.restore(); pen.line(g, ...P(0), ...P(8.300), '#fff', 2.500, [10, 10]);
+        for (let m = 0; m <= 8; m += 2) { const [px, py] = P(m), q = w + 6; pen.line(g, px - n[0] * w, py + n[1] * w, px - n[0] * q, py + n[1] * q, '#8993B0', 2); pen.text(g, m ? m + ' m' : '起點', px - n[0] * (q + 4), py + n[1] * (q + 12), { align: k > .5 ? 'right' : 'center', size: s ? 12 : 13, color: C.muted }); }
+        const [bx, by] = P(x);
+        if (turn >= 1) {
+          pen.line(g, bx + 20, by, A.X(t), by, C.orange, 2.500, [6, 6]); pen.now(g, A.X(t), by, A.Y(0), t);
+          curve(g, A, lab.x, 0, Math.min(4, t), C.brand); if (t > 4) curve(g, A, lab.x, 4, t, C.orange); pen.dot(g, A.X(t), by, 8, C.orange, '#fff');
+        }
+        const z = s ? 44 : 58; WL.drawBird(g, t >= 8 ? 'happy' : 'joy', bx, by + z * .46, z);
         if (lab.on('sl') && t >= 8) { pen.text(g, '往右上斜', A.X(1.200), A.Y(5.600), { align: 'center', size: 14, w: 800, color: C.brand }); pen.text(g, '往右下斜', A.X(6.700), A.Y(7.200), { align: 'center', size: 14, w: 800, color: RED }); }
       },
       area(g, W, H, s) {
         const { t, v0, a } = lab.p, b = { x: s ? 42 : 70, y: s ? 96 : 92, w: W - (s ? 62 : 120), h: H - (s ? 146 : 160) }, A = axes(g, b, { x1: 5, dx: 1, y1: 28, dy: 4, xl: 't（秒）', yl: 'v（m/s）' }), v = lab.v1(t);
         if (lab.see && lab.on('under')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(0)]], 'rgba(255,200,61,.42)'); if (lab.on('sq')) poly(g, [[A.X(0), A.Y(0)], [A.X(0), A.Y(v0)], [A.X(t), A.Y(v0)], [A.X(t), A.Y(0)]], 'rgba(57,95,233,.25)'); if (lab.on('tri')) poly(g, [[A.X(0), A.Y(v0)], [A.X(t), A.Y(v)], [A.X(t), A.Y(v0)]], 'rgba(255,121,63,.38)');
-        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.line(g, A.X(t), A.Y(0), A.X(t), A.Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - (v > v0 ? 30 : 13), { size: 14, w: 800, color: C.blue });
+        curve(g, A, lab.v1, 0, t, C.brand, 5); pen.now(g, A.X(t), A.Y(v), A.Y(0), t); pen.dot(g, A.X(t), A.Y(v), 8, C.orange, '#fff'); pen.text(g, `${v} m/s`, A.X(t) + (t > 4.300 ? -6 : 0), A.Y(v) - 20, { align: t > 4.300 ? 'right' : 'center', size: 15, w: 800, color: RED }); pen.text(g, `v₀ = ${v0}`, A.X(0) + 8, A.Y(v0) - (v > v0 ? 30 : 13), { size: 14, w: 800, color: C.blue });
         if (lab.on('sqV') && v0 > 1) pen.text(g, `長方形 ${v0} × ${t.toFixed(0)} = ${(v0 * t).toFixed(0)}`, A.X(t / 2), A.Y(v0 / 2), { align: 'center', size: s ? 13 : 15, w: 800 }); if (lab.on('triV') && a) pen.text(g, `三角形 ${(.5 * a * t * t).toFixed(0)}`, A.X(t * .7), A.Y(v0 + a * t * .3), { align: 'center', size: s ? 13 : 15, w: 800 });
         if (lab.on('dv') && a) pen.dim(g, A.X(t) + 15, A.Y(v0), A.X(t) + 15, A.Y(v), `多了 ${a} × ${t.toFixed(0)} = ${a * t}`, RED, { side: 10 });
       },
       chase(g, W, H, s) {
         const t = lab.p.t, pad = s ? 26 : 44, ry = H * (s ? .33 : .31), X = v => pad + v / 860 * (W - pad * 2), P = 40 * t, Q = lab.thief(t); g.fillStyle = '#D5DBEE'; g.beginPath(); g.roundRect(8, ry, W - 16, 9, 5); g.fill(); for (let m = 0; m <= 800; m += 200) { pen.line(g, X(m), ry + 9, X(m), ry + 16, '#8993B0', 2); pen.text(g, m + (m === 800 ? ' m' : ''), X(m), ry + 28, { align: 'center', size: 12.500, color: C.muted }); }
         const k = s ? .42 : .6; car(g, X(P), ry, k, C.blue, 'joy'); pen.text(g, '警車', X(P), ry - (s ? 46 : 62), { align: 'center', size: 13, w: 800, color: C.blue }); car(g, X(Q), ry, k, C.orange); pen.text(g, '匪車', X(Q), ry - (s ? 24 : 30), { align: 'center', size: 13, w: 800, color: RED }); if (lab.on('gap')) pen.dim(g, X(P), ry + 46, X(Q), ry + 46, `相距 ${lab.gap(t).toFixed(0)} m`, C.brand, { side: 14 });
-        const b = { x: pad + 14, y: ry + 98, w: W - pad * 2 - 20 }; b.h = H - b.y - 42; const A = axes(g, b, { x1: 15, dx: s ? 5 : 1, y1: 50, dy: 10, xl: 't（秒）', yl: 'v（m/s）' }); curve(g, A, () => 40, 0, t, C.blue); curve(g, A, lab.vth, 0, t, C.orange); pen.dot(g, A.X(t), A.Y(lab.vth(t)), 7, C.orange, '#fff');
+        const b = { x: pad + 14, y: ry + 98, w: W - pad * 2 - 20 }; b.h = H - b.y - 50; const A = axes(g, b, { x1: 15, dx: s ? 5 : 1, y1: 50, dy: 10, xl: 't（秒）', yl: 'v（m/s）' }); curve(g, A, () => 40, 0, t, C.blue); curve(g, A, lab.vth, 0, t, C.orange); pen.now(g, A.X(t), 40 > lab.vth(t) ? A.Y(40) : A.Y(lab.vth(t)), A.Y(0), t); pen.dot(g, A.X(t), A.Y(40), 7, C.blue, '#fff'); pen.dot(g, A.X(t), A.Y(lab.vth(t)), 7, C.orange, '#fff');
       },
       fall(g, W, H, s) {
         const { t, vu } = lab.p, top = 50, gr = lab.on('vt'), x = W * (gr ? (s ? .31 : .25) : .5), rl = s ? 40 : 62, y0 = H - 46, Y = v => y0 - v / top * (y0 - 78); g.fillStyle = '#A5DDA6'; g.fillRect(0, y0, W, H - y0); for (let m = 0; m <= 50; m += 10) { pen.line(g, x - rl - 10, Y(m), x - rl, Y(m), '#8993B0', 2); pen.text(g, m + ' m', x - rl - 15, Y(m), { align: 'right', size: 13, color: C.muted }); } pen.line(g, x - rl, Y(0), x - rl, Y(50), '#8993B0', 2);
         for (let k = 0; k <= Math.floor(t + 1e-6); k++) { ball(g, x, Y(lab.y(k)), 11, .32); if (lab.on('sec')) pen.text(g, `${k} 秒`, x + 20, Y(lab.y(k)), { size: 13, w: 700, color: C.muted }); if (lab.on('seg') && k && !vu) pen.dim(g, x + 74, Y(lab.y(k - 1)) + 3, x + 74, Y(lab.y(k)) - 3, `${10 * k - 5} m`, RED, { side: 10 }); }
         ball(g, x, Y(lab.y(t)), 13); const v = vu - G * t; if (lab.on('vel') && Math.abs(v) > .5) pen.arrow(g, x - 22, Y(lab.y(t)), x - 22, Y(lab.y(t)) - v * 2.200, C.brand, 5); if (lab.on('acc')) { pen.arrow(g, x + 22, Y(lab.y(t)), x + 22, Y(lab.y(t)) + 34, C.green, 5); pen.text(g, 'g', x + 31, Y(lab.y(t)) + 22, { size: 15, w: 800, color: C.green }); }
-        if (!gr) return; const b = { x: W * (s ? .58 : .52), y: 96, w: W * (s ? .36 : .42), h: H - 190 }, e = lab.end(), A = axes(g, b, { x1: e, dx: 1, y0: vu ? -20 : -30, y1: vu ? 20 : 0, dy: 10, xl: 't（秒）', yl: 'v（向上為正）' }); curve(g, A, q => vu - G * q, 0, t, C.brand); pen.dot(g, A.X(t), A.Y(v), 7, C.orange, '#fff');
+        if (!gr) return; const b = { x: W * (s ? .58 : .52), y: 96, w: W * (s ? .36 : .42), h: H - 190 }, e = lab.end(), A = axes(g, b, { x1: e, dx: 1, y0: vu ? -20 : -30, y1: vu ? 20 : 0, dy: 10, xl: 't（秒）', yl: 'v（向上為正）' }); curve(g, A, q => vu - G * q, 0, t, C.brand); pen.now(g, A.X(t), A.Y(v), A.Y(0), t); pen.dot(g, A.X(t), A.Y(v), 7, C.orange, '#fff');
       },
       readouts: () => { const { t, mode, vu } = lab.p; return { trip: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], ['離起點', lab.x(t).toFixed(1) + ' m', C.brand, 'xR']], area: () => [['末速 v', lab.v1(t) + ' m/s', RED, 'vR'], ['位移', lab.dist().toFixed(0) + ' m', C.brand, 'dR']], chase: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], ['匪車速率', lab.vth(t).toFixed(0) + ' m/s', RED, 'vR'], ['相距', lab.gap(t).toFixed(0) + ' m', C.brand, 'gR']], fall: () => [['時間', t.toFixed(1) + ' 秒', C.blue, 'tR'], [vu ? '高度' : '落下的距離', (vu ? lab.y(t) : 45 - lab.y(t)).toFixed(0) + ' m', C.brand, 'hR'], ['速率', Math.abs(vu - G * t).toFixed(0) + ' m/s', RED, 'vR']] }[mode](); },
       describe: () => ({ trip: `水宮鳥走了 ${lab.p.t.toFixed(1)} 秒，離起點 ${lab.x(lab.p.t).toFixed(1)} 公尺。`, area: `速度時間圖，初速 ${lab.p.v0}，加速度 ${lab.p.a}，經過 ${lab.p.t} 秒。`, chase: `警車追匪車，第 ${lab.p.t.toFixed(1)} 秒相距 ${lab.gap(lab.p.t).toFixed(0)} 公尺。`, fall: `球在第 ${lab.p.t.toFixed(1)} 秒，高度 ${lab.y(lab.p.t).toFixed(0)} 公尺。` })[lab.p.mode],
@@ -2443,7 +2469,7 @@ WL.lessons = [
         ask: { q: '走完時，兩個各是多少？', opts: [['走過的路 12 公尺，位移 4 公尺'], ['兩個都是 12 公尺', '紫色箭頭只看起點和終點，停在 4 公尺的地方。'], ['兩個都是 4 公尺', '橘線要把走回來的那段也加進去：8 + 4。']], ans: 0 }, got: '走過的路叫路徑長，不管方向。位移只看起點和終點，而且有方向。', note: '路徑長是走過的全部；位移是起點指到終點，有方向。' },
       { key: 'avg', t: '兩種「平均」', say: '同一趟路，一共花了 8 秒。路徑長 12 公尺，位移 4 公尺。', keep: true, set: { mode: 'trip', t: 8 }, see: ['path', 'disp'], ctl: [],
         build: [{ q: '平均速率用路徑長算，是多少？', opts: [['12 ÷ 8 = 1.5 m/s'], ['4 ÷ 8 = 0.5 m/s', '4 公尺是位移，那是平均速度。']], ans: 0, add: '平均速率 = $12\\div8=1.5$ m/s' }, { q: '平均速度用位移算，是多少？', opts: [['1.5 m/s', '1.5 是平均速率。這次要用位移 4 公尺。'], ['0.5 m/s，向右']], ans: 1, add: '平均速度 = $4\\div8=0.5$ m/s，向右' }, { q: '如果牠走回起點才停，平均速度是？', opts: [['0'], ['和平均速率一樣', '回到起點，位移是多少？']], ans: 0, add: '回到起點：位移 0，平均速度 0' }], got: '有來回的時候，這兩個就會不一樣。學測很愛考這裡。', note: '平均速率 = 路徑長 ÷ 時間；平均速度 = 位移 ÷ 時間。' },
-      { key: 'xt', sec: '看懂兩種圖', t: '位置和時間的圖', say: '把同一趟路畫成圖。橫的是時間，直的是「位置」，不是速度喔。', set: { mode: 'trip', t: 0 }, see: ['xt', 'sl'], ctl: ['go'], wait: { text: '看牠走完，注意線的斜度。', test: l => l.over() },
+      { key: 'xt', sec: '看懂兩種圖', t: '位置和時間的圖', say: '把剛才的路立起來，當作圖的直軸。虛線兩端一樣高：直的是牠的「位置」，橫的是過了幾秒。', set: { mode: 'trip', t: 0 }, see: ['xt', 'sl'], ctl: ['go'], wait: { text: '看牠走完，注意線的斜度。', test: l => l.over() },
         ask: { q: '線往右下斜的那一段，水宮鳥在做什麼？', opts: [['往回走'], ['走下坡', '直的是位置，不是高度。位置變小代表什麼？'], ['減速', '那段是直線，每秒走的距離一樣。']], ans: 0 }, got: '線越陡走得越快。往上斜是向右，往下斜是向左，平的就是停著。所以斜率就是速度。', note: 'x–t 圖的斜率 = 速度，往下斜代表往回走。' },
       { sec: '等加速度的公式', t: '面積切成兩塊', say: '換成 v–t 圖。一台車原本每秒 4 公尺，每秒再快 2 公尺，跑 3 秒。圖線下的面積是位移，把它切成長方形和三角形。', set: { mode: 'area', v0: 4, a: 2, t: 3 }, see: ['sq', 'tri', 'dv'], ctl: [],
         build: [{ q: '第 3 秒的速度是？', opts: [['4 + 2 × 3 = 10 m/s'], ['2 × 3 = 6 m/s', '6 是「多出來」的，別忘了原本就有 4。']], ans: 0, add: '$v=v_0+at$' }, { q: '藍色長方形的面積是？', opts: [['4 × 3 = 12'], ['10 × 3 = 30', '長方形的高是一開始的速度 4。']], ans: 0, add: '長方形：$v_0t=12$' }, { q: '橘色三角形的面積是？', opts: [['6 × 3 = 18', '三角形要除以 2。'], ['6 × 3 ÷ 2 = 9']], ans: 1, add: '三角形：$\\frac{1}{2}(at)t=9$' }], after: ['sqV', 'triV', 'dR'], got: '加起來 12 + 9 = 21 公尺。長方形是原本的速度走的，三角形是加速多走的。', note: '末速：$v=v_0+at$' },
@@ -4166,6 +4192,169 @@ WL.viewVault = root => {
   return () => removeEventListener('keydown', key);
 };
 ;
+/* ../wave-lab/js/cert.js */
+/*
+ * cert.js：學習認證書（#cert）。登入練習帳號後，把這個帳號學完的主題畫成 A4 橫式圖片：第一張是證書，後面列出每個主題學到的重點。
+ * 全部在瀏覽器裡用 canvas 畫，不上傳；姓名和班級只印在圖上，不儲存。PDF 是把同樣的圖片包起來，不依賴外部程式庫。
+ */
+(function () {
+  const { $, esc, icon, store } = WL, W = 2480, H = 1754, F = '"WL Sans","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif', MF = '"Cambria Math","STIX Two Math",Cambria,"Times New Roman",serif';
+  const INK = '#1F2547', MUT = '#5B628A', BR = '#5446DC', OR = '#FF793F', YE = '#FFC53A', PALE = '#EEECFD', RED = '#D8432F';
+  const nameOf = L => WL.spotName ? WL.spotName(L.id) : L.chapter.replace(/^[\d\-・ ]+/, '');
+
+  /** 學完「一步步學」才算一個主題 */
+  const learned = () => {
+    const K = WL.COURSE, mk = L => ({ L, s: WL.stars(L) }), a = WL.lessons.map(mk).filter(x => x.s[0]), b = (WL.lessons2 || []).map(mk).filter(x => x.s[0]), G = [];
+    (K.chapters || [K.name]).forEach((c, k) => { const own = a.concat(b).filter(x => !K.chapters || x.L.ch === k + 1); if (own.length) G.push({ t: c, no: K.chapters ? k + 1 : 0, own }); });
+    const q = Object.values(store.get().quiz);
+    return { G, n: a.length, all: WL.lessons.length, n2: b.length, stars: WL.lessons.reduce((t, L) => t + WL.stars(L).filter(Boolean).length, 0), op: WL.lessons.filter(L => store.level(L.id).op).length, first: q.filter(x => x.first).length, q: q.length };
+  };
+
+  // ---------- 小型排版：把 WL.tex 的 HTML 變成一個個可以畫在 canvas 上的方塊 ----------
+  const tw = (g, f, s) => { g.font = f; return g.measureText(s).width; };
+  function boxes(g, node, z, st) {
+    const out = [], fnt = it => `${it ? 'italic 500' : '500'} ${it ? z * 1.080 : z}px ${it ? MF : F}`;
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3) {
+        const it = st.it, f = fnt(it);
+        (it || st.one ? [n.data] : n.data.match(/[A-Za-z0-9.,\u2212+%°/–-]+|\s|[^]/g) || []).forEach(s => { const w = tw(g, f, s); out.push({ w, s, d: (x, y) => { g.font = f; g.fillText(s, x, y); } }); }); return;
+      }
+      const c = n.className, tag = n.tagName;
+      if (c === 'fr') {
+        const [a, b] = [...n.children].map(k => boxes(g, k, z * .74, { one: 1 })), wa = sum(a), wb = sum(b), w = Math.max(wa, wb) + z * .24;
+        out.push({ w, tall: 1, d: (x, y) => { line(a, x + (w - wa) / 2, y - z * .56); line(b, x + (w - wb) / 2, y + z * .42); g.fillRect(x + z * .06, y - z * .37, w - z * .12, Math.max(2, z * .055)); } });
+      } else if (c === 'sq') {
+        const k = boxes(g, n.children[0], z, { one: 1 }), w = sum(k), t = k.some(q => q.tall), up = t ? 1.300 : .92, dn = t ? .62 : .12, r = z * .5;
+        out.push({ w: w + r + z * .1, tall: t, d: (x, y) => { line(k, x + r, y); g.beginPath(); g.moveTo(x, y - z * .3); g.lineTo(x + r * .3, y - z * .38); g.lineTo(x + r * .6, y + z * dn); g.lineTo(x + r * .94, y - z * up); g.lineTo(x + r + w + z * .06, y - z * up); g.lineWidth = Math.max(2, z * .06); g.strokeStyle = g.fillStyle; g.stroke(); } });
+      } else if (tag === 'SUB' || tag === 'SUP') { const k = boxes(g, n, z * .68, { one: 1 }), dy = z * (tag === 'SUB' ? .2 : -.4); out.push({ w: sum(k) + z * .04, glue: 1, d: (x, y) => line(k, x, y + dy) }); }
+      else if (c === 'op') { const m = z * .24, k = boxes(g, n, z, { one: 1 }); out.push({ w: sum(k) + m * 2, d: (x, y) => line(k, x + m, y) }); }
+      else if (c === 'tx') { const k = boxes(g, n, z, { one: 1 }), m = z * .1; out.push({ w: sum(k) + m * 2, tall: k.some(q => q.tall), d: (x, y) => line(k, x + m, y) }); }   // 式子不拆行
+      else out.push(...boxes(g, n, z, Object.assign({}, st, { it: tag === 'I' })));
+    });
+    return out;
+  }
+  const sum = b => b.reduce((t, x) => t + x.w, 0), line = (b, x, y) => b.forEach(k => { k.d(x, y); x += k.w; });
+  /** 折行；標點不放行首，下標不和前一個字分開 */
+  function wrap(b, w) {
+    const L = [[]]; let x = 0;
+    b.forEach(k => { const cur = L[L.length - 1]; if (x + k.w > w && cur.length && !k.glue && !/^[，。、；：！？）」』%]/.test(k.s || '')) { const nx = [k]; if (/^[（「『]$/.test(cur[cur.length - 1].s || '')) nx.unshift(cur.pop()); L.push(nx); x = sum(nx); } else { cur.push(k); x += k.w; } });
+    return L;
+  }
+  const note = (g, t, z, w) => { const d = document.createElement('div'); d.innerHTML = WL.tex(t); return wrap(boxes(g, d, z, {}), w); };
+  const txt = (g, s, x, y, z, wt, c, al) => { g.font = `${wt} ${z}px ${F}`; g.fillStyle = c; g.textAlign = al || 'left'; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; };
+  const rr = (g, x, y, w, h, r, c) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); if (c) { g.fillStyle = c; g.fill(); } };
+  const star = (g, x, y, r, on) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .47 : r; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = r * .3; g.strokeStyle = g.fillStyle = on ? YE : '#D9DDF0'; g.stroke(); g.fill(); };
+  const page = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); return [c, g]; };
+  const birds = {};
+  const bird = m => birds[m] || (birds[m] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(WL.bird(m, 'width="960" height="960"')); }));
+
+  // ---------- 第一張：證書 ----------
+  function cover(R, who, im) {
+    const [c, g] = page(), K = WL.COURSE, PW = 800;
+    // 左邊：山中湖的清晨
+    g.save(); g.beginPath(); g.rect(0, 0, PW, H); g.clip();
+    let q = g.createLinearGradient(0, 0, 0, 1120); q.addColorStop(0, '#8F86F0'); q.addColorStop(.6, '#C9C2FA'); q.addColorStop(1, '#FFE3C2'); g.fillStyle = q; g.fillRect(0, 0, PW, H);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(610, 330, 92, 0, 7); g.fill();
+    const poly = (p, col) => { g.beginPath(); p.forEach(v => g.lineTo(v[0], v[1])); g.closePath(); g.fillStyle = col; g.fill(); };
+    poly([[-60, 1130], [140, 720], [260, 860], [420, 540], [600, 850], [700, 740], [900, 1130]], '#7C86D8');
+    poly([[420, 540], [345, 690], [385, 668], [420, 712], [462, 660], [508, 692]], '#fff'); poly([[140, 720], [92, 818], [128, 800], [156, 826], [204, 795]], '#fff'); poly([[700, 740], [668, 779], [700, 796], [728, 850], [752, 840]], '#fff');
+    poly([[-20, 1130], [-20, 1010], [120, 960], [300, 1060], [470, 1010], [640, 1070], [820, 980], [820, 1130]], '#5FA98A');
+    q = g.createLinearGradient(0, 1120, 0, H); q.addColorStop(0, '#9ED3F7'); q.addColorStop(1, '#4E7FD9'); g.fillStyle = q; g.fillRect(0, 1120, PW, H - 1120);
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 9; g.lineCap = 'round';
+    [[70, 1200, 3], [500, 1230, 3], [40, 1500, 4], [470, 1590, 4], [180, 1670, 3]].forEach(([x, y, n]) => { g.beginPath(); g.moveTo(x, y); for (let i = 0; i < n; i++) { g.quadraticCurveTo(x + i * 72 + 18, y - 24, x + i * 72 + 36, y); g.quadraticCurveTo(x + i * 72 + 54, y + 24, x + i * 72 + 72, y); } g.stroke(); });
+    g.fillStyle = 'rgba(32,50,120,.18)'; g.beginPath(); g.ellipse(400, 1428, 270, 34, 0, 0, 7); g.fill(); g.fillStyle = '#F4E3BE'; g.beginPath(); g.ellipse(400, 1405, 262, 46, 0, 0, 7); g.fill();
+    if (im) g.drawImage(im, 90, 800, 620, 620);
+    g.restore();
+    txt(g, K.name, 400, 150, 58, 800, '#fff', 'center'); txt(g, 'Gavin Physics', 400, 206, 36, 600, 'rgba(255,255,255,.92)', 'center');
+
+    // 右邊：文字
+    const X = PW + 110, RW = W - X - 110;
+    txt(g, '水宮鳥學習認證書', X, 236, 116, 900, BR);
+    const hi = '恭喜 '; let nz = 92, nm = who.name; while (tw(g, `800 ${nz}px ${F}`, nm) > RW - 460 && nz > 44) nz -= 4;
+    let x = X + txt(g, hi, X, 408, 56, 700, INK); const nw = Math.max(320, tw(g, `800 ${nz}px ${F}`, nm) + 60); txt(g, nm, x + nw / 2, 404, nz, 800, INK, 'center'); g.fillStyle = YE; g.fillRect(x, 430, nw, 9); x += nw;
+    txt(g, '同學', x + 24, 408, 56, 700, INK);
+    const more = R.n2 ? `，以及 ${R.n2} 個普通版主題` : '';
+    note(g, `自己動手做實驗、一步一步找出規律，學會了 ${R.n} 個主題${more}。`, 48, RW).forEach((l, i) => { g.fillStyle = INK; line(l, X, 526 + i * 68); });
+    // 成績三格
+    const box = [['學會的主題', R.n, ` / ${R.all}`], ['拿到的星星', R.stars, ` / ${R.all * 3}`], ['完成的挑戰', R.op, ` / ${R.all}`]], bw = (RW - 48) / 3, by = 640;
+    box.forEach((b, i) => { const bx = X + i * (bw + 24); rr(g, bx, by, bw, 168, 30, PALE); txt(g, b[0], bx + 34, by + 56, 36, 700, MUT); const w = txt(g, String(b[1]), bx + 34, by + 138, 78, 900, BR); txt(g, b[2], bx + 40 + w, by + 138, 42, 700, MUT); });
+    // 學了什麼：依章列出主題
+    let y = 902; txt(g, '學會的內容', X, y, 46, 800, INK); y += 26;
+    const lay = z => {
+      const gap = 16, ph = z * 1.720, lab = R.G[0].no ? z * 4.300 : 0, rows = R.G.map(k => {
+        const rw = [[]]; let u = 0; k.own.forEach(o => { const t = nameOf(o.L), w = tw(g, `700 ${z}px ${F}`, t) + z * 1.200; if (u + w > RW - lab && u) { rw.push([]); u = 0; } rw[rw.length - 1].push([t, w]); u += w + gap; }); return { no: k.no, rw };
+      });
+      return { rows, ph, gap, lab, h: rows.reduce((t, r) => t + r.rw.length * (ph + 12) + z * .4, 0) };
+    };
+    let z = 44, P = lay(z); while (P.h > 1520 - y && z > 22) P = lay(--z);
+    P.rows.forEach(r => { if (r.no) txt(g, `第 ${r.no} 章`, X, y + 12 + P.ph * .68, z, 700, MUT); r.rw.forEach(l => { let u = X + P.lab; y += 12; l.forEach(([t, w]) => { rr(g, u, y, w, P.ph, P.ph / 2, '#fff'); g.strokeStyle = '#BDB6F6'; g.lineWidth = 3; g.stroke(); txt(g, t, u + w / 2, y + P.ph * .68, z, 700, BR, 'center'); u += w + P.gap; }); y += P.ph; }); y += z * .4; });
+    // 日期、帳號、印章
+    g.fillStyle = '#DEE2F4'; g.fillRect(X, 1548, RW, 3);
+    txt(g, `發給日期　${who.date}`, X, 1616, 40, 700, INK); txt(g, `${who.cls ? `班級座號　${who.cls}　　` : ''}練習帳號　${who.nick}`, X, 1674, 34, 600, MUT);
+    const sx = W - 214, sy = 1590; g.save(); g.translate(sx, sy); g.rotate(-.12); g.strokeStyle = RED; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 112, 0, 7); g.fillStyle = 'rgba(255,255,255,.94)'; g.fill(); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 98, 0, 7); g.stroke(); txt(g, '水宮鳥', 0, -4, 54, 900, RED, 'center'); txt(g, '認證', 0, 54, 46, 900, RED, 'center'); g.restore();
+    return c;
+  }
+
+  // ---------- 後面幾張：每個主題學到的重點 ----------
+  function detail(R, who) {
+    const Z = 35, LH = 53, CW = 1090, top = 236, bot = 1640, out = []; let c, g, col = 2, y = 0;
+    const X = () => 110 + col * (CW + 80);
+    const next = () => { col++; if (col > 1) { [c, g] = page(); out.push([c, g]); col = 0; txt(g, '我學會的內容', 110, 150, 68, 900, BR); txt(g, `${who.name}　${who.date}`, W - 110, 146, 36, 600, MUT, 'right'); g.fillStyle = YE; g.fillRect(110, 176, W - 220, 7); } y = top; };
+    next();
+    R.G.forEach(k => {
+      let head = !!k.no;
+      k.own.forEach(o => {
+        const T = WL.teach[o.L.id].steps, ns = (o.L.top || []).map(q => T[q - 1].note).filter(Boolean), fit = () => ns.map(t => note(g, t, Z, CW - 44)), lh = l => l.some(b => b.tall) ? LH * 1.340 : LH, h = 72 + fit().flat().reduce((t, l) => t + lh(l), 0) + 26;
+        if (y + h + (head ? 84 : 0) > bot && y > top) next();
+        if (head) { rr(g, X(), y, CW, 64, 18, PALE); txt(g, `第 ${k.no} 章　${k.t}`, X() + 24, y + 45, 38, 800, BR); y += 90; head = false; }
+        const w = txt(g, nameOf(o.L), X(), y + 42, 42, 800, INK); o.s.forEach((on, i) => star(g, X() + w + 44 + i * 46, y + 28, 15, on)); y += 72;
+        fit().forEach(ll => ll.forEach((l, i) => { const e = lh(l); y += e; if (!i) { g.fillStyle = OR; g.beginPath(); g.arc(X() + 14, y - 25 - (e - LH) * .3, 7, 0, 7); g.fill(); } g.fillStyle = INK; line(l, X() + 40, y - 13 - (e - LH) * .34); })); y += 26;
+      });
+    });
+    out.forEach(([, k], i) => { txt(k, '三顆星：學完每一步、完成實驗台挑戰、答對題庫題。' + (R.n2 ? '普通版目前只有學習一顆星。' : ''), 110, 1700, 30, 500, MUT); txt(k, `${i + 1} / ${out.length}`, W - 110, 1700, 30, 600, MUT, 'right'); });
+    return out.map(p => p[0]);
+  }
+
+  // ---------- 輸出 ----------
+  const blobOf = (c, type, k) => new Promise(ok => c.toBlob(ok, type, k));
+  /** 每頁一張 JPEG 的最小 PDF（A4 橫式） */
+  async function pdf(pages) {
+    const enc = new TextEncoder(), part = [], at = []; let n = 0; const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; part.push(b); n += b.length; }, obj = (i, s) => { at[i] = n; put(`${i} 0 obj\n${s}`); };
+    put('%PDF-1.4\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>\nendobj\n'); obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>\nendobj\n`);
+    for (let i = 0; i < pages.length; i++) {
+      const a = 3 + i * 3, im = new Uint8Array(await (await blobOf(pages[i], 'image/jpeg', .92)).arrayBuffer()), s = 'q 842 0 0 595 0 0 cm /I Do Q';
+      obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>\nendobj\n`);
+      obj(a + 1, `<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${im.length}>>\nstream\n`); put(im); put('\nendstream\nendobj\n');
+      obj(a + 2, `<</Length ${s.length}>>\nstream\n${s}\nendstream\nendobj\n`);
+    }
+    const x = n, N = 3 + pages.length * 3; put(`xref\n0 ${N}\n0000000000 65535 f \n`); for (let i = 1; i < N; i++) put(String(at[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+    return new Blob(part, { type: 'application/pdf' });
+  }
+  const save = (b, name) => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+
+  WL.viewCert = root => {
+    const u = window.PhyAPI && PhyAPI.user(), R = learned(), any = R.n + R.n2, head = `<header class="lv-head"><div><h1 tabindex="-1">學習認證書${WL.spark}</h1><p>把學會的主題印成一張證書，可以交作業，也可以放進學習歷程。</p></div></header>`;
+    const say = (m, t, b) => { root.innerHTML = `<div class="wrap certp">${head}<div class="certno"><span>${WL.bird(m)}</span><div><p>${t}</p>${b}</div></div></div>`; };
+    if (!u) { say('think', '先登入練習帳號，水宮鳥才知道證書要發給誰。登入後，學習紀錄也會跟著你的帳號分開存。', `<a class="btn big" href="${WL.ORIGIN}practice/?back=${encodeURIComponent(location.pathname + '#cert')}">${icon('user')}登入或註冊</a>`); return; }
+    if (!any) { say('happy', '學完任何一個主題的「一步步學」，就可以領證書了。', `<a class="btn big" href="#home">去學第一個${icon('next')}</a>`); return; }
+    root.innerHTML = `<div class="wrap certp">${head}<form class="certf"><label>證書上的姓名<input id="ce-n" maxlength="16" autocomplete="off" value="${esc(u.nick)}"></label><label>班級座號（可以不填）<input id="ce-c" maxlength="14" autocomplete="off" value="${esc(u.classCode || '')}"></label><div class="certb"><button type="button" class="btn" data-pdf disabled>${icon('down')}下載 PDF</button><button type="button" class="btn soft" data-png disabled>${icon('down')}下載圖片</button></div><p class="hdn">姓名和班級只印在證書上，不會儲存，也不會上傳。</p></form><div class="certv" aria-live="polite"></div></div>`;
+    const n = $('#ce-n', root), k = $('#ce-c', root), v = $('.certv', root), b1 = $('[data-pdf]', root), b2 = $('[data-png]', root); let P = [], run = 0, tm, urls = [], gone = false;
+    const d = new Date(), date = `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`, file = () => `水宮鳥學習認證書_${(n.value.trim() || u.nick).replace(/[\\/:*?"<>|\s]/g, '')}`;
+    const draw = async () => {
+      const me = ++run, who = { name: n.value.trim() || u.nick, cls: k.value.trim(), nick: u.nick, date };
+      try { await Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px "WL Sans"`, '水宮鳥'))); } catch (e) { /* 用系統字型 */ }
+      const im = await bird('joy'); if (gone || me !== run) return;
+      const pg = [cover(R, who, im)].concat(detail(R, who)), bl = await Promise.all(pg.map(c => blobOf(c, 'image/png'))); if (gone || me !== run) return;
+      urls.forEach(URL.revokeObjectURL); urls = bl.map(b => URL.createObjectURL(b)); P = pg.map((c, i) => [c, bl[i]]);
+      v.innerHTML = urls.map((s, i) => `<img data-cm src="${s}" width="${W}" height="${H}" alt="${i ? '學會的內容，第 ' + i + ' 頁' : esc(`水宮鳥學習認證書：${who.name}，學會 ${R.n} 個主題`)}">`).join(''); b1.disabled = b2.disabled = false;
+    };
+    n.oninput = k.oninput = () => { clearTimeout(tm); tm = setTimeout(draw, 350); }; $('form', root).onsubmit = e => e.preventDefault();
+    b1.onclick = async () => { clearTimeout(tm); await draw(); b1.disabled = true; save(await pdf(P.map(p => p[0])), file() + '.pdf'); b1.disabled = false; WL.toast('已下載。沒看到檔案的話，長按下面的圖片也可以存'); };
+    b2.onclick = async () => { clearTimeout(tm); await draw(); save(P[0][1], file() + '.png'); WL.toast('已下載。沒看到檔案的話，長按下面的圖片也可以存'); };
+    draw(); return () => { gone = true; clearTimeout(tm); urls.forEach(URL.revokeObjectURL); };
+  };
+})();
+;
 /* ../wave-lab/js/app.js */
 /*
  * app.js：首頁、學習成果、使用說明與換頁。網址用 #home、#level-rope、#free-rope、#vault、#results、#know-1（第幾章的知識點）；#level-rope-3 直接開到第 3 步。
@@ -4203,7 +4392,7 @@ WL.viewVault = root => {
     const d = store.get(), Ls = WL.lessons, all = Ls.map(L => WL.stars(L)), n = all.flat().filter(Boolean).length, q = Object.values(d.quiz), first = q.filter(x => x.first).length;
     const redo = Ls.flatMap(L => WL.questionsOf(L).filter(x => d.quiz[x.key] && !d.quiz[x.key].first).map(x => ({ L, x, ok: d.quiz[x.key].ok })));
     const guess = Ls.filter(L => store.level(L.id).predict != null);
-    root.innerHTML = `<div class="wrap res"><header class="lv-head"><div><h1 tabindex="-1">我的成果${WL.spark}</h1><p>紀錄只存在這台裝置的瀏覽器，不含姓名，也不會自動上傳。</p></div><div class="cta"><button type="button" class="btn soft" id="copy">${icon('copy')}複製成果文字</button></div></header>
+    root.innerHTML = `<div class="wrap res"><header class="lv-head"><div><h1 tabindex="-1">我的成果${WL.spark}</h1><p>紀錄只存在這台裝置的瀏覽器，不含姓名，也不會自動上傳。登入後，每個帳號分開記錄。</p></div><div class="cta"><a class="btn" href="#cert">${icon('star')}領取認證書</a><button type="button" class="btn soft" id="copy">${icon('copy')}複製成果文字</button></div></header>
       <div class="sum"><div class="ring">${WL.bird(n >= Ls.length * 3 ? 'joy' : n ? 'happy' : 'think')}<div><b>${n}<small> / ${Ls.length * 3} 顆星</small></b><p>${n >= Ls.length * 3 ? '全部拿到了！' : n ? '每一顆都是自己動手換來的。' : '還沒開始，先挑一關玩玩看。'}</p></div></div>
         <dl><div><dt>題庫題一次答對</dt><dd>${first}<small> / ${q.length} 題</small></dd></div><div><dt>實驗結果和直覺相同</dt><dd>${guess.filter(L => store.level(L.id).predict === L.predict.truth).length}<small> / ${guess.length} 關</small></dd></div><div><dt>密碼任務</dt><dd>${d.vault.solved ? `${d.vault.tries}<small> 次解開</small>` : '<small>還沒解開</small>'}</dd></div></dl></div>
       <div class="rows">${Ls.map((L, i) => `<a href="#level-${L.id}"><i>${i + 1}</i><span><b>${esc(L.title)}</b><small>${['一步步學', '實驗台挑戰', '題庫題'].filter((_, k) => !all[i][k]).map((t, k) => (k ? '、' : '還差：') + t).join('') || '全部完成'}</small></span>${WL.starRow(all[i])}</a>`).join('')}</div>
@@ -4218,17 +4407,24 @@ WL.viewVault = root => {
   }
 
   // 關卡後來加了步驟（added）：之前已經學完的人，星星保留（had），只做一次
-  { const d = store.get(); if (!d.up) { WL.lessons.forEach(L => { const T = WL.teach[L.id], s = d.levels[L.id]; if (T.added && s && s.learn >= T.steps.length - T.added) s.had = true; }); d.up = 1; store.save(); } }
+  const settle = () => { const d = store.get(); if (!d.up) { WL.lessons.forEach(L => { const T = WL.teach[L.id], s = d.levels[L.id]; if (T.added && s && s.learn >= T.steps.length - T.added) s.had = true; }); d.up = 1; store.save(); } };
+  /** 剛登入時，問清楚裝置上原有的紀錄是不是自己的，選了才繼續 */
+  const claim = () => {
+    const o = store.guest(); if (!o) { settle(); return; } const n = WL.lessons.filter(L => o.levels[L.id] && o.levels[L.id].learn >= WL.teach[L.id].steps.length).length;
+    const d = document.createElement('dialog'); d.className = 'helpd'; d.setAttribute('aria-labelledby', 'cl-t');
+    d.innerHTML = `<div class="g-head"><h2 id="cl-t">這是你的紀錄嗎？</h2></div><div class="say">${WL.bird('think')}<p>這台裝置上有還沒登入時的學習紀錄${n ? `，學完了 ${n} 個主題` : ''}。</p></div><button type="button" class="btn big wide" data-y>是我的，接著用</button><button type="button" class="link" data-n>不是我的，我從頭開始</button>`;
+    const end = y => { store.claim(y); settle(); d.close(); d.remove(); draw(); }; d.oncancel = e => e.preventDefault(); $('[data-y]', d).onclick = () => end(true); $('[data-n]', d).onclick = () => end(false); document.body.appendChild(d); d.showModal();
+  };
 
   // ---------- 換頁 ----------
   function render() {
-    if (leave) { leave(); leave = null; } WL.stopStage(); $$('.confetti').forEach(c => c.remove());
-    const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
+    if (typeof leave === 'function') leave(); leave = null; WL.stopStage(); $$('.confetti').forEach(c => c.remove());
+    const h = location.hash.slice(1) || 'home', [page, id, at] = h.split('-'), tab = { level: 'home', home: 'home', free: 'free', vault: 'vault', results: 'results', cert: 'results', know: 'know', sheet: 'know', list: 'home' }[page] || 'home';
     $$('.tabs a').forEach(a => { a.dataset.p === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     const L = WL.find(id), lake = !!WL.viewLake && tab === 'home' && page !== 'list' && !(page === 'level' && L); document.documentElement.classList.toggle('on-lake', lake); document.documentElement.classList.toggle('on-level', page === 'level' && !!L); document.documentElement.classList.toggle('on-free', page === 'free');
     if (page === 'level' && L && WL.arrive) WL.arrive(id);
-    if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
-    document.title = (L && !lake ? L.title + '｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
+    if (lake) leave = WL.viewLake(main, L && id); else if (page === 'level' && L) leave = WL.viewLevel(main, id, +at); else if (page === 'free') WL.viewFree(main, id); else if (page === 'vault') leave = WL.viewVault(main); else if (page === 'results') results(main); else if (page === 'cert') leave = WL.viewCert(main); else if (tab === 'know') know(main, K.chapters && K.chapters[id - 1] ? +id : 1); else leave = home(main);
+    document.title = (L && !lake ? L.title + '｜' : page === 'cert' ? '學習認證書｜' : tab === 'know' ? '知識點｜' : '') + K.name; scrollTo(0, 0);
   }
   // 萬一某一頁畫不出來，留下說明和重新載入鈕，不讓畫面空白
   const draw = () => { try { render(); } catch (e) { main.innerHTML = '<div class="boot"><p>這一頁沒有打開成功。</p><button type="button" class="btn">重新載入</button></div>'; $('.btn', main).onclick = () => location.reload(); setTimeout(() => { throw e; }); } };
@@ -4240,8 +4436,10 @@ WL.viewVault = root => {
   const big = $('#big'), setBig = v => { document.documentElement.classList.toggle('big', v); big.setAttribute('aria-pressed', v); };
   big.onclick = () => { const d = store.get(); d.big = !d.big; store.save(); setBig(d.big); WL.toast(d.big ? '投影模式：字體放大' : '回到一般大小'); }; setBig(!!store.get().big);
   const user = () => { const a = $('#user'), u = window.PhyAPI && PhyAPI.user(); if (WL.PREVIEW || !window.PhyAPI || !PhyAPI.ready()) { a.hidden = true; return; } a.hidden = false; a.querySelector('span').textContent = u ? u.nick : '登入'; a.title = u ? '題庫題作答會記錄到線上練習' : '登入後，題庫題作答會記錄到線上練習'; a.href = WL.ORIGIN + 'practice/' + (u ? '' : '?back=' + encodeURIComponent(location.pathname)); };
-  if (window.PhyAPI) PhyAPI.onChange(user); user();
+  if (window.PhyAPI) PhyAPI.onChange(u => { user(); if (store.swap(u)) { draw(); claim(); } }); user();
   $$('[data-bird]').forEach(n => { n.innerHTML = WL.bird(n.dataset.bird); }); $$('[data-ic]').forEach(n => { n.outerHTML = icon(n.dataset.ic); });
-  draw(); if (document.fonts && document.fonts.load) document.fonts.load(`700 16px "WL Sans"`, '波').catch(() => {});
+  // 不讓人順手把圖存走；連結、輸入框和自己的證書不擋。網頁原始碼一定會送到瀏覽器，這只是提醒，不是保護
+  addEventListener('contextmenu', e => { if (e.target.closest && !e.target.closest('a,input,textarea,[data-cm]')) e.preventDefault(); });
+  draw(); claim(); if (document.fonts && document.fonts.load) document.fonts.load(`700 16px "WL Sans"`, '波').catch(() => {});
 })();
 ;

@@ -15,4 +15,5 @@ js/figs.js
 js/figs-wave.js
 js/lesson.js
 js/vault.js
+js/cert.js
 js/app.js

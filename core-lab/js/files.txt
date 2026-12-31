@@ -45,4 +45,5 @@ js/figs/ch1-3.js
 js/figs/ch4-6.js
 ../wave-lab/js/lesson.js
 ../wave-lab/js/vault.js
+../wave-lab/js/cert.js
 ../wave-lab/js/app.js

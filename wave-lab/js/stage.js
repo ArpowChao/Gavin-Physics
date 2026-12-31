@@ -164,6 +164,8 @@
     tube(g, path, base, dark, light, w) { path(0); g.lineWidth = w; g.strokeStyle = dark; g.stroke(); path(-w * .06); g.lineWidth = w * .72; g.strokeStyle = base; g.stroke(); path(-w * .2); g.lineWidth = w * .2; g.strokeStyle = light; g.stroke(); },
     shadow(g, x, y, rx, ry) { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(34,40,116,.24)'); q.addColorStop(1, 'rgba(34,40,116,0)'); g.save(); g.translate(x, y); g.scale(rx, ry); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fillStyle = q; g.fill(); g.restore(); },
     dot(g, x, y, r, col, ring) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); if (ring) { g.lineWidth = 2.5; g.strokeStyle = ring; g.stroke(); } },
+    /** 時間圖上標出「現在第幾秒」：從點往下拉虛線到時間軸，軸上放一個藍色標籤 */
+    now(g, x, y, y0, t) { this.line(g, x, y, x, y0, 'rgba(57,95,233,.55)', 2, [4, 5]); this.pill(g, `${(+t).toFixed(1)} 秒`, x, y0 + 14, WL.C.blue, '#fff', 13); },
     pill(g, s, x, y, bg, fg, size) {
       g.font = `700 ${size || 13}px ${WL.FONT}`; const w = g.measureText(s).width + 20, h = (size || 13) + 13;
       g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fillStyle = bg; g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg || '#fff'; g.fillText(s, x, y + .5);

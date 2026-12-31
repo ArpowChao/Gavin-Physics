@@ -74,15 +74,24 @@
   WL.tex = s => String(s).replace(/<br\s*\/?>/g, '　').replace(/<\/?b>/g, '').split('$').map((p, k) => k % 2 ? `<span class="tx">${texInner(p)}</span>` : WL.esc(p)).join('');
 
   // ---------- 學習紀錄：只存在這台裝置的瀏覽器 ----------
-  const KEY = () => WL.COURSE.store;
-  let data = null;
+  // 登入練習帳號後，每個帳號分開存（鍵名只放暱稱的雜湊），共用電腦的教室才不會混在一起
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 無痕模式存不了也能玩 */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  const KEEP = 'gp_lab_keep', hash = s => { let h = 5381; for (const c of s) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+  const who = () => { const u = !WL.PREVIEW && window.PhyAPI && PhyAPI.user(); return u ? hash(u.nick.toLowerCase()) : ls.get(KEEP) || ''; };
+  const KEY = () => WL.COURSE.store + (who() ? '_' + who() : '');
+  let data = null, dkey = '';
   const blank = () => ({ v: 1, levels: {}, quiz: {}, vault: { solved: false, tries: 0 }, big: false });
   WL.store = {
-    get() { if (!data) { try { data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY()) || '{}')); } catch (e) { data = blank(); } } return data; },
-    save() { try { localStorage.setItem(KEY(), JSON.stringify(data)); } catch (e) { /* 無痕模式存不了也能玩 */ } },
+    get() { if (!data) { dkey = KEY(); try { data = Object.assign(blank(), JSON.parse(ls.get(dkey) || '{}')); } catch (e) { data = blank(); } } return data; },
+    save() { ls.set(dkey, JSON.stringify(this.get())); },
+    /** 登入狀態變了：回傳要不要換一份紀錄。作答時登入逾時（不是自己登出）就先留在原本那份，免得學到一半進度不見 */
+    swap(u) { if (u) ls.del(KEEP); else if (!(window.event && window.event.type === 'storage') && dkey !== WL.COURSE.store) ls.set(KEEP, dkey.slice(WL.COURSE.store.length + 1)); if (!data || KEY() === dkey) return false; data = null; return true; },
+    /** 剛登入、帳號還沒有紀錄，而這台裝置有沒登入時的紀錄：回傳那份，由學生決定是不是自己的 */
+    guest() { if (!who() || ls.get(KEY())) return null; try { const d = JSON.parse(ls.get(WL.COURSE.store)); return d && Object.values(d.levels || {}).some(s => s.learn || s.predict != null) ? d : null; } catch (e) { return null; } },
+    claim(mine) { if (mine) { ls.set(KEY(), ls.get(WL.COURSE.store)); ls.del(WL.COURSE.store); data = null; } else { data = null; this.get(); this.save(); } },
     level(id) { const d = this.get(); return d.levels[id] = Object.assign({ predict: null, learn: 0, ex: false, op: false, quiz: false }, d.levels[id]); },
     set(id, patch) { Object.assign(this.level(id), patch); this.save(); },
-    reset() { const big = this.get().big; data = blank(); data.big = big; this.save(); },
+    reset() { const big = this.get().big; data = blank(); data.big = big; data.up = 1; this.save(); },
   };
   /** 三顆星：學完每一步、達成實驗台挑戰、答對題庫題 */
   WL.stars = L => { const s = WL.store.level(L.id); const a = s.had || s.learn >= WL.teach[L.id].steps.length; return L.tier ? [a] : [a, !!s.op, !!s.quiz]; };   // 普通版目前只有知識學習，一顆星

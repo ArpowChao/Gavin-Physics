@@ -44,7 +44,7 @@ WL.labs.graph = () => {
       pen.text(g, 'v (m/s)', x0 + 8, y0 + 12, { size: 13, w: 700, color: '#B23F12' }); pen.text(g, 't (秒)', x1 + 4, Y(0) - 14, { align: 'right', size: 13, w: 700, color: C.blue });
       if (lab.on('area')) { g.beginPath(); g.moveTo(TX(0), Y(0)); g.lineTo(TX(0), Y(lab.v(0))); g.lineTo(TX(t), Y(v)); g.lineTo(TX(t), Y(0)); g.closePath(); g.fillStyle = 'rgba(255,200,61,.42)'; g.fill(); }
       if (lab.on('slope') && lab.p.a) { const a = 1, b = 3; if (t >= b - .01) { pen.line(g, TX(a), Y(lab.v(a)), TX(b), Y(lab.v(a)), C.blue, 2.5); pen.line(g, TX(b), Y(lab.v(a)), TX(b), Y(lab.v(b)), '#B23F12', 2.5); if (lab.on('slopeV')) pen.text(g, `過了 ${b - a} 秒`, TX(2), Y(lab.v(a)) + (lab.p.a > 0 ? 14 : -14), { align: 'center', size: 13, w: 700, color: C.blue }); if (lab.on('slopeV')) pen.text(g, `${lab.p.a > 0 ? '多' : '少'}了 ${Math.abs(lab.p.a * 2)}`, TX(b) + 7, (Y(lab.v(a)) + Y(lab.v(b))) / 2, { size: 13, w: 700, color: '#B23F12' }); } }
-      pen.line(g, TX(0), Y(lab.v(0)), TX(t), Y(v), C.brand, 4.5); pen.line(g, TX(t), Y(0), TX(t), Y(v), 'rgba(85,71,220,.4)', 2, [3, 5]); pen.dot(g, TX(t), Y(v), 8, C.orange, '#fff');
+      pen.line(g, TX(0), Y(lab.v(0)), TX(t), Y(v), C.brand, 4.5); pen.now(g, TX(t), Y(v), Y(0), t); pen.dot(g, TX(t), Y(v), 8, C.orange, '#fff');
     },
     hover: (x, y) => geo && lab.on('graph') && y > geo.y0 && y < geo.y1 && x > geo.x0 - 6 && x < geo.x1 + 6 && (!lab.see || lab.on('drag')),
     down(x, y) { if (!lab.hover(x, y)) return false; lab.move(x); return true; },
